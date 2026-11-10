@@ -2,12 +2,14 @@ import { router } from "./core/router.js";
 import { appState } from "./core/appState.js";
 
 import { showRegistration } from "./registration/registration.js";
+import { showStart } from "./start/start.js";
 import { showStudent } from "./student/student.js";
 import { showTeacher } from "./teacher/teacher.js";
 import { showAdmin } from "./admin/admin.js";
 
 
 const routes = {
+    start: showStart,
     registration: showRegistration,
     student: showStudent,
     teacher: showTeacher,
@@ -16,14 +18,20 @@ const routes = {
 
 
 export function startApp() {
+
     router.setRoutes(routes);
+    const savedRoute = router.getSavedRoute();
+
+    if (savedRoute) {
+        router.show(savedRoute);
+    } else {
+        router.show("start");
+    }
 
     router.show("registration");
 }
 
-
 startApp();
-
 
 // DEV TOOL
 const devTools = document.createElement("div");

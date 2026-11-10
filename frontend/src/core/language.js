@@ -14,7 +14,6 @@ export function getLanguage() {
 }
 
 export function setLanguage(language) {
-
     if (!languages[language]) {
         return;
     }
