@@ -1,174 +1,140 @@
+/* Student game page — full-bleed layout. Topbar and monitor are separate components. */
 .student-page {
     min-height: 100vh;
     width: 100%;
-    background: var(--background, #10131b);
-    color: var(--text-primary, #f1f3f8);
+    background: #10131b;
+    color: #f1f3f8;
     overflow-x: hidden;
 }
 
 .student-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(340px, 0.9fr);
-    gap: 24px;
-    padding: 28px;
-    max-width: 1800px;
-    margin: 0 auto;
+    grid-template-columns: minmax(0, 1.65fr) minmax(360px, 0.9fr);
+    gap: 0;
+    width: 100%;
+    min-height: calc(100vh - 60px);
+    margin: 0;
+    padding: 0;
 }
 
 .student-city-section {
     min-width: 0;
-}
-
-.student-section-header,
-.student-quests-header,
-.student-monitor-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-}
-
-.student-eyebrow {
-    display: block;
-    color: #8190aa;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    margin-bottom: 8px;
-}
-
-.student-section-header h1,
-.student-monitor-heading h2,
-.student-quests-header h2 {
-    margin: 0;
-    font-size: 26px;
-    font-weight: 700;
-}
-
-.student-section-header p {
-    color: #8791a5;
-    margin: 8px 0 0;
-    font-size: 13px;
-}
-
-.student-level {
-    min-width: 76px;
-    padding: 12px 16px;
-    border: 1px solid #293448;
-    border-radius: 12px;
-    background: #191f2c;
+    min-height: calc(100vh - 60px);
     display: flex;
     flex-direction: column;
+    padding: 0;
+    background: #0b1d35;
+}
+
+.student-city-info-bar {
+    min-height: 76px;
+    display: flex;
     align-items: center;
+    gap: clamp(18px, 3vw, 48px);
+    padding: 12px 28px;
+    background: #09213e;
+    border-bottom: 1px solid #17466d;
+}
+
+.student-city-info-name {
+    display: flex;
+    flex-direction: column;
     gap: 4px;
+    min-width: 180px;
+    margin-right: auto;
 }
 
-.student-level span {
-    color: #8995aa;
+.student-city-info-kicker,
+.student-city-info-item span {
+    color: #83a5c9;
     font-size: 10px;
+    font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 1.2px;
 }
 
-.student-level strong {
-    color: #6da9ff;
-    font-size: 24px;
+.student-city-info-name strong {
+    color: #fff;
+    font-size: 20px;
+    font-weight: 750;
 }
 
-.student-progress-card {
-    margin-top: 24px;
-    padding: 18px 20px;
-    background: #191f2c;
-    border: 1px solid #293448;
-    border-radius: 14px;
-}
-
-.student-progress-info {
+.student-city-info-item {
+    min-width: 68px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
+    flex-direction: column;
+    gap: 5px;
 }
 
-.student-progress-info div {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+.student-city-info-item strong {
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
 }
 
-.student-progress-info span {
-    color: #a0aabd;
-    font-size: 12px;
+.student-city-progress-line {
+    height: 3px;
+    width: 100%;
+    background: #1a3857;
 }
 
-.student-progress-info strong {
-    color: #6da9ff;
-    font-size: 14px;
-}
-
-.student-progress-track {
-    height: 7px;
-    background: #293448;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.student-progress-fill {
-    height: 100%;
+.student-city-progress-line > div {
     width: 0%;
-    background: #5598f5;
-    border-radius: inherit;
+    height: 100%;
+    background: #11b9ef;
+    transition: width 250ms ease;
 }
 
-.student-city-card {
-    margin-top: 20px;
-    border: 1px solid #293448;
-    border-radius: 16px;
-    background: #191f2c;
-    overflow: hidden;
-}
-
-.student-city-toolbar {
-    min-height: 52px;
-    padding: 0 18px;
+.student-system-message {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #293448;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 16px 22px 12px;
+    padding: 12px 16px;
+    border-left: 3px solid #17b8ee;
+    background: #102c4b;
+    color: #dceeff;
 }
 
-.student-city-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #a6b1c4;
-    font-size: 12px;
-}
-
-.student-status-dot,
-.student-monitor-indicator {
-    width: 8px;
-    height: 8px;
+.student-system-message-icon {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
-    background: #49c98b;
-    box-shadow: 0 0 10px #49c98b66;
+    background: #0b9ed8;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
 }
 
-.student-city-name {
-    color: #8190aa;
+.student-system-message strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #42d1ff;
     font-size: 12px;
-    font-weight: 600;
 }
 
+.student-system-message p {
+    margin: 0;
+    color: #d6e5f5;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* Phaser owns this area; no card, border, rounded frame, or decorative toolbar. */
 .student-city-map {
     position: relative;
-    min-height: 420px;
-    background-color: #151c29;
-    background-image:
-        linear-gradient(#27344944 1px, transparent 1px),
-        linear-gradient(90deg, #27344944 1px, transparent 1px);
-    background-size: 32px 32px;
+    flex: 1 1 auto;
+    min-height: 480px;
+    width: 100%;
     overflow: hidden;
+    background-color: #102b49;
+    background-image:
+        linear-gradient(#29445d33 1px, transparent 1px),
+        linear-gradient(90deg, #29445d33 1px, transparent 1px);
+    background-size: 32px 32px;
 }
 
 .student-city-placeholder {
@@ -178,8 +144,9 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    text-align: center;
     padding: 24px;
+    text-align: center;
+    background: radial-gradient(ellipse, #183c5c88 0%, #0d2744aa 70%);
 }
 
 .student-city-icon {
@@ -187,170 +154,135 @@
     height: 64px;
     display: grid;
     place-items: center;
-    border: 1px solid #344764;
+    margin-bottom: 18px;
+    border: 1px solid #345777;
     border-radius: 18px;
-    background: #202d42;
+    background: #172f4d;
     color: #72aaff;
     font-size: 34px;
-    margin-bottom: 18px;
 }
 
 .student-city-placeholder h2 {
     margin: 0;
+    color: #fff;
     font-size: 22px;
 }
 
 .student-city-placeholder p {
     max-width: 320px;
-    color: #8794aa;
+    color: #9cb2cc;
     font-size: 13px;
     line-height: 1.6;
 }
 
-.student-city-footer {
-    min-height: 42px;
-    padding: 0 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border-top: 1px solid #293448;
-    color: #8794aa;
-    font-size: 11px;
-}
-
-.student-quests {
-    margin-top: 30px;
-}
-
-.student-quests-header {
-    margin-bottom: 16px;
-}
-
-.student-quests-header h2 {
-    font-size: 21px;
-}
-
-.student-quest-count {
-    color: #8c9ab0;
-    font-size: 12px;
-}
-
-.student-quest-list {
-    display: grid;
-    gap: 10px;
-}
-
-.student-quest-card {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px;
-    border: 1px solid #293448;
-    border-radius: 12px;
-    background: #191f2c;
-}
-
-.student-quest-number {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: #24334a;
-    color: #78adf8;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.student-quest-card h3 {
-    margin: 0;
-    font-size: 13px;
-}
-
-.student-quest-card p {
-    margin: 5px 0 0;
-    color: #8794aa;
-    font-size: 11px;
-}
-
-.student-quest-status {
-    margin-left: auto;
-    color: #78869d;
-    font-size: 10px;
-    white-space: nowrap;
-}
-
+/* Workspace column. Monitor component's own DOM and terminal styles are not modified. */
 .student-monitor-section {
     min-width: 0;
     display: flex;
     flex-direction: column;
+    padding: 24px 22px 18px;
+    background: #071a31;
+    border-left: 1px solid #17466d;
+}
+
+.student-eyebrow {
+    display: block;
+    margin-bottom: 7px;
+    color: #83a5c9;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
 }
 
 .student-monitor-heading {
-    min-height: 68px;
-    margin-bottom: 14px;
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
 }
 
 .student-monitor-heading h2 {
+    margin: 0;
+    color: #fff;
     font-size: 21px;
+    font-weight: 700;
 }
 
 .student-monitor-indicator {
-    flex-shrink: 0;
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #49c98b;
+    box-shadow: 0 0 10px #49c98b66;
 }
 
 .student-monitor-container {
+    flex: 1 1 auto;
     min-height: 600px;
-    height: calc(100vh - 150px);
-    border: 1px solid #293448;
-    border-radius: 16px;
-    background: #191f2c;
+    height: calc(100vh - 110px);
+    min-width: 0;
     overflow: hidden;
 }
 
+/* Let the existing monitor fill its column; no styling of its terminal/editor internals. */
 .student-monitor-container > * {
     width: 100%;
     height: 100%;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1050px) {
     .student-layout {
         grid-template-columns: 1fr;
     }
 
-    .student-monitor-container {
-        min-height: 500px;
-        height: auto;
-    }
-}
-
-@media (max-width: 760px) {
-    .student-layout {
-        padding: 16px;
-        gap: 24px;
-    }
-
-    .student-section-header h1 {
-        font-size: 22px;
+    .student-city-section {
+        min-height: 70vh;
     }
 
     .student-city-map {
-        min-height: 320px;
+        min-height: 480px;
     }
 
-    .student-city-footer {
-        align-items: flex-start;
-        flex-direction: column;
-        padding: 12px 18px;
+    .student-monitor-section {
+        min-height: 680px;
+        border-left: 0;
+        border-top: 1px solid #17466d;
     }
 
-    .student-quest-card {
-        align-items: flex-start;
+    .student-monitor-container {
+        height: 620px;
+        min-height: 620px;
+    }
+}
+
+@media (max-width: 700px) {
+    .student-city-info-bar {
+        flex-wrap: wrap;
+        gap: 12px 20px;
+        padding: 14px 16px;
     }
 
-    .student-quest-status {
-        display: none;
+    .student-city-info-name {
+        flex: 1 0 100%;
+    }
+
+    .student-city-info-item {
+        min-width: 58px;
+    }
+
+    .student-system-message {
+        margin: 12px;
+    }
+
+    .student-city-map {
+        min-height: 360px;
+    }
+
+    .student-monitor-section {
+        padding: 18px 12px;
     }
 }

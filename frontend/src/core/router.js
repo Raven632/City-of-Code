@@ -18,6 +18,13 @@ export const router = {
         localStorage.setItem(ROUTE_KEY, name);
         app.innerHTML = "";
         routes[name](app);
+
+        // Small City of Code mark is present on every screen.
+        const pageLogo = document.createElement("img");
+        pageLogo.className = "page-corner-logo";
+        pageLogo.src = "/assets/registration/logo.png";
+        pageLogo.alt = "City of Code";
+        app.appendChild(pageLogo);
     },
 
     getSavedRoute() {
