@@ -41,8 +41,7 @@ def create_class():
 @bp.get("/classes")
 @jwt_required()
 def list_classes():
-
-    if not get_jwt()["role"] == "teacher":
+    if get_jwt()["role"] != "teacher":
         return jsonify({"error": "Nur für Lehrkräfte"}), 403
 
     classes = SchoolClass.query.filter_by(teacher_id=int(get_jwt_identity())).all()
@@ -51,4 +50,7 @@ def list_classes():
 
 @bp.get("/classes/<int:class_id>/students")
 @jwt_required()
-def list_students(class_id): 
+def list_students(class_id):
+    if get_jwt()["role"] != "teacher":
+        return jsonify({"error": "Nur für Lehrkräfte"}), 403
+    
