@@ -20,27 +20,14 @@ const routes = {
 export function startApp() {
 
     router.setRoutes(routes);
-
-<<<<<<< HEAD
     const savedRoute = router.getSavedRoute();
+    const validRoute = savedRoute && Object.hasOwn(routes, savedRoute);
 
-    if (savedRoute) {
-        router.show(savedRoute);
-    } else {
-        router.show("start");
-    }
-=======
-    router.show("registration");
->>>>>>> b6c908f (Frontend: add topbar and localization)
+    // Restore a valid saved screen; otherwise begin at the landing page.
+    router.show(validRoute ? savedRoute : "start");
 }
 
 startApp();
-
-<<<<<<< HEAD
-=======
-startApp();
-
->>>>>>> b6c908f (Frontend: add topbar and localization)
 
 // DEV TOOL
 const devTools = document.createElement("div");

@@ -43,4 +43,9 @@ export const teacherApi = {
 
         return data.students ?? data;
     },
+    async removeStudent(studentId) {
+        return request(`/teacher/students/${studentId}`, {
+            method: "DELETE",
+        });
+    },
 };

@@ -5,10 +5,6 @@
 * {
     box-sizing: border-box;
 }
-<<<<<<< HEAD
-=======
-
->>>>>>> b6c908f (Frontend: add topbar and localization)
 html,
 body {
     margin: 0;
@@ -33,7 +29,6 @@ button {
     cursor: pointer;
 }
 
-<<<<<<< HEAD
 .auth-page,
 .student-page,
 .teacher-page,
@@ -44,15 +39,11 @@ button {
     padding-top: 60px;
 }
 
-=======
->>>>>>> b6c908f (Frontend: add topbar and localization)
-
 /* =========================================================
    TOPBAR
 ========================================================= */
 
 .topbar {
-<<<<<<< HEAD
     position: fixed;
     top: 0;
     left: 0;
@@ -62,25 +53,23 @@ button {
 
     box-sizing: border-box;
 
-=======
+
     height: 60px;
 
->>>>>>> b6c908f (Frontend: add topbar and localization)
     display: flex;
     align-items: center;
     justify-content: space-between;
 
     padding: 0 20px;
 
-<<<<<<< HEAD
+ 
     background: #ffffff;
     border-bottom: 2px solid #00B8F5;
 
     z-index: 1000;
-=======
+
     background: #151515;
     border-bottom: 2px solid #333;
->>>>>>> b6c908f (Frontend: add topbar and localization)
 }
 
 .topbar h1 {
@@ -89,16 +78,153 @@ button {
 }
 
 .topbar span {
-<<<<<<< HEAD
     color: #68758A;
-}
 
-=======
+
+
     color: #aaa;
 }
 
+/* Account dropdown */
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
 
->>>>>>> b6c908f (Frontend: add topbar and localization)
+.account-menu {
+    position: relative;
+}
+
+.account-button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 10px;
+    border: 1px solid #dce3ed;
+    border-radius: 24px;
+    background: white;
+    color: #12345a;
+    cursor: pointer;
+}
+
+.account-avatar {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #e8f2ff;
+    font-size: 19px;
+}
+
+.account-button-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.account-button-text strong {
+    font-size: 12px;
+}
+
+.account-button-text small {
+    font-size: 10px;
+    color: #718096;
+}
+
+.account-chevron {
+    font-size: 9px;
+    margin-left: 4px;
+}
+
+.account-card {
+    display: none;
+    position: absolute;
+    z-index: 1000;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 290px;
+    padding: 17px;
+    background: white;
+    border: 1px solid #dce3ed;
+    border-radius: 14px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .18);
+    color: #17345a;
+}
+
+.account-card.open {
+    display: block;
+}
+
+.account-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e8edf4;
+}
+
+.account-avatar-large {
+    width: 46px;
+    height: 46px;
+    font-size: 25px;
+}
+
+.account-card-header div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.account-card-header small {
+    color: #718096;
+}
+
+.account-card-details {
+    padding: 10px 0;
+}
+
+.account-detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    font-size: 12px;
+}
+
+.account-detail span {
+    color: #718096;
+}
+
+.account-detail strong {
+    text-align: right;
+}
+
+.account-api-note {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #f1f5f9;
+}
+
+.account-api-note strong {
+    font-size: 11px;
+    color: #2563eb;
+}
+
+.account-api-note code {
+    font-size: 11px;
+    color: #334155;
+}
+
+.account-api-note small {
+    color: #718096;
+    font-size: 10px;
+}
+
 /* =========================================================
    MONITOR
 ========================================================= */
@@ -547,7 +673,6 @@ button {
 
 
 /* =========================================================
-<<<<<<< HEAD
    TEACHER DASHBOARD
 ========================================================= */
 
@@ -1000,9 +1125,7 @@ button {
     .teacher-page .monitor-drawer {
         width: 100vw;
     }
-=======
-   TEACHER
-========================================================= */
+}
 
 .teacher-page {
     width: 100%;
@@ -1126,7 +1249,6 @@ button {
 
 .section-header h3 {
     margin: 0;
->>>>>>> b6c908f (Frontend: add topbar and localization)
 }
 
 
@@ -1510,8 +1632,11 @@ button {
 }
 
 .logo-icon {
-    color: #00aee0;
-    font-size: 25px;
+    display: block;
+    width: 38px;
+    height: 34px;
+    object-fit: contain;
+    flex: 0 0 auto;
 }
 
 .logo-text {
@@ -1606,7 +1731,6 @@ button {
 .language-arrow {
     font-size: 9px;
     margin-left: 2px;
-<<<<<<< HEAD
 }
 
 /* =========================================================
@@ -2066,6 +2190,495 @@ button {
 
 .remove-student-button:hover {
     background: #fecaca;
-=======
->>>>>>> b6c908f (Frontend: add topbar and localization)
+}
+
+.student-page {
+    min-height: 100vh;
+    width: 100%;
+    background: var(--background, #10131b);
+    color: var(--text-primary, #f1f3f8);
+    overflow-x: hidden;
+}
+
+.student-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(340px, 0.9fr);
+    gap: 24px;
+    padding: 28px;
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.student-city-section {
+    min-width: 0;
+}
+
+.student-section-header,
+.student-quests-header,
+.student-monitor-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.student-eyebrow {
+    display: block;
+    color: #8190aa;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+}
+
+.student-section-header h1,
+.student-monitor-heading h2,
+.student-quests-header h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.student-section-header p {
+    color: #8791a5;
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.student-level {
+    min-width: 76px;
+    padding: 12px 16px;
+    border: 1px solid #293448;
+    border-radius: 12px;
+    background: #191f2c;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.student-level span {
+    color: #8995aa;
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.student-level strong {
+    color: #6da9ff;
+    font-size: 24px;
+}
+
+.student-progress-card {
+    margin-top: 24px;
+    padding: 18px 20px;
+    background: #191f2c;
+    border: 1px solid #293448;
+    border-radius: 14px;
+}
+
+.student-progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.student-progress-info div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.student-progress-info span {
+    color: #a0aabd;
+    font-size: 12px;
+}
+
+.student-progress-info strong {
+    color: #6da9ff;
+    font-size: 14px;
+}
+
+.student-progress-track {
+    height: 7px;
+    background: #293448;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.student-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #5598f5;
+    border-radius: inherit;
+}
+
+.student-city-card {
+    margin-top: 20px;
+    border: 1px solid #293448;
+    border-radius: 16px;
+    background: #191f2c;
+    overflow: hidden;
+}
+
+.student-city-toolbar {
+    min-height: 52px;
+    padding: 0 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #293448;
+}
+
+.student-city-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #a6b1c4;
+    font-size: 12px;
+}
+
+.student-status-dot,
+.student-monitor-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #49c98b;
+    box-shadow: 0 0 10px #49c98b66;
+}
+
+.student-city-name {
+    color: #8190aa;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.student-city-map {
+    position: relative;
+    min-height: 420px;
+    background-color: #151c29;
+    background-image:
+        linear-gradient(#27344944 1px, transparent 1px),
+        linear-gradient(90deg, #27344944 1px, transparent 1px);
+    background-size: 32px 32px;
+    overflow: hidden;
+}
+
+.student-city-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+}
+
+.student-city-icon {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #344764;
+    border-radius: 18px;
+    background: #202d42;
+    color: #72aaff;
+    font-size: 34px;
+    margin-bottom: 18px;
+}
+
+.student-city-placeholder h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.student-city-placeholder p {
+    max-width: 320px;
+    color: #8794aa;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.student-city-footer {
+    min-height: 42px;
+    padding: 0 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #293448;
+    color: #8794aa;
+    font-size: 11px;
+}
+
+.student-quests {
+    margin-top: 30px;
+}
+
+.student-quests-header {
+    margin-bottom: 16px;
+}
+
+.student-quests-header h2 {
+    font-size: 21px;
+}
+
+.student-quest-count {
+    color: #8c9ab0;
+    font-size: 12px;
+}
+
+.student-quest-list {
+    display: grid;
+    gap: 10px;
+}
+
+.student-quest-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid #293448;
+    border-radius: 12px;
+    background: #191f2c;
+}
+
+.student-quest-number {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #24334a;
+    color: #78adf8;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.student-quest-card h3 {
+    margin: 0;
+    font-size: 13px;
+}
+
+.student-quest-card p {
+    margin: 5px 0 0;
+    color: #8794aa;
+    font-size: 11px;
+}
+
+.student-quest-status {
+    margin-left: auto;
+    color: #78869d;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.student-monitor-section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.student-monitor-heading {
+    min-height: 68px;
+    margin-bottom: 14px;
+}
+
+.student-monitor-heading h2 {
+    font-size: 21px;
+}
+
+.student-monitor-indicator {
+    flex-shrink: 0;
+}
+
+.student-monitor-container {
+    min-height: 600px;
+    height: calc(100vh - 150px);
+    border: 1px solid #293448;
+    border-radius: 16px;
+    background: #191f2c;
+    overflow: hidden;
+}
+
+.student-monitor-container > * {
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 1100px) {
+    .student-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .student-monitor-container {
+        min-height: 500px;
+        height: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    .student-layout {
+        padding: 16px;
+        gap: 24px;
+    }
+
+    .student-section-header h1 {
+        font-size: 22px;
+    }
+
+    .student-city-map {
+        min-height: 320px;
+    }
+
+    .student-city-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px 18px;
+    }
+
+    .student-quest-card {
+        align-items: flex-start;
+    }
+
+    .student-quest-status {
+        display: none;
+    }
+}
+
+/* =========================================================
+   CITY OF CODE — VISUAL REDESIGN (reference screenshots)
+========================================================= */
+:root {
+  --coc-navy: #071a35;
+  --coc-blue: #0866ed;
+  --coc-cyan: #12c8ee;
+  --coc-ink: #10284a;
+  --coc-muted: #71839d;
+  --coc-paper: #f3f5f8;
+}
+
+/* Teacher workspace: light dashboard, navy navigation */
+.teacher-page { background: #f2f4f7; color: var(--coc-ink); padding-top: 60px; }
+.teacher-layout { display:grid; grid-template-columns: 190px minmax(0,1fr); gap:26px; min-height:calc(100vh - 60px); padding:24px 28px 32px; max-width:1680px; margin:auto; }
+.teacher-dashboard { display:contents; }
+.teacher-navigation { grid-column:1; grid-row:1; align-self:stretch; display:flex; flex-direction:column; gap:8px; padding:18px 12px; background:#fff; border:1px solid #e5eaf1; border-radius:18px; box-shadow:0 8px 28px #10284a0a; }
+.teacher-navigation::before { content:'LEHRERBEREICH'; padding:4px 10px 12px; color:#8292a8; font-size:10px; font-weight:800; letter-spacing:1.4px; }
+.teacher-navigation button { width:100%; border:0; border-radius:10px; padding:13px 12px; text-align:left; background:transparent; color:#23405f; font-size:13px; font-weight:750; transition:.18s ease; }
+.teacher-navigation button:hover { background:#edf5ff; color:#075fe0; }
+.teacher-navigation button.active { background:#e6f2ff; color:#075fe0; box-shadow:inset 3px 0 #0875f5; }
+.teacher-view { grid-column:2; grid-row:1; min-width:0; padding:4px 0 30px; }
+.teacher-heading { margin:4px 0 24px; }
+.teacher-heading h1 { color:#0c2c53; font-size:29px; letter-spacing:-.7px; }
+.teacher-heading p { color:#71839d; font-size:13px; }
+.teacher-stats,.teacher-statistics { gap:14px; }
+.teacher-stat-card,.teacher-stats .teacher-card { background:#fff; border:1px solid #e5eaf1; border-radius:16px; box-shadow:0 5px 18px #10284a08; padding:20px; }
+.teacher-section { background:#fff; border:1px solid #e5eaf1; border-radius:18px; padding:22px; box-shadow:0 6px 24px #10284a08; }
+.teacher-section-heading { margin-bottom:18px; }
+.teacher-section-heading h2 { color:#12345a; font-size:18px; }
+.teacher-class-card { background:#fff; border:1px solid #e4eaf2; border-radius:14px; box-shadow:0 5px 16px #10284a08; }
+.teacher-table-wrapper { border:1px solid #e5eaf1; border-radius:12px; }
+.teacher-table th { background:#f5f8fc; color:#7b8da5; font-size:10px; letter-spacing:1px; }
+.teacher-table td { color:#17365a; border-bottom:1px solid #edf0f4; }
+.teacher-page .monitor-drawer { z-index:20; }
+.teacher-page .monitor-panel { background:#071a35; border-left:1px solid #1e4773; box-shadow:-18px 0 48px #071a3533; }
+.teacher-page .monitor-content { color:#eef6ff; }
+.teacher-page .monitor-close { background:#15345a; color:#fff; border:1px solid #31577e; border-radius:8px; }
+
+/* Student game workspace: city first, coding console second */
+.student-page { background:#06172d; color:#f5f9ff; padding-top:60px; }
+.student-layout { max-width:none; width:100%; min-height:calc(100vh - 60px); grid-template-columns:minmax(0, 1.62fr) minmax(370px, 1fr); gap:0; padding:0; }
+.student-city-section { min-width:0; padding:20px 22px; background:#071d3b; }
+.student-section-header { padding:0 2px 14px; }
+.student-section-header h1 { color:#fff; font-size:23px; }
+.student-section-header p { color:#9bb4d0; }
+.student-eyebrow { color:#58c9ed; }
+.student-level { background:#0c2a50; border-color:#1d5680; }
+.student-progress-card { margin-top:0; padding:12px 16px; background:#0b2a50; border-color:#1a527d; border-radius:12px; }
+.student-city-card { margin-top:14px; border:1px solid #1b5483; border-radius:13px; background:#092447; }
+.student-city-toolbar { min-height:42px; background:#0a2b52; border-color:#1a4c78; }
+.student-city-status,.student-city-name { color:#b7d0e8; }
+.student-city-map { min-height:clamp(360px, 58vh, 680px); background-color:#0a3157; background-image:linear-gradient(#153d6040 1px,transparent 1px),linear-gradient(90deg,#153d6040 1px,transparent 1px); background-size:36px 36px; }
+.student-city-placeholder { background:linear-gradient(135deg,#061c38aa,#0b3c69aa),url('/assets/start/city.png') center/contain no-repeat; }
+.student-city-icon { display:none; }
+.student-city-placeholder h2 { color:#fff; text-shadow:0 2px 12px #001; }
+.student-city-placeholder p { color:#d3e9ff; max-width:360px; }
+.student-city-footer { border-top:1px solid #1b4d76; color:#9bb8d4; }
+.student-quests { margin-top:15px; }
+.student-quests-header h2 { color:#fff; font-size:19px; }
+.student-quest-card { background:#0b2a50; border:1px solid #1a4b77; border-radius:12px; }
+.student-quest-card h3 { color:#f2f8ff; }
+.student-quest-card p { color:#a9c0d9; }
+.student-monitor-section { min-width:0; padding:20px 18px; background:linear-gradient(180deg,#092344,#06172d); border-left:1px solid #16466e; }
+.student-monitor-heading h2 { color:#fff; font-size:19px; }
+.student-monitor-container { min-height:580px; height:calc(100vh - 120px); border:1px solid #1c5a88; border-radius:13px; background:#071b34; box-shadow:0 12px 34px #0004; }
+.student-monitor-container .monitor { border:0; background:#071b34; }
+.student-monitor-container .monitor-header { background:#0c3159; border-bottom:1px solid #1d5b87; color:#d9efff; }
+.student-monitor-container .monitor-screen { padding:14px; }
+.student-monitor-container .task-area { padding:12px; border:1px solid #1b5480; border-radius:10px; background:#0a2a4d; }
+.student-monitor-container .task-area h2 { color:#54c8f0; font-size:15px; }
+.student-monitor-container .task-area p { color:#e1effb; font-size:13px; }
+.student-monitor-container .code-editor { min-height:260px; height:34vh; border:1px solid #1e5d8b; border-radius:9px; }
+.student-monitor-container .run-button { width:100%; min-height:46px; border:1px solid #39d5ff; border-radius:10px; background:linear-gradient(90deg,#0874ec,#08a9ed); color:#fff; font-size:16px; font-weight:800; box-shadow:0 0 18px #00aaff44; }
+.student-monitor-container .terminal { border:1px solid #1b4f78; border-radius:9px; background:#041326; }
+.student-monitor-container .terminal-header { color:#62d7f4; }
+
+/* Admin control center */
+.admin-page { background:#eef2f7; color:#142c49; padding-top:60px; min-height:100vh; }
+.admin-layout { height:calc(100vh - 60px); overflow:auto; }
+.admin-dashboard { padding:30px clamp(20px,4vw,58px) 48px; max-width:1500px; margin:0 auto; }
+.dashboard-header { display:flex; align-items:center; justify-content:space-between; margin:4px 0 22px; }
+.dashboard-header h2 { margin:0; color:#0a2a50; font-size:30px; letter-spacing:-.8px; }
+.dashboard-header p { margin:7px 0 0; color:#74869c; font-size:13px; }
+.admin-statistics { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:24px 0 28px; }
+.admin-statistics .stat-card { position:relative; overflow:hidden; padding:22px; background:#fff; border:1px solid #e2e9f1; border-radius:16px; box-shadow:0 8px 24px #16395e0b; }
+.admin-statistics .stat-card::after { content:''; position:absolute; right:-18px; top:-22px; width:82px; height:82px; border-radius:50%; background:#eaf3ff; }
+.admin-statistics .stat-card span { position:relative; z-index:1; color:#7c8da3; font-size:11px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase; }
+.admin-statistics .stat-card strong { position:relative; z-index:1; margin-top:12px; color:#0a3260; font-size:32px; }
+.accounts-section { margin-top:20px; padding:24px; background:#fff; border:1px solid #e2e9f1; border-radius:18px; box-shadow:0 8px 28px #16395e0b; }
+.accounts-section .section-header { margin-bottom:20px; }
+.accounts-section h3 { color:#102f53; font-size:20px; }
+.accounts-section p { color:#8191a5; font-size:12px; }
+.refresh-accounts { padding:10px 16px; border:0; border-radius:9px; background:#0868e9; color:#fff; font-size:12px; font-weight:750; }
+.table-container { overflow:auto; border:1px solid #e8edf3; border-radius:12px; }
+.admin-page table { width:100%; border-collapse:collapse; min-width:580px; }
+.admin-page th { padding:14px 16px; background:#f5f8fc; color:#8291a5; text-align:left; font-size:10px; letter-spacing:1px; text-transform:uppercase; }
+.admin-page td { padding:15px 16px; border-top:1px solid #edf1f5; color:#24415f; font-size:13px; }
+.admin-page tr:hover td { background:#f9fbfe; }
+.admin-page .delete-account { padding:7px 11px; border:1px solid #f0caca; border-radius:7px; background:#fff5f5; color:#bd3e48; font-size:11px; font-weight:700; }
+.admin-page .monitor-drawer { z-index:30; }
+.admin-page .monitor-panel { background:#071a35; border-left:1px solid #244b75; box-shadow:-18px 0 50px #0a234533; }
+
+@media (max-width:1000px) {
+ .teacher-layout { grid-template-columns:160px minmax(0,1fr); padding:16px; gap:16px; }
+ .student-layout { grid-template-columns:minmax(0,1fr) 390px; }
+ .admin-statistics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:760px) {
+ .teacher-layout { display:flex; flex-direction:column; }
+ .teacher-navigation { flex-direction:row; overflow:auto; padding:8px; }
+ .teacher-navigation::before { display:none; }
+ .teacher-navigation button { white-space:nowrap; width:auto; }
+ .student-layout { display:flex; flex-direction:column; }
+ .student-city-section,.student-monitor-section { padding:14px; }
+ .student-monitor-container { height:auto; min-height:520px; }
+ .admin-statistics { grid-template-columns:1fr 1fr; }
+ .accounts-section { padding:14px; }
+}
+
+
+/* Shared brand mark: fixed to the bottom-left on every route. */
+.page-corner-logo {
+    position: fixed;
+    left: 12px;
+    bottom: 10px;
+    width: 38px;
+    height: 32px;
+    object-fit: contain;
+    z-index: 10000;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
 }

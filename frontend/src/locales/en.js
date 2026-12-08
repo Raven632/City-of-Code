@@ -14,7 +14,6 @@ export default {
     accessKey: "Access Key",
 
     city: "City of Code",
-<<<<<<< HEAD
     learn: "Learn. Build. Create.",
 
     // Start
@@ -170,7 +169,141 @@ export default {
     classCode: "Class code",
 
     removeStudents: "Remove students",
-=======
-    learn: "Learn. Build. Create."
->>>>>>> b6c908f (Frontend: add topbar and localization)
+
+    learn: "Learn. Build. Create.",
+
+// Student
+
+    student_world: "Your World",
+    student_my_city: "My City",
+    student_city_description: "Build your own city through programming.",
+    student_level: "Level",
+    student_city_progress: "City Progress",
+    student_next_level: "Progress to the next level",
+    student_city_online: "City Loaded",
+    student_phaser_placeholder: "Your Phaser city will be displayed here.",
+    student_city_hint: "Your city grows with your programming skills.",
+    student_connection_ready: "Ready",
+    student_learning: "Learning",
+    student_quests: "Your Quests",
+    student_quest_first_title: "Your First Road",
+    student_quest_first_desc: "Learn the basics of programming.",
+    student_quest_second_title: "The First Building",
+    student_quest_second_desc: "Create your first building with code.",
+    student_quest_third_title: "A Growing City",
+    student_quest_third_desc: "Expand your city with new features.",
+    student_quest_locked: "Locked",
+    student_workspace: "Workspace",
+    student_computer: "Your Computer",
+
+
+// Auth
+    auth_platform: "Learning Platform",
+    auth_feature_one_title: "Learn Programming",
+    auth_feature_one_desc: "Discover the world of programming.",
+    auth_feature_two_title: "Build Your City",
+    auth_feature_two_desc: "Turn your code into buildings.",
+    auth_feature_three_title: "Reach New Levels",
+    auth_feature_three_desc: "Unlock new possibilities.",
+    auth_welcome_label: "Welcome to City of Code",
+    auth_account_description: "Sign in or create a new account.",
+    auth_username_placeholder: "Enter your username",
+    auth_password_placeholder: "Enter your password",
+    auth_class_code_placeholder: "e.g. HBFI12",
+    auth_access_key_placeholder: "Enter your access key",
+    auth_footer: "Learn. Code. Build your own city.",
+    auth_login_success: "Login successful.",
+    auth_register_success: "Registration successful.",
+
+
+    // Start
+    startEyebrow: "Learn Through Play",
+    startExplore: "Explore the Platform",
+    startScroll: "Scroll to explore",
+    startProcess: "How It Works",
+    startContinue: "Continue",
+    startKnowledge: "Your Knowledge",
+    startYourJourney: "Your Journey Begins",
+    startGetStarted: "Get Started",
+
+    // Registration redesign
+    auth_username_hint: "Choose a unique username (e.g. Firstname.Lastname).",
+    auth_student_role_desc: "I want to learn and build my city",
+    auth_teacher_role_desc: "I want to manage classes",
+    auth_class_code_hint: "Your teacher will give you the class code.",
+    auth_have_account: "Already have an account? Log in",
+    auth_login_description: "Log in to your account.",
+    auth_register_description: "Create your account and start your journey.",
+    auth_registration_art_alt: "A city landscape for City of Code",
+    auth_welcome_art_alt: "The world of City of Code",
+    auth_barbara_alt: "Barbara, your learning companion",
+    auth_barbara_name: "Barbara",
+    auth_barbara_role: "Chief Engineer",
+    auth_welcome_tagline: "Your code. Your city. Your future.",
+    auth_welcome_title: "Welcome to City of Code",
+    auth_welcome_description: "Learn Python, master challenges and build your own city step by step.",
+    auth_start_game: "Start playing",
+    auth_tutorial: "View tutorial",
+    auth_welcome_note: "The best way to predict the future is to code it yourself.",
+    auth_welcome_note_two: "Code today. A better tomorrow.",
+    auth_project_footer: "An e-project by Friedrich-Dessauer-Schule Limburg",
+    auth_footer_navigation: "Footer navigation",
+    auth_imprint: "Legal notice",
+    auth_privacy: "Privacy",
+    auth_help: "Help",
+    auth_powered_by: "Powered by Python — for a better tomorrow.",
+
+
+    // Student interface
+    student_world: "YOUR WORLD",
+    student_my_city: "My City",
+    student_city_description: "Build your own city through programming.",
+    student_level: "LEVEL",
+
+    student_city_progress: "City Progress",
+    student_progress_next_level: "Progress to the next level",
+
+    student_residents: "Residents",
+    student_coins: "City Coins",
+    student_missions: "Missions",
+
+    student_city_loaded: "City loaded",
+    student_city_name: "City of Code",
+    student_city_footer: "Your city grows with your programming skills.",
+    student_ready: "Ready",
+
+    student_learning: "LEARNING",
+    student_quests: "Your Quests",
+
+    student_workspace: "WORKSPACE",
+    student_computer: "Your Computer",
+
+    student_system_message: "System message",
+    student_task_completed: "Task completed!",
+    student_task_failed: "Task failed.",
+    student_waiting_for_task: "Waiting for the next task...",
+    student_no_active_task: "There is no active task right now.",
+
+    student_city_loading: "Loading your city...",
+    student_city_saved: "City data saved.",
+    student_city_save_error: "Could not save city data.",
+    student_server_connected: "Connected to server",
+    student_server_disconnected: "Server connection lost",
+
+
+    account_open: "Open account",
+    account_title: "Account information",
+    account_student: "Student",
+    account_teacher: "Teacher",
+    account_city: "City",
+    account_class: "Class",
+    account_coins: "City Coins",
+    account_classes: "Managed classes",
+    account_students: "Students",
+    account_created: "Member since",
+    account_last_active: "Last active",
+    account_not_set: "Not set yet",
+    account_no_class: "No class assigned",
+    account_never: "Never",
+    account_mock_notice: "Demo data — not loaded from the server yet.",
 };

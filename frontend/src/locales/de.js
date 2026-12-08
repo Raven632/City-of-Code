@@ -14,7 +14,7 @@ export default {
     accessKey: "Access Key",
 
     city: "City of Code",
-<<<<<<< HEAD
+
     learn: "Learn. Build. Create.",
 
     // Start
@@ -170,7 +170,138 @@ export default {
     classCode: "Klassencode",
 
     removeStudents: "Schüler streichen",
-=======
-    learn: "Learn. Build. Create."
->>>>>>> b6c908f (Frontend: add topbar and localization)
+    learn: "Learn. Build. Create.",
+
+
+// Student
+    student_world: "Deine Welt",
+    student_my_city: "Meine Stadt",
+    student_city_description: "Baue deine eigene Stadt durch Programmieren.",
+    student_level: "Level",
+    student_city_progress: "Stadtfortschritt",
+    student_next_level: "Fortschritt bis zum nächsten Level",
+    student_city_online: "Stadt geladen",
+    student_phaser_placeholder: "Hier wird später deine Phaser-Stadt angezeigt.",
+    student_city_hint: "Deine Stadt entwickelt sich mit deinen Fähigkeiten.",
+    student_connection_ready: "Bereit",
+    student_learning: "Lernbereich",
+    student_quests: "Deine Quests",
+    student_quest_first_title: "Deine erste Straße",
+    student_quest_first_desc: "Lerne die Grundlagen der Programmierung.",
+    student_quest_second_title: "Das erste Gebäude",
+    student_quest_second_desc: "Erstelle dein erstes Gebäude mit Code.",
+    student_quest_third_title: "Eine wachsende Stadt",
+    student_quest_third_desc: "Erweitere deine Stadt mit neuen Funktionen.",
+    student_quest_locked: "Gesperrt",
+    student_workspace: "Arbeitsbereich",
+    student_computer: "Dein Computer",
+
+
+// Auth
+    auth_platform: "Lernplattform",
+    auth_feature_one_title: "Lerne Programmieren",
+    auth_feature_one_desc: "Entdecke die Welt der Programmierung.",
+    auth_feature_two_title: "Baue deine Stadt",
+    auth_feature_two_desc: "Verwandle deinen Code in Gebäude.",
+    auth_feature_three_title: "Erreiche neue Level",
+    auth_feature_three_desc: "Schalte neue Möglichkeiten frei.",
+    auth_welcome_label: "Willkommen bei City of Code",
+    auth_account_description: "Melde dich an oder erstelle ein neues Konto.",
+    auth_username_placeholder: "Benutzername eingeben",
+    auth_password_placeholder: "Passwort eingeben",
+    auth_class_code_placeholder: "z. B. HBFI12",
+    auth_access_key_placeholder: "Zugangsschlüssel eingeben",
+    auth_footer: "Lerne. Programmiere. Baue deine eigene Stadt.",
+    auth_login_success: "Anmeldung erfolgreich.",
+    auth_register_success: "Registrierung erfolgreich.",
+
+// Start
+    startEyebrow: "Lernen durch Spielen",
+    startExplore: "Entdecke die Plattform",
+    startScroll: "Weiter entdecken",
+    startProcess: "So funktioniert es",
+    startContinue: "Weiter",
+    startKnowledge: "Dein Wissen",
+    startYourJourney: "Dein Abenteuer beginnt",
+    startGetStarted: "Jetzt starten",
+
+    // Registration redesign
+    auth_username_hint: "Wähle einen eindeutigen Benutzernamen (z. B. Vorname.Nachname).",
+    auth_student_role_desc: "Ich möchte lernen und meine Stadt bauen",
+    auth_teacher_role_desc: "Ich möchte Klassen verwalten",
+    auth_class_code_hint: "Den Klassencode erhältst du von deinem Lehrer.",
+    auth_have_account: "Du hast bereits ein Konto? Anmelden",
+    auth_login_description: "Melde dich mit deinem Konto an.",
+    auth_register_description: "Erstelle dein Konto und beginne deine Reise.",
+    auth_registration_art_alt: "Eine Stadtlandschaft für City of Code",
+    auth_welcome_art_alt: "Die Welt von City of Code",
+    auth_barbara_alt: "Barbara, deine Lernbegleiterin",
+    auth_barbara_name: "Barbara",
+    auth_barbara_role: "Chief Engineer",
+    auth_welcome_tagline: "Dein Code. Deine Stadt. Deine Zukunft.",
+    auth_welcome_title: "Willkommen in City of Code",
+    auth_welcome_description: "Lerne Python, meistere Aufgaben und baue Schritt für Schritt deine eigene Stadt.",
+    auth_start_game: "Spiel starten",
+    auth_tutorial: "Tutorial ansehen",
+    auth_welcome_note: "Die beste Art, die Zukunft vorherzusagen, ist, sie selbst zu programmieren.",
+    auth_welcome_note_two: "Code today. A better tomorrow.",
+    auth_project_footer: "Ein E-Projekt der Friedrich-Dessauer-Schule Limburg",
+    auth_footer_navigation: "Fußzeilennavigation",
+    auth_imprint: "Impressum",
+    auth_privacy: "Datenschutz",
+    auth_help: "Hilfe",
+    auth_powered_by: "Powered by Python — for a better tomorrow.",
+
+
+    // Schüleroberfläche
+    student_world: "DEINE WELT",
+    student_my_city: "Meine Stadt",
+    student_city_description: "Baue deine eigene Stadt durch Programmierung.",
+    student_level: "LEVEL",
+
+    student_city_progress: "Stadtfortschritt",
+    student_progress_next_level: "Fortschritt bis zum nächsten Level",
+
+    student_residents: "Einwohner",
+    student_coins: "City-Coins",
+    student_missions: "Missionen",
+
+    student_city_loaded: "Stadt geladen",
+    student_city_name: "City of Code",
+    student_city_footer: "Deine Stadt wächst mit deinen Programmierkenntnissen.",
+    student_ready: "Bereit",
+
+    student_learning: "LERNEN",
+    student_quests: "Deine Aufgaben",
+
+    student_workspace: "ARBEITSBEREICH",
+    student_computer: "Dein Computer",
+
+    student_system_message: "Systemmeldung",
+    student_task_completed: "Aufgabe abgeschlossen!",
+    student_task_failed: "Aufgabe nicht bestanden.",
+    student_waiting_for_task: "Warte auf die nächste Aufgabe...",
+    student_no_active_task: "Zurzeit gibt es keine aktive Aufgabe.",
+
+    student_city_loading: "Deine Stadt wird geladen...",
+    student_city_saved: "Stadtdaten gespeichert.",
+    student_city_save_error: "Stadtdaten konnten nicht gespeichert werden.",
+    student_server_connected: "Mit dem Server verbunden",
+    student_server_disconnected: "Serververbindung unterbrochen",
+
+    account_open: "Konto öffnen",
+    account_title: "Kontoinformationen",
+    account_student: "Schüler",
+    account_teacher: "Lehrer",
+    account_city: "Stadt",
+    account_class: "Klasse",
+    account_coins: "City-Coins",
+    account_classes: "Verwaltete Klassen",
+    account_students: "Schüler",
+    account_created: "Mitglied seit",
+    account_last_active: "Zuletzt aktiv",
+    account_not_set: "Noch nicht festgelegt",
+    account_no_class: "Keine Klasse zugewiesen",
+    account_never: "Nie",
+    account_mock_notice: "Demodaten — noch nicht vom Server geladen.",
 };

@@ -13,7 +13,6 @@ export function loadSession() {
     if (!data) {
         return null;
     }
-
     return JSON.parse(data);
 }
 
