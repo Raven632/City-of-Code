@@ -1,4 +1,5 @@
 import { createTopbar } from "../components/topbar.js";
+import { createIsoCity } from "../components/isoCity.js";
 import { t } from "../core/language.js";
 import { router } from "../core/router.js";
 import { homePage } from "../core/api.js";
@@ -27,7 +28,7 @@ export function showStart(app) {
             </section>
 
             <figure class="hero" aria-label="${t("cc_preview")}">
-                <img src="/assets/registration/reg_city.png" alt="">
+                <div class="hero-art"></div>
                 <div class="panel preview-code"><span class="muted"># Mission 05 · Energieversorgung</span>
 <span class="k">for</span> haus <span class="k">in</span> <span class="f">range</span>(<span class="s">4</span>):
     <span class="f">print</span>(<span class="s">"Strom an"</span>, haus)
@@ -41,6 +42,7 @@ export function showStart(app) {
         </main>
     `;
 
+    app.querySelector(".hero-art").replaceWith(createIsoCity());
     app.prepend(createTopbar("auth"));
 
     app.querySelector("[data-home]")?.addEventListener("click", () => router.show(homePage()));

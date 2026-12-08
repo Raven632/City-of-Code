@@ -1,5 +1,6 @@
 import { router } from "../core/router.js";
 import { createTopbar } from "../components/topbar.js";
+import { createIsoCity } from "../components/isoCity.js";
 import { t } from "../core/language.js";
 import { api, homePage } from "../core/api.js";
 
@@ -52,11 +53,12 @@ export function showRegistration(app) {
 
                 <p class="status" role="status" aria-live="polite"></p>
             </section>
-            <img class="auth-art" src="/assets/registration/reg_city.png" alt="">
+            <div class="auth-art"></div>
             </div>
         </main>
     `;
 
+    app.querySelector(".auth-art").append(createIsoCity());
     app.prepend(createTopbar("auth"));
 
     const forms = { login: app.querySelector(".login-form"), register: app.querySelector(".register-form") };
