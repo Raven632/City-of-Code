@@ -9,6 +9,7 @@ from models import db
 from api.auth import bp as auth_bp
 from api.health import bp as health_bp
 from api.classes import bp as classes_bp
+from api.student import bp as student_bp
 
 def create_app():
     app = Flask(__name__)
@@ -20,6 +21,7 @@ def create_app():
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(auth_bp, url_prefix="/api")
     app.register_blueprint(classes_bp, url_prefix="/api/teacher")
+    app.register_blueprint(student_bp, url_prefix="/api/student")
 
     with app.app_context():
         db.create_all()

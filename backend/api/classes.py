@@ -3,7 +3,8 @@ import secrets
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 
-from models import db, SchoolClass, User
+from models import db, SchoolClass, User, Level
+from api.student import completed_levels
 
 bp = Blueprint("classes", __name__)
 
@@ -61,5 +62,9 @@ def list_students(class_id):
 
     students = User.query.filter_by(class_id=class_id, role="student").all()
 
-    # shortcut: progress ist Platzhalter 0, echter Wert kommt mit AP11 (LevelProgress)
-    return jsonify([{"id": s.id, "name": s.username, "progress": 0} for s in students]), 200
+    total = Level.query.count()
+
+    # shortcut: eine Zählabfrage pro Schüler*in, reicht für Klassengröße ~30
+    return jsonify([{"id": s.id, "name": s.username,
+                     "progress": round(completed_levels(s.id) / total * 100) if total else 0}
+                    for s in students]), 200
