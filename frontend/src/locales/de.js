@@ -306,6 +306,7 @@ export default {
     account_mock_notice: "Demodaten — noch nicht vom Server geladen.",
 
     // Redesign
+    cc_continue: "Weiter",
     cc_logout: "Abmelden",
     cc_role: "Rolle",
     cc_role_student: "Schüler*in",

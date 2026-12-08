@@ -1,17 +1,19 @@
 import { router } from "../core/router.js";
 import { createTopbar } from "../components/topbar.js";
 import { t } from "../core/language.js";
-import { api } from "../core/api.js";
+import { api, homePage } from "../core/api.js";
 
 function enter(result) {
     localStorage.setItem("token", result.access_token);
-    router.show(result.role === "teacher" ? "teacher" : result.role === "admin" ? "admin" : "student");
+    localStorage.setItem("role", result.role);
+    router.show(homePage());
 }
 
 export function showRegistration(app) {
     app.innerHTML = `
         <main class="auth">
-            <section class="panel auth-card">
+            <div class="auth-wrap panel">
+            <section class="auth-card">
                 <h1 data-title></h1>
 
                 <div class="tabs" role="tablist">
@@ -50,6 +52,8 @@ export function showRegistration(app) {
 
                 <p class="status" role="status" aria-live="polite"></p>
             </section>
+            <img class="auth-art" src="/assets/registration/reg_city.png" alt="">
+            </div>
         </main>
     `;
 

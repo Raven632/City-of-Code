@@ -1,6 +1,6 @@
 import { setLanguage, getLanguage, t } from "../core/language.js";
 import { router } from "../core/router.js";
-import { api, logout } from "../core/api.js";
+import { api, logout, homePage } from "../core/api.js";
 
 // Schmale Leiste wie ein Spiel-HUD. `center` nimmt seitenabhängige Werte auf (z. B. Level, Münzen).
 export function createTopbar(kind = "auth", center = null) {
@@ -21,7 +21,7 @@ export function createTopbar(kind = "auth", center = null) {
 
     if (center) bar.querySelector(".hud-center").append(center);
 
-    bar.querySelector(".hud-logo").addEventListener("click", () => router.show("start"));
+    bar.querySelector(".hud-logo").addEventListener("click", () => router.show(homePage()));
 
     bar.querySelectorAll("[data-lang]").forEach(button => {
         button.addEventListener("click", () => {
@@ -50,6 +50,7 @@ export function createTopbar(kind = "auth", center = null) {
                 user.innerHTML = `<span></span><small></small>`;
                 user.querySelector("span").textContent = me.username;
                 user.querySelector("small").textContent = me.role === "teacher" ? t("cc_role_teacher") : t("cc_role_student");
+                localStorage.setItem("role", me.role);
             })
             .catch(() => {
                 // Token abgelaufen oder ungültig: zurück zur Anmeldung

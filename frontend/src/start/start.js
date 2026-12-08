@@ -1,7 +1,7 @@
 import { createTopbar } from "../components/topbar.js";
-import { createCity } from "../components/city.js";
 import { t } from "../core/language.js";
 import { router } from "../core/router.js";
+import { homePage } from "../core/api.js";
 
 export function showStart(app) {
     app.innerHTML = `
@@ -12,8 +12,10 @@ export function showStart(app) {
                 <p class="start-lead">${t("cc_start_lead")}</p>
 
                 <div class="start-actions">
-                    <button type="button" class="btn btn-primary" data-go="register">${t("register")}</button>
-                    <button type="button" class="btn" data-go="login">${t("login")}</button>
+                    ${homePage() === "start"
+                        ? `<button type="button" class="btn btn-primary" data-go="register">${t("register")}</button>
+                           <button type="button" class="btn" data-go="login">${t("login")}</button>`
+                        : `<button type="button" class="btn btn-primary" data-home>${t("cc_continue")} →</button>`}
                 </div>
 
                 <ol class="start-steps">
@@ -24,9 +26,9 @@ export function showStart(app) {
                 </ol>
             </section>
 
-            <section class="panel preview" aria-label="${t("cc_preview")}">
-                <div class="preview-world"></div>
-                <div class="preview-code"><span class="muted"># Mission 05 · Energieversorgung</span>
+            <figure class="hero" aria-label="${t("cc_preview")}">
+                <img src="/assets/registration/reg_city.png" alt="">
+                <div class="panel preview-code"><span class="muted"># Mission 05 · Energieversorgung</span>
 <span class="k">for</span> haus <span class="k">in</span> <span class="f">range</span>(<span class="s">4</span>):
     <span class="f">print</span>(<span class="s">"Strom an"</span>, haus)
 
@@ -35,12 +37,13 @@ export function showStart(app) {
 <span class="ok">Strom an 1</span>
 <span class="ok">…</span>
 <span class="ok">✓ Stromstation gebaut</span></div>
-            </section>
+            </figure>
         </main>
     `;
 
-    app.querySelector(".preview-world").replaceWith(createCity({ built: 7, showNext: false }));
     app.prepend(createTopbar("auth"));
+
+    app.querySelector("[data-home]")?.addEventListener("click", () => router.show(homePage()));
 
     app.querySelectorAll("[data-go]").forEach(button => {
         button.addEventListener("click", () => {

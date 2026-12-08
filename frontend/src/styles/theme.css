@@ -138,11 +138,12 @@ button, input, select { font: inherit; color: inherit; }
 .start-steps li { display: flex; gap: 12px; align-items: baseline; color: var(--muted); }
 .start-steps b { font: 600 13px var(--mono); color: var(--accent); min-width: 22px; }
 
-.preview { display: grid; grid-template-columns: 1.3fr 1fr; overflow: hidden; }
-.preview .city { max-width: none; }
+.hero { position: relative; margin: 0 0 48px; }
+.hero img { display: block; width: 100%; border-radius: var(--radius); border: 1px solid var(--line); }
 .preview-code {
-    border-left: 1px solid var(--line); padding: 14px;
+    position: absolute; left: -24px; bottom: -48px; padding: 12px 16px;
     font: 13px/1.7 var(--mono); white-space: pre; color: var(--muted);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
 }
 .preview-code .k { color: #c792ea; }
 .preview-code .s { color: #a5d6a7; }
@@ -152,7 +153,9 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- Anmeldung ---------- */
 
 .auth { flex: 1; display: grid; place-items: center; padding: 32px 16px; }
-.auth-card { width: 100%; max-width: 400px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.auth-wrap { display: grid; grid-template-columns: 400px minmax(0, 520px); overflow: hidden; }
+.auth-card { padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.auth-art { width: 100%; height: 100%; object-fit: cover; object-position: 45% center; border-left: 1px solid var(--line); }
 .auth-card h1 { font-size: 22px; }
 
 .tabs, .segmented { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -267,8 +270,10 @@ td .bar { display: inline-block; vertical-align: middle; margin-right: 10px; }
 
 @media (max-width: 900px) {
     .start, .teacher, .game { grid-template-columns: 1fr; }
-    .preview { grid-template-columns: 1fr; }
-    .preview-code { border-left: 0; border-top: 1px solid var(--line); }
+    .preview-code { position: static; margin-top: 12px; box-shadow: none; }
+    .hero { margin-bottom: 0; }
+    .auth-wrap { grid-template-columns: 1fr; max-width: 420px; width: 100%; }
+    .auth-art { display: none; }
     .ide { border-left: 0; border-top: 1px solid var(--line); }
     .game-world { min-height: 360px; }
     .hud { flex-wrap: wrap; height: auto; padding: 8px 16px; }

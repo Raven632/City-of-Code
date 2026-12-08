@@ -308,6 +308,7 @@ export default {
     account_mock_notice: "Demo data — not loaded from the server yet.",
 
     // Redesign
+    cc_continue: "Continue",
     cc_logout: "Log out",
     cc_role: "Role",
     cc_role_student: "Student",

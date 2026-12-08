@@ -18,4 +18,11 @@ export async function api(path, { method = "GET", body } = {}) {
 
 export function logout() {
     localStorage.removeItem("token");
+    localStorage.removeItem("role");
+}
+
+// Startseite des angemeldeten Kontos, sonst die Landingpage
+export function homePage() {
+    if (!localStorage.getItem("token")) return "start";
+    return { teacher: "teacher", student: "student", admin: "admin" }[localStorage.getItem("role")] || "start";
 }
