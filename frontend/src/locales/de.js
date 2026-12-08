@@ -306,6 +306,7 @@ export default {
     account_mock_notice: "Demodaten — noch nicht vom Server geladen.",
 
     // Redesign
+    cc_session_expired: "Sitzung abgelaufen, bitte neu anmelden.",
     cc_continue: "Weiter",
     cc_logout: "Abmelden",
     cc_role: "Rolle",

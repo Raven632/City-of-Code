@@ -1,6 +1,6 @@
 import { router } from "../core/router.js";
 import { createTopbar } from "../components/topbar.js";
-import { createIsoCity } from "../components/isoCity.js";
+import { createIsoCity, BUILD_SITE } from "../components/isoCity.js";
 import { t } from "../core/language.js";
 import { api, homePage } from "../core/api.js";
 
@@ -58,7 +58,7 @@ export function showRegistration(app) {
         </main>
     `;
 
-    app.querySelector(".auth-art").append(createIsoCity());
+    app.querySelector(".auth-art").append(createIsoCity(BUILD_SITE));
     app.prepend(createTopbar("auth"));
 
     const forms = { login: app.querySelector(".login-form"), register: app.querySelector(".register-form") };
@@ -84,6 +84,8 @@ export function showRegistration(app) {
     forms.register.addEventListener("change", updateRole);
     showTab(sessionStorage.getItem("authTab") || "register");
     updateRole();
+    status.textContent = sessionStorage.getItem("authNotice") || "";
+    sessionStorage.removeItem("authNotice");
 
     const submit = (form, request) => form.addEventListener("submit", async event => {
         event.preventDefault();

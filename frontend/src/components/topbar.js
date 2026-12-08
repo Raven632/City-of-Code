@@ -55,6 +55,8 @@ export function createTopbar(kind = "auth", center = null) {
             .catch(() => {
                 // Token abgelaufen oder ungültig: zurück zur Anmeldung
                 logout();
+                sessionStorage.setItem("authTab", "login");
+                sessionStorage.setItem("authNotice", t("cc_session_expired"));
                 router.show("registration");
             });
     }

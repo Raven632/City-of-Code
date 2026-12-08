@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from flask import Flask
 from flask_cors import CORS
@@ -15,6 +16,8 @@ def create_app():
     app = Flask(__name__)
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///codequest.db"
     app.config["JWT_SECRET_KEY"] = os.environ.get("JWT_SECRET_KEY", "dev-secret")
+    # Standard wären 15 Minuten; ein Schultag soll ohne erneutes Anmelden gehen
+    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
     db.init_app(app)
     JWTManager(app)
     CORS(app)

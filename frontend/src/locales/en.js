@@ -308,6 +308,7 @@ export default {
     account_mock_notice: "Demo data — not loaded from the server yet.",
 
     // Redesign
+    cc_session_expired: "Session expired, please log in again.",
     cc_continue: "Continue",
     cc_logout: "Log out",
     cc_role: "Role",

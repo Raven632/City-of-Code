@@ -3,19 +3,28 @@
 
 const W = 64;          // Kachelbreite
 const H = 32;          // Kachelhöhe
-const SIZE = 10;       // 10 × 10 Kacheln
-const ROAD_ROW = 4;
-const ROAD_COL = 5;
-const RIVER_COL = 9;
 
 const COLORS = ["#4f7fb0", "#b07a4f", "#6a8f4f", "#8a5fa8", "#a8b3c2"];
 
-// [Zeile, Spalte, Höhe in px, Farbindex]
-const BUILDINGS = [
-    [3, 4, 70, 0], [3, 3, 34, 1], [2, 4, 46, 3], [3, 6, 96, 0], [2, 6, 40, 4],
-    [5, 4, 28, 1], [5, 6, 54, 2], [6, 6, 30, 1], [5, 3, 40, 4], [3, 7, 58, 3],
-    [5, 7, 36, 0], [6, 4, 22, 2], [2, 3, 24, 1], [6, 7, 44, 4], [3, 2, 20, 2]
-];
+// buildings: [Zeile, Spalte, Höhe in px, Farbindex]
+export const CITY = {
+    size: 10, roadRow: 4, roadCol: 5, riverCol: 9, seed: 7,
+    buildings: [
+        [3, 4, 70, 0], [3, 3, 34, 1], [2, 4, 46, 3], [3, 6, 96, 0], [2, 6, 40, 4],
+        [5, 4, 28, 1], [5, 6, 54, 2], [6, 6, 30, 1], [5, 3, 40, 4], [3, 7, 58, 3],
+        [5, 7, 36, 0], [6, 4, 22, 2], [2, 3, 24, 1], [6, 7, 44, 4], [3, 2, 20, 2]
+    ],
+    dirt: [],
+    cranes: []
+};
+
+// Neue Stadt im Aufbau: erste Gebäude, Baugruben, ein Kran
+export const BUILD_SITE = {
+    size: 7, roadRow: 3, roadCol: 3, riverCol: 6, seed: 3,
+    buildings: [[2, 2, 34, 0], [4, 2, 22, 1], [2, 4, 18, 4]],
+    dirt: [[4, 4], [4, 5], [5, 4], [2, 5]],
+    cranes: [[4, 4]]
+};
 
 const shade = (hex, f) => {
     const n = parseInt(hex.slice(1), 16);
@@ -54,6 +63,19 @@ function box(r, c, height, color) {
     return poly(left, shade(color, 0.85)) + poly(right, shade(color, 0.6)) + windows + poly(roof, shade(color, 1.15));
 }
 
+function crane(r, c) {
+    const [x, y] = pos(r, c);
+    const base = y + H / 2;
+    const topY = base - 150;
+    const steel = "#e0b23e";
+    return `<rect x="${x - 3}" y="${topY}" width="6" height="150" fill="${steel}"/>` +
+        `<line x1="${x - 3}" y1="${topY + 8}" x2="${x + 3}" y2="${base}" stroke="#9c7a24" stroke-width="1"/>` +
+        `<line x1="${x - 40}" y1="${topY + 20}" x2="${x + 110}" y2="${topY - 10}" stroke="${steel}" stroke-width="5"/>` +
+        `<rect x="${x - 46}" y="${topY + 14}" width="14" height="12" fill="#6b5a2a"/>` +
+        `<line x1="${x + 80}" y1="${topY - 4}" x2="${x + 80}" y2="${topY + 70}" stroke="#c9ced6" stroke-width="1.5"/>` +
+        `<rect x="${x + 72}" y="${topY + 70}" width="16" height="10" fill="#b07a4f"/>`;
+}
+
 function tree(r, c, dx, dy) {
     const [x, y] = pos(r, c);
     const tx = x + dx;
@@ -63,9 +85,12 @@ function tree(r, c, dx, dy) {
         `<circle cx="${tx - 2}" cy="${ty - 13}" r="3" fill="#5a9a4f"/>`;
 }
 
-export function createIsoCity() {
-    const occupied = new Map(BUILDINGS.map(([r, c, h, i]) => [`${r},${c}`, [h, i]]));
-    let random = 7;
+export function createIsoCity(layout = CITY) {
+    const { size: SIZE, roadRow: ROAD_ROW, roadCol: ROAD_COL, riverCol: RIVER_COL } = layout;
+    const occupied = new Map(layout.buildings.map(([r, c, h, i]) => [`${r},${c}`, [h, i]]));
+    const dirt = new Set(layout.dirt.map(String));
+    const cranes = new Set(layout.cranes.map(String));
+    let random = layout.seed;
     const next = () => (random = (random * 9301 + 49297) % 233280) / 233280;
 
     let ground = "";
@@ -75,12 +100,15 @@ export function createIsoCity() {
         for (let c = 0; c < SIZE; c++) {
             const isRoad = r === ROAD_ROW || c === ROAD_COL;
             const isRiver = c === RIVER_COL;
-            ground += tile(r, c, isRiver ? "#2f6d8f" : isRoad ? "#3c4149" : (r + c) % 2 ? "#3d5a32" : "#43623a");
+            const isDirt = dirt.has(`${r},${c}`);
+            ground += tile(r, c, isRiver ? "#2f6d8f" : isRoad ? "#3c4149" : isDirt ? "#6b5537" : (r + c) % 2 ? "#3d5a32" : "#43623a");
 
             const building = occupied.get(`${r},${c}`);
-            if (building) {
+            if (cranes.has(`${r},${c}`)) {
+                objects.push([r + c + 0.5, crane(r, c)]);
+            } else if (building) {
                 objects.push([r + c, box(r, c, building[0], COLORS[building[1]])]);
-            } else if (!isRoad && !isRiver && next() > 0.45) {
+            } else if (!isRoad && !isRiver && !isDirt && next() > 0.45) {
                 objects.push([r + c, tree(r, c, (next() - 0.5) * 20, (next() - 0.5) * 8)]);
             }
         }
@@ -99,7 +127,7 @@ export function createIsoCity() {
 
     const minX = -SIZE * W / 2;
     const width = SIZE * W;
-    const top = -110;
+    const top = layout.cranes.length ? -170 : -110;
     const height = SIZE * H - top + 10;
 
     const wrapper = document.createElement("div");
