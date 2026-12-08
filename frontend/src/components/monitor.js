@@ -1,5 +1,5 @@
 import { createCodeMirror } from "./codemirror.js";
-export function createMonitor() {
+export function createMonitor(onRun) {
     const monitor = document.createElement("div");
 
     monitor.className = "monitor";
@@ -44,15 +44,28 @@ export function createMonitor() {
 
     const editor = createCodeMirror(editorContainer);
 
-    runButton.addEventListener("click", () => {
+    const print = (line) => {
+        const row = document.createElement("div");
+        row.textContent = `> ${line}`;
+        terminalOutput.appendChild(row);
+    };
+
+    runButton.addEventListener("click", async () => {
         const code = editor.state.doc.toString();
 
-        terminalOutput.innerHTML = `
-            <div>> Code wird ausgeführt...</div>
-            <div>> ${code.replace(/\n/g, "<br>")}</div>
-        `;
+        terminalOutput.replaceChildren();
+        print("Code wird ausgeführt...");
+        code.split("\n").forEach(print);
 
-        console.log(code);
+        if (typeof onRun !== "function") return;
+        runButton.disabled = true;
+        try {
+            print(await onRun(code));
+        } catch (error) {
+            print(`Fehler: ${error.message}`);
+        } finally {
+            runButton.disabled = false;
+        }
     });
     return monitor;
 }

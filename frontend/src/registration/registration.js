@@ -6,7 +6,7 @@ import "../styles/registration.css";
 const ASSETS = "/assets/registration/";
 
 // Authentication API — follows the same conventions as teacherApi.js.
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = "/api";
 
 async function authRequest(path, payload) {
     const token = localStorage.getItem("token");
@@ -132,14 +132,6 @@ export function showRegistration(app) {
                                     <p class="auth-field-hint">${t("auth_class_code_hint")}</p>
                                 </div>
 
-                                <div class="access-key-field" hidden>
-                                    <label>
-                                        ${t("accessKey")}
-                                        <input type="text" name="accessKey"
-                                            placeholder="${t("auth_access_key_placeholder")}" disabled>
-                                    </label>
-                                </div>
-
                                 <button type="submit" class="auth-submit">
                                     ${t("register")} <span aria-hidden="true">→</span>
                                 </button>
@@ -230,9 +222,7 @@ export function showRegistration(app) {
     const registerForm = app.querySelector(".register-form");
     const roleInputs = registerForm.querySelectorAll('input[name="role"]');
     const classCodeField = registerForm.querySelector(".class-code-field");
-    const accessKeyField = registerForm.querySelector(".access-key-field");
     const classCodeInput = registerForm.querySelector('[name="classCode"]');
-    const accessKeyInput = registerForm.querySelector('[name="accessKey"]');
     const status = app.querySelector(".auth-status");
 
     function setStatus(message, type = "") {
@@ -268,11 +258,8 @@ export function showRegistration(app) {
         });
 
         classCodeField.hidden = !isStudent;
-        accessKeyField.hidden = isStudent;
         classCodeInput.disabled = !isStudent;
         classCodeInput.required = isStudent;
-        accessKeyInput.disabled = isStudent;
-        accessKeyInput.required = !isStudent;
     }
 
     roleInputs.forEach(input => input.addEventListener("change", updateRoleFields));
@@ -319,8 +306,7 @@ export function showRegistration(app) {
                 name: formData.get("name"),
                 password: formData.get("password"),
                 role,
-                class_code: role === "student" ? formData.get("classCode") : null,
-                access_key: role === "teacher" ? formData.get("accessKey") : null
+                class_code: role === "student" ? formData.get("classCode") : null
             };
 
             const result = await authRequest("/auth/register", payload);

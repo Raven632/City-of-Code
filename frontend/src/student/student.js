@@ -3,12 +3,7 @@ import { createTopbar } from "../components/topbar.js";
 import { t } from "../core/language.js";
 import "../styles/student.css";
 
-/*
- * Backend integration scaffold.
- * Set CITY_API_URL to the real endpoint when the backend route is confirmed.
- * The current backend model list does not define a dedicated city endpoint yet.
- */
-const CITY_API_URL = ""; // Example: "/api/student/city"
+const STUDENT_API_URL = "/api/student";
 const CITY_CACHE_KEY = "cityOfCode.studentCity.v1";
 
 const DEFAULT_CITY = {
@@ -38,14 +33,16 @@ function saveCityCache(city) {
     }
 }
 
-async function loadCityFromBackend() {
-    if (!CITY_API_URL) return null;
+function authHeaders() {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
+async function loadCityFromBackend() {
     try {
-        // Add the project's actual auth token/header here when the API contract is ready.
-        const response = await fetch(CITY_API_URL, {
+        const response = await fetch(`${STUDENT_API_URL}/city`, {
             method: "GET",
-            headers: { "Accept": "application/json" }
+            headers: { "Accept": "application/json", ...authHeaders() }
         });
 
         if (!response.ok) throw new Error(`City API: ${response.status}`);
@@ -151,16 +148,31 @@ export function showStudent(app) {
     // Keep the existing topbar component unchanged.
     page.prepend(createTopbar("student"));
 
-    // Keep the existing monitor (editor + terminal) unchanged.
-    page.querySelector(".student-monitor-container").appendChild(createMonitor());
-
-    const cachedCity = readCityCache();
-    renderCityInfo(page, cachedCity, tr);
-
     let disposed = false;
-    loadCityFromBackend().then((serverCity) => {
-        if (!disposed && serverCity) renderCityInfo(page, serverCity, tr);
+    let currentLevel = readCityCache().level;
+
+    const refreshCity = () => loadCityFromBackend().then((serverCity) => {
+        if (disposed || !serverCity) return;
+        currentLevel = serverCity.level;
+        renderCityInfo(page, serverCity, tr);
     });
+
+    // shortcut: "Ausführen" schließt das aktuelle Level ab, solange der Server den Code noch nicht prüft
+    const completeLevel = async () => {
+        const response = await fetch(`${STUDENT_API_URL}/levels/${currentLevel}/complete`, {
+            method: "POST",
+            headers: authHeaders()
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        await refreshCity();
+        return `Level ${data.level} geschafft! Münzen: ${data.coins}`;
+    };
+
+    page.querySelector(".student-monitor-container").appendChild(createMonitor(completeLevel));
+
+    renderCityInfo(page, readCityCache(), tr);
+    refreshCity();
 
     const updateLanguage = () => showStudent(app);
     window.addEventListener("languagechange", updateLanguage);
