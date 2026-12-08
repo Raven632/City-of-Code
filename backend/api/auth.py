@@ -49,7 +49,7 @@ def register():
 
     if role == "student":
         # TODO 4
-        school_class = SchoolClass.query.filter_by(class_code=data.get("classCode")).first()
+        school_class = SchoolClass.query.filter_by(class_code=data.get("class_code")).first()
         if not school_class:
             return jsonify({"error": "Klassencode ungültig"}), 404
         # TODO 5
@@ -57,7 +57,10 @@ def register():
 
     db.session.add(user)
     db.session.commit()
-    return jsonify({"id": user.id, "username": user.username, "role": user.role}), 201
+
+    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+
+    return jsonify({"id": user.id, "username": user.username, "role": user.role, "access_token": token}), 201
 
 @bp.post("/auth/login")
 def login():

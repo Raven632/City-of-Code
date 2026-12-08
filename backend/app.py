@@ -19,7 +19,7 @@ def create_app():
     CORS(app)
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(auth_bp, url_prefix="/api")
-    app.register_blueprint(classes_bp, url_prefix="/api")
+    app.register_blueprint(classes_bp, url_prefix="/api/teacher")
 
     with app.app_context():
         db.create_all()

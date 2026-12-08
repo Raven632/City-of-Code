@@ -3,7 +3,7 @@ import secrets
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 
-from models import db, SchoolClass
+from models import db, SchoolClass, User
 
 bp = Blueprint("classes", __name__)
 
@@ -54,3 +54,12 @@ def list_students(class_id):
     if get_jwt()["role"] != "teacher":
         return jsonify({"error": "Nur für Lehrkräfte"}), 403
     
+    # nur eigene Klassen; 404 statt 403, damit fremde Klassen-IDs nicht erkennbar sind
+    school_class = SchoolClass.query.filter_by(id=class_id, teacher_id=int(get_jwt_identity())).first()
+    if not school_class:
+        return jsonify({"error": "Klasse nicht gefunden"}), 404
+
+    students = User.query.filter_by(class_id=class_id, role="student").all()
+
+    # shortcut: progress ist Platzhalter 0, echter Wert kommt mit AP11 (LevelProgress)
+    return jsonify([{"id": s.id, "name": s.username, "progress": 0} for s in students]), 200
