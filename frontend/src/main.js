@@ -5,7 +5,6 @@ import { showRegistration } from "./registration/registration.js";
 import { showStart } from "./start/start.js";
 import { showStudent } from "./student/student.js";
 import { showTeacher } from "./teacher/teacher.js";
-import { showAdmin } from "./admin/admin.js";
 
 
 const routes = {
@@ -13,7 +12,8 @@ const routes = {
     registration: showRegistration,
     student: showStudent,
     teacher: showTeacher,
-    admin: showAdmin
+    // erst bei Bedarf laden, sonst gilt das alte Admin-Stylesheet auf allen Seiten
+    admin: app => import("./admin/admin.js").then(m => m.showAdmin(app))
 };
 
 
@@ -29,7 +29,8 @@ export function startApp() {
 
 startApp();
 
-// DEV TOOL
+// DEV TOOL: nur mit ?dev in der Adresse, damit die Leiste in der Präsentation fehlt
+if (new URLSearchParams(location.search).has("dev")) {
 const devTools = document.createElement("div");
 
 devTools.innerHTML = `
@@ -63,3 +64,4 @@ devTools.querySelectorAll("button").forEach(button => {
 });
 
 document.body.appendChild(devTools);
+}

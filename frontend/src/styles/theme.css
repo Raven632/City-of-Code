@@ -1,0 +1,277 @@
+/*
+ * City of Code — ein Stylesheet für alle Seiten.
+ * Leitbild: Spiel-Werkzeug statt Landingpage (Code Combat, The Farmer Was Replaced):
+ * dunkle Flächen, dünne Linien, Monospace für Code und Zahlen, eine Akzentfarbe.
+ */
+
+:root {
+    --bg: #0f1216;
+    --panel: #161a20;
+    --panel-2: #1c2129;
+    --line: #2a313b;
+    --text: #e4e8ee;
+    --muted: #8a94a3;
+    --accent: #4fa8ff;
+    --ok: #5fbf6a;
+    --coin: #e0b23e;
+    --danger: #e5534b;
+
+    --grass: #24331f;
+    --grass-2: #283a22;
+    --road: #3a3f47;
+
+    --font: system-ui, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    --radius: 4px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 var(--font);
+}
+
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; }
+p { margin: 0; }
+a { color: var(--accent); }
+
+button, input, select { font: inherit; color: inherit; }
+
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- Buttons & Felder ---------- */
+
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 36px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel-2); cursor: pointer;
+    font-weight: 500; white-space: nowrap;
+}
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #07121f; }
+.btn-primary:hover { border-color: #8cc6ff; background: #6db7ff; }
+.btn-run { background: var(--ok); border-color: var(--ok); color: #0b1a0d; }
+.btn-run:hover { background: #74cf7e; border-color: #74cf7e; }
+.btn-ghost { background: transparent; }
+.btn-small { height: 28px; padding: 0 10px; font-size: 13px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.field input, .field select {
+    height: 38px; padding: 0 10px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+    color: var(--text); font-size: 15px;
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+.hint { font-size: 12px; color: var(--muted); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.status { min-height: 20px; font-size: 13px; }
+.status.error { color: var(--danger); }
+.status.ok { color: var(--ok); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ---------- HUD (Topbar) ---------- */
+
+.hud {
+    display: flex; align-items: center; gap: 20px;
+    height: 48px; padding: 0 16px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+}
+.hud-logo {
+    font-family: var(--mono); font-weight: 700; letter-spacing: .02em;
+    background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap;
+}
+.hud-logo span { color: var(--accent); }
+.hud-center { flex: 1; display: flex; align-items: center; gap: 20px; min-width: 0; }
+.hud-right { display: flex; align-items: center; gap: 10px; }
+.hud-user { font-size: 13px; text-align: right; line-height: 1.2; }
+.hud-user small { display: block; color: var(--muted); }
+
+.hud-stat { display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.hud-stat strong { font-family: var(--mono); font-size: 15px; color: var(--text); }
+.hud-stat.coins strong { color: var(--coin); }
+
+.lang-toggle { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.lang-toggle button {
+    border: 0; background: transparent; padding: 3px 8px; cursor: pointer;
+    font: 12px var(--mono); color: var(--muted);
+}
+.lang-toggle button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); }
+
+.bar { display: inline-block; width: 140px; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--ok); transition: width .4s; }
+
+/* ---------- Startseite ---------- */
+
+.start {
+    flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 48px; align-items: center;
+    max-width: 1180px; width: 100%; margin: 0 auto; padding: 48px 24px;
+}
+.start-kicker { font: 13px var(--mono); color: var(--muted); }
+.start h1 { font-size: clamp(32px, 4vw, 48px); margin: 12px 0 16px; }
+.start h1 span { color: var(--accent); }
+.start-lead { color: var(--muted); max-width: 46ch; }
+.start-actions { display: flex; gap: 10px; margin: 28px 0 36px; }
+.start-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.start-steps li { display: flex; gap: 12px; align-items: baseline; color: var(--muted); }
+.start-steps b { font: 600 13px var(--mono); color: var(--accent); min-width: 22px; }
+
+.preview { display: grid; grid-template-columns: 1.3fr 1fr; overflow: hidden; }
+.preview .city { max-width: none; }
+.preview-code {
+    border-left: 1px solid var(--line); padding: 14px;
+    font: 13px/1.7 var(--mono); white-space: pre; color: var(--muted);
+}
+.preview-code .k { color: #c792ea; }
+.preview-code .s { color: #a5d6a7; }
+.preview-code .f { color: var(--accent); }
+.preview-code .ok { color: var(--ok); }
+
+/* ---------- Anmeldung ---------- */
+
+.auth { flex: 1; display: grid; place-items: center; padding: 32px 16px; }
+.auth-card { width: 100%; max-width: 400px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.auth-card h1 { font-size: 22px; }
+
+.tabs, .segmented { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.tabs button, .segmented label {
+    flex: 1; padding: 8px; border: 0; background: transparent; cursor: pointer;
+    text-align: center; color: var(--muted); font-size: 14px;
+}
+.tabs button[aria-selected="true"], .segmented label:has(input:checked) {
+    background: var(--panel-2); color: var(--text);
+}
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.auth form { display: flex; flex-direction: column; gap: 14px; }
+[hidden] { display: none !important; }
+
+/* ---------- Lehrkraft ---------- */
+
+.teacher {
+    flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start;
+    gap: 16px; padding: 16px; max-width: 1280px; width: 100%; margin: 0 auto;
+}
+.class-list { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.class-list button {
+    width: 100%; display: flex; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border: 0; border-radius: var(--radius);
+    background: transparent; cursor: pointer; text-align: left;
+}
+.class-list button:hover { background: var(--panel-2); }
+.class-list button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 2px 0 0 var(--accent); }
+.class-list .mono { color: var(--muted); font-size: 12px; }
+.new-class { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+.new-class input {
+    flex: 1; min-width: 0; height: 32px; padding: 0 8px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+}
+
+.class-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.class-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; }
+.class-head h1 { font-size: 22px; margin-bottom: 4px; }
+.code-box { display: flex; align-items: center; gap: 12px; }
+.code-box .code {
+    font: 700 22px var(--mono); letter-spacing: .15em;
+    padding: 4px 12px; border: 1px dashed var(--line); border-radius: var(--radius);
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th {
+    text-align: left; font-weight: 500; font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em;
+}
+th, td { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+td .bar { display: inline-block; vertical-align: middle; margin-right: 10px; }
+.empty { padding: 24px 14px; color: var(--muted); list-style: none; }
+
+/* ---------- Schüler: Spielansicht ---------- */
+
+.game { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; }
+.game-world { position: relative; display: flex; min-height: 0; overflow: hidden; background: #0b0e11; }
+.toast {
+    position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+    padding: 8px 14px; background: var(--panel); border: 1px solid var(--ok);
+    border-radius: var(--radius); font-size: 14px; pointer-events: none;
+    opacity: 0; transition: opacity .3s;
+}
+.toast.show { opacity: 1; }
+
+/* Die Stadt: Kachelraster, Gebäude erscheinen pro abgeschlossenem Level. */
+.city {
+    display: grid; gap: 2px; padding: 16px; margin: auto;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    grid-template-rows: repeat(var(--rows), 1fr);
+    aspect-ratio: var(--cols) / var(--rows);
+    width: 100%; max-width: calc((100vh - 140px) * var(--cols) / var(--rows));
+}
+.tile { background: var(--grass); border-radius: 2px; min-width: 0; }
+.tile:nth-child(3n) { background: var(--grass-2); }
+.tile.road { background: var(--road); }
+.tile.building {
+    background: var(--b, #5a6b80);
+    box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .25);
+    display: grid; place-items: center;
+    font: 700 11px var(--mono); color: rgba(255, 255, 255, .85);
+}
+.tile.building.new { animation: build .6s ease-out; }
+.tile.next { outline: 1px dashed var(--accent); outline-offset: -3px; }
+@keyframes build { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.ide { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
+.ide-task { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.ide-task .mono { font-size: 12px; color: var(--muted); }
+.ide-task h2 { font-size: 17px; margin: 4px 0 6px; }
+.ide-task p { color: var(--muted); font-size: 14px; }
+.ide-editor { flex: 1; min-height: 180px; overflow: hidden; background: var(--bg); }
+.ide-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--line); }
+.ide-terminal {
+    height: 160px; overflow: auto; padding: 10px 14px;
+    background: #0b0e11; border-top: 1px solid var(--line);
+    font: 13px/1.6 var(--mono); color: var(--muted);
+}
+.ide-terminal .ok { color: var(--ok); }
+.ide-terminal .err { color: var(--danger); }
+
+/* ---------- Entwickler-Leiste (nur mit ?dev) ---------- */
+
+.dev-tools {
+    position: fixed; right: 8px; bottom: 8px; z-index: 10;
+    display: flex; gap: 4px; padding: 4px; font-size: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+}
+
+/* ---------- Schmale Bildschirme ---------- */
+
+@media (max-width: 900px) {
+    .start, .teacher, .game { grid-template-columns: 1fr; }
+    .preview { grid-template-columns: 1fr; }
+    .preview-code { border-left: 0; border-top: 1px solid var(--line); }
+    .ide { border-left: 0; border-top: 1px solid var(--line); }
+    .game-world { min-height: 360px; }
+    .hud { flex-wrap: wrap; height: auto; padding: 8px 16px; }
+    .hud-center { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 12px; }
+    .city { max-width: none; }
+}

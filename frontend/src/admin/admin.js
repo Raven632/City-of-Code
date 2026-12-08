@@ -1,5 +1,7 @@
 import { createMonitor } from "../components/monitor.js";
 import { createTopbar } from "../components/topbar.js";
+// shortcut: Admin-Seite ist nicht Teil des Prototyps und behält das alte Stylesheet
+import "../styles/interfaces.css";
 
 export function showAdmin(app) {
 

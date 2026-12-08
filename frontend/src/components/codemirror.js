@@ -2,77 +2,33 @@ import { EditorView, basicSetup } from "codemirror";
 import { EditorState } from "@codemirror/state";
 import { python } from "@codemirror/lang-python";
 
-export function createCodeMirror(parent) {
-    const startCode = `# City of Code
-request_registr["name"] = ""
-request_registr["password"] = ""
-request_registr["role"] = "student"
-request_registr["class_id"] = ""
-`;
+const theme = EditorView.theme({
+    "&": {
+        height: "100%",
+        backgroundColor: "#0f1216",
+        color: "#e4e8ee",
+        fontSize: "14px"
+    },
+    ".cm-scroller": {
+        fontFamily: "\"JetBrains Mono\", \"Cascadia Code\", Consolas, monospace",
+        lineHeight: "1.6"
+    },
+    ".cm-gutters": {
+        backgroundColor: "#0f1216",
+        color: "#4a5361",
+        border: "none"
+    },
+    ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "#ffffff08" },
+    "&.cm-focused": { outline: "none" },
+    ".cm-cursor": { borderLeftColor: "#4fa8ff", borderLeftWidth: "2px" },
+    ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": { backgroundColor: "#1f4a75 !important" },
+    ".cm-tooltip": { backgroundColor: "#161a20", border: "1px solid #2a313b" }
+}, { dark: true });
 
-    const terminalTheme = EditorView.theme({
-        "&": {
-            height: "100%",
-            minHeight: "100%",
-            backgroundColor: "#424242",
-            color: "#f2f2f2",
-            fontSize: "14px",
-            fontFamily: "Consolas, 'Cascadia Mono', 'Courier New', monospace"
-        },
-        ".cm-scroller": {
-            overflow: "auto",
-            fontFamily: "inherit",
-            lineHeight: "1.4",
-            padding: "8px 10px"
-        },
-        ".cm-content": {
-            caretColor: "#ffffff",
-            padding: "0"
-        },
-        ".cm-line": {
-            position: "relative",
-            padding: "0 0 0 19px",
-            minHeight: "1.4em"
-        },
-        ".cm-line::before": {
-            content: '"$"',
-            position: "absolute",
-            left: "0",
-            top: "0",
-            color: "#a6ff4d",
-            fontWeight: "700"
-        },
-        ".cm-gutters": {
-            display: "none"
-        },
-        ".cm-activeLine": {
-            backgroundColor: "#ffffff08"
-        },
-        ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-            backgroundColor: "#1769aa !important"
-        },
-        "&.cm-focused": {
-            outline: "none"
-        },
-        ".cm-cursor, .cm-dropCursor": {
-            borderLeftColor: "#ffffff",
-            borderLeftWidth: "2px"
-        },
-        ".cm-tooltip": {
-            backgroundColor: "#252525",
-            color: "#f2f2f2",
-            border: "1px solid #666666"
-        }
-    }, { dark: true });
-
+export function createCodeMirror(parent, doc = "") {
     const state = EditorState.create({
-        doc: startCode,
-        extensions: [
-            basicSetup,
-            python(),
-            EditorView.lineWrapping,
-            terminalTheme
-        ]
+        doc,
+        extensions: [basicSetup, python(), EditorView.lineWrapping, theme]
     });
 
     return new EditorView({ state, parent });

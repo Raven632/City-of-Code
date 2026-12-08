@@ -1,71 +1,59 @@
 import { createCodeMirror } from "./codemirror.js";
-export function createMonitor(onRun) {
-    const monitor = document.createElement("div");
+import { t } from "../core/language.js";
 
-    monitor.className = "monitor";
+// Aufgabe + Editor + Ausführen + Terminal. onRun(code) liefert den Erfolgstext oder wirft einen Fehler.
+export function createMonitor(onRun, startCode = "") {
+    const ide = document.createElement("section");
+    ide.className = "ide";
 
-    monitor.innerHTML = `
-        <div class="monitor-header">
-            <span>City of Code</span>
+    ide.innerHTML = `
+        <div class="ide-task">
+            <span class="mono task-label"></span>
+            <h2 class="task-title"></h2>
+            <p class="task-description"></p>
         </div>
-
-        <div class="monitor-screen">
-
-            <div class="monitor-content">
-                <button class="run-button">
-                    Ausführen
-                </button>
-
-                <div class="task-area">
-                    <h2>Aufgabe</h2>
-                    <p class="task-description">
-                        Hier wird später die aktuelle Aufgabe angezeigt.
-                    </p>
-                </div>
-                <div class="code-editor" id="code-editor"></div>
-
-                <div class="terminal">
-                    <div class="terminal-header">
-                        Terminal
-                    </div>
-
-                    <div class="terminal-output">
-                        <span>Bereit...</span>
-                    </div>
-                </div>
-
-            </div>
-
+        <div class="ide-editor"></div>
+        <div class="ide-bar">
+            <span class="mono muted">main.py</span>
+            <button type="button" class="btn btn-run run-button">▶ ${t("cc_run")}</button>
         </div>
+        <div class="ide-terminal" role="log" aria-live="polite"></div>
     `;
-    const editorContainer = monitor.querySelector(".code-editor");
-    const terminalOutput = monitor.querySelector(".terminal-output");
-    const runButton = monitor.querySelector(".run-button");
 
-    const editor = createCodeMirror(editorContainer);
+    const editor = createCodeMirror(ide.querySelector(".ide-editor"), startCode);
+    const terminal = ide.querySelector(".ide-terminal");
+    const runButton = ide.querySelector(".run-button");
 
-    const print = (line) => {
+    const print = (line, cls = "") => {
         const row = document.createElement("div");
-        row.textContent = `> ${line}`;
-        terminalOutput.appendChild(row);
+        row.className = cls;
+        row.textContent = line;
+        terminal.appendChild(row);
+        terminal.scrollTop = terminal.scrollHeight;
     };
 
-    runButton.addEventListener("click", async () => {
-        const code = editor.state.doc.toString();
+    print(`$ ${t("cc_terminal_ready")}`);
 
-        terminalOutput.replaceChildren();
-        print("Code wird ausgeführt...");
-        code.split("\n").forEach(print);
+    runButton.addEventListener("click", async () => {
+        terminal.replaceChildren();
+        print("$ python main.py");
 
         if (typeof onRun !== "function") return;
         runButton.disabled = true;
         try {
-            print(await onRun(code));
+            print(await onRun(editor.state.doc.toString()), "ok");
         } catch (error) {
-            print(`Fehler: ${error.message}`);
+            print(error.message, "err");
         } finally {
             runButton.disabled = false;
         }
     });
-    return monitor;
+
+    ide.setTask = (label, title, description) => {
+        ide.querySelector(".task-label").textContent = label;
+        ide.querySelector(".task-title").textContent = title;
+        ide.querySelector(".task-description").textContent = description;
+    };
+
+    return ide;
 }

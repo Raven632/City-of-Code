@@ -1,259 +1,51 @@
 import { createTopbar } from "../components/topbar.js";
+import { createCity } from "../components/city.js";
 import { t } from "../core/language.js";
 import { router } from "../core/router.js";
-import "../styles/start.css";
 
 export function showStart(app) {
     app.innerHTML = `
-        <div class="start-page">
+        <main class="start">
+            <section>
+                <span class="start-kicker">${t("cc_start_kicker")}</span>
+                <h1>${t("cc_start_title_1")}<br><span>${t("cc_start_title_2")}</span></h1>
+                <p class="start-lead">${t("cc_start_lead")}</p>
 
-            <section class="start-section start-hero">
-
-                <div class="start-hero-content">
-
-                    <div class="start-hero-text">
-                        <span class="start-eyebrow">
-                            ${t("startEyebrow")}
-                        </span>
-
-                        <h1>${t("startTitle")}</h1>
-                        <h2>${t("startSubtitle")}</h2>
-
-                        <p class="start-description">
-                            ${t("startDescription")}
-                        </p>
-
-                        <button class="start-button" data-next>
-                            ${t("startExplore")}
-                            <span>↓</span>
-                        </button>
-                    </div>
-
-                    <div class="start-hero-image">
-                        <img
-                            class="start-city-image"
-                            src="/assets/start/city.png"
-                            alt="City of Code"
-                        >
-                    </div>
-
-                    <div class="start-hero-scroll">
-                        <span></span>
-                        ${t("startScroll")}
-                    </div>
-
+                <div class="start-actions">
+                    <button type="button" class="btn btn-primary" data-go="register">${t("register")}</button>
+                    <button type="button" class="btn" data-go="login">${t("login")}</button>
                 </div>
 
+                <ol class="start-steps">
+                    <li><b>01</b>${t("cc_step_1")}</li>
+                    <li><b>02</b>${t("cc_step_2")}</li>
+                    <li><b>03</b>${t("cc_step_3")}</li>
+                    <li><b>04</b>${t("cc_step_4")}</li>
+                </ol>
             </section>
 
+            <section class="panel preview" aria-label="${t("cc_preview")}">
+                <div class="preview-world"></div>
+                <div class="preview-code"><span class="muted"># Mission 05 · Energieversorgung</span>
+<span class="k">for</span> haus <span class="k">in</span> <span class="f">range</span>(<span class="s">4</span>):
+    <span class="f">print</span>(<span class="s">"Strom an"</span>, haus)
 
-            <!-- HOW IT WORKS -->
-
-            <section class="start-section how-section" id="how-it-works">
-
-                <div class="start-card">
-
-                    <div class="start-section-heading">
-                        <span class="start-eyebrow">
-                            01 / ${t("startProcess")}
-                        </span>
-
-                        <h2>${t("howItWorks")}</h2>
-
-                        <p class="section-description">
-                            ${t("howItWorksDescription")}
-                        </p>
-                    </div>
-
-                    <div class="steps">
-
-                        <div class="step">
-                            <span class="step-number">01</span>
-                            <span class="step-icon">📖</span>
-                            <strong>${t("stepUnderstand")}</strong>
-                        </div>
-
-                        <div class="step">
-                            <span class="step-number">02</span>
-                            <span class="step-icon">💻</span>
-                            <strong>${t("stepCode")}</strong>
-                        </div>
-
-                        <div class="step">
-                            <span class="step-number">03</span>
-                            <span class="step-icon">⭐</span>
-                            <strong>${t("stepUnlock")}</strong>
-                        </div>
-
-                        <div class="step">
-                            <span class="step-number">04</span>
-                            <span class="step-icon">🏙️</span>
-                            <strong>${t("stepBuild")}</strong>
-                        </div>
-
-                    </div>
-
-                    <p class="start-slogan">
-                        ${t("startSlogan")}
-                    </p>
-
-                    <button class="start-next-button" data-next>
-                        ${t("startContinue")} →
-                    </button>
-
-                </div>
-
+<span class="muted">$ python main.py</span>
+<span class="ok">Strom an 0</span>
+<span class="ok">Strom an 1</span>
+<span class="ok">…</span>
+<span class="ok">✓ Stromstation gebaut</span></div>
             </section>
-
-
-            <!-- WHAT YOU LEARN -->
-
-            <section class="start-section learn-section">
-
-                <div class="start-card learn-card">
-
-                    <div class="start-section-heading">
-                        <span class="start-eyebrow">
-                            02 / ${t("startKnowledge")}
-                        </span>
-
-                        <h2>${t("whatYouLearn")}</h2>
-
-                        <p class="section-description">
-                            ${t("whatYouLearnSubtitle")}
-                        </p>
-                    </div>
-
-                    <div class="topics">
-                        <span>${t("variables")}</span>
-                        <span>${t("input")}</span>
-                        <span>${t("conditions")}</span>
-                        <span>${t("loops")}</span>
-                        <span>${t("return")}</span>
-                        <span>${t("functions")}</span>
-                        <span>${t("lists")}</span>
-                        <span>${t("dictionaries")}</span>
-                    </div>
-
-                    <div class="learning-blocks">
-
-                        <div class="learning-block">
-                            <div class="learning-icon">🐍</div>
-                            <h3>${t("pythonBasics")}</h3>
-                            <p>${t("pythonBasicsDescription")}</p>
-                        </div>
-
-                        <div class="learning-block">
-                            <div class="learning-icon">🔄</div>
-                            <h3>${t("logicLoops")}</h3>
-                            <p>${t("logicLoopsDescription")}</p>
-                        </div>
-
-                        <div class="learning-block">
-                            <div class="learning-icon">🏙️</div>
-                            <h3>${t("buildCity")}</h3>
-                            <p>${t("buildCityDescription")}</p>
-                        </div>
-
-                    </div>
-
-                    <button class="start-next-button" data-next>
-                        ${t("startContinue")} →
-                    </button>
-
-                </div>
-
-            </section>
-
-
-            <!-- REGISTRATION -->
-
-            <section class="start-section registration-transition">
-
-                <div class="registration-card">
-
-                    <span class="start-eyebrow">
-                        03 / ${t("startYourJourney")}
-                    </span>
-
-                    <h2>${t("readyTitle")}</h2>
-
-                    <p class="section-description">
-                        ${t("readyDescription")}
-                    </p>
-
-                    <div class="registration-hint">
-                        ${t("registrationHint")}
-                    </div>
-
-                    <button class="start-register-button">
-                        ${t("startGetStarted")} →
-                    </button>
-
-                </div>
-
-            </section>
-
-        </div>
+        </main>
     `;
 
-    const page = app.querySelector(".start-page");
+    app.querySelector(".preview-world").replaceWith(createCity({ built: 7, showNext: false }));
+    app.prepend(createTopbar("auth"));
 
-    page.prepend(createTopbar("auth"));
-
-    setupStartInteraction(app);
-}
-
-
-function setupStartInteraction(app) {
-    const sections = [
-        ...app.querySelectorAll(".start-section")
-    ];
-
-    const nextButtons = app.querySelectorAll("[data-next]");
-    const registerButton = app.querySelector(".start-register-button");
-
-    let currentSection = 0;
-
-    function goNext() {
-        if (currentSection < sections.length - 1) {
-            currentSection++;
-
-            sections[currentSection].scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-        }
-    }
-
-    nextButtons.forEach(button => {
-        button.addEventListener("click", goNext);
+    app.querySelectorAll("[data-go]").forEach(button => {
+        button.addEventListener("click", () => {
+            sessionStorage.setItem("authTab", button.dataset.go);
+            router.show("registration");
+        });
     });
-
-    registerButton.addEventListener("click", () => {
-        router.show("registration");
-    });
-
-    // Remove old listeners if this page is rendered again.
-    app._startCleanup?.();
-
-    const handleKey = event => {
-        if (
-            event.target.closest(".topbar") ||
-            ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(event.target.tagName)
-        ) {
-            return;
-        }
-
-        if (event.key === "ArrowDown") {
-            event.preventDefault();
-            goNext();
-        }
-    };
-
-    app.addEventListener("keydown", handleKey);
-
-    app._startCleanup = () => {
-        app.removeEventListener("keydown", handleKey);
-    };
 }
