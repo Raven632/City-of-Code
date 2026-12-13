@@ -51,9 +51,12 @@ Das Backend ist der Teil, den man nicht sieht: Es **speichert alles und entschei
   - Fortschritt pro Schüler und Modul, aktuelle Mission, letzte Aktivität
   - **Export als CSV** (Excel)
 - **Tests:** 27 automatische Tests (pytest) für Anmeldung, Rollen, Platzierungsregeln, Dashboard und CSV
-- **Betrieb:**
-  - Alles läuft in **Docker** auf einem kostenlosen Server bei Oracle Cloud unter **cityofcode.de**, mit automatischem HTTPS (Caddy)
-  - Dazu Datensicherung und Schutz gegen Passwort-Raten
+- **Server, Domain und Betrieb:**
+  - **Server eingerichtet:** kostenlose virtuelle Maschine bei **Oracle Cloud** (Ubuntu, Frankfurt), Netzwerk und Firewall (Ports 80/443) konfiguriert
+  - **Docker** mit drei Containern: Caddy (HTTPS), nginx (Webseite), Flask-Backend
+  - **Domain cityofcode.de** bei **IONOS** registriert, DNS-Verwaltung zu **Cloudflare** umgezogen; die DNS-Einträge zeigen auf den Server
+  - HTTPS-Zertifikat holt Caddy automatisch von Let’s Encrypt
+  - Dazu Datensicherung (Backups) und Schutz gegen Passwort-Raten
 - Wo im Code:
   - `backend/` – `app.py`, `models.py`, `api/auth.py`, `api/student.py`, `api/classes.py`, `citymap.py`, `tests/`
   - `docker-compose.yml`, `deploy/`, `docs/deploy.ru.md`
