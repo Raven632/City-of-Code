@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071c3d">
+  <title>City of Code — Project Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" aria-label="City of Code overview">
+        <span class="brand-icon">▥</span><span>CITY OF <b>CODE</b></span>
+      </a>
+      <div class="side-label">PROJECT SPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><span>⌂</span> Overview</a>
+        <a class="nav-link" href="#game"><span>▦</span> The game</a>
+        <a class="nav-link" href="#how-it-works"><span>⌘</span> How it works</a>
+        <a class="nav-link" href="#progression"><span>🏙</span> City & progression</a>
+        <div class="nav-divider"></div>
+        <a class="nav-link" href="#students"><span>♙</span> Student area</a>
+        <a class="nav-link" href="#teachers"><span>▤</span> Teacher area</a>
+        <a class="nav-link" href="#registration"><span>↗</span> Registration</a>
+        <div class="nav-divider"></div>
+        <a class="nav-link" href="#technology"><span>⌘</span> Technology</a>
+        <a class="nav-link" href="#team"><span>♧</span> Our team</a>
+        <a class="nav-link" href="#timeline"><span>◷</span> Development log</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="note-dot"></span><div><b>Project status</b><small>In development</small></div></div>
+        <div class="sidebar-foot">PROJECT PRESENTATION · 2026</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <b id="currentSection">Overview</b></div>
+        <div class="topbar-right"><span class="status-pill"><i></i> In development</span><span class="top-avatar">CoC</span></div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-section overview-section" id="overview">
+          <div class="welcome-row">
+            <div>
+              <div class="eyebrow">WELCOME TO OUR PROJECT</div>
+              <h1>Learn Python.<br><span>Build your own city.</span></h1>
+              <p class="intro">City of Code is a browser-based learning game where students use Python to shape and develop their own interactive 2D city.</p>
+              <div class="hero-buttons"><a class="btn primary" href="#game">Explore the game <span>↗</span></a><a class="btn secondary" href="#team">Meet the team</a></div>
+            </div>
+            <div class="hero-art">
+              <img src="assets/gameplay.png" alt="City of Code gameplay concept showing a city map and Python coding interface">
+              <div class="image-caption"><span class="caption-dot"></span> GAMEPLAY CONCEPT <b>01 / 04</b></div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card"><span class="stat-icon blue">⌘</span><div><strong>20</strong><small>Planned learning levels</small></div></article>
+            <article class="stat-card"><span class="stat-icon yellow">▦</span><div><strong>4</strong><small>Python learning modules</small></div></article>
+            <article class="stat-card"><span class="stat-icon purple">♙</span><div><strong>3</strong><small>Team members</small></div></article>
+            <article class="stat-card"><span class="stat-icon green">◷</span><div><strong>2027</strong><small>Target submission</small></div></article>
+          </div>
+
+          <div class="section-heading"><div><div class="eyebrow">PROJECT SNAPSHOT</div><h2>What we are building</h2></div><a class="text-link" href="#how-it-works">See how it works <span>→</span></a></div>
+          <div class="overview-cards">
+            <a class="overview-card" href="#game"><div class="card-image"><img src="assets/editor-city-concept.png" alt="Concept of the game city and code editor"></div><div class="card-content"><span class="card-tag">GAME EXPERIENCE</span><h3>Code meets city building</h3><p>Python challenges lead to visible actions in the game world.</p><span class="card-arrow">↗</span></div></a>
+            <a class="overview-card" href="#teachers"><div class="card-image"><img src="assets/teacher-dashboard.png" alt="Teacher dashboard concept"></div><div class="card-content"><span class="card-tag">TEACHER TOOLS</span><h3>Track learning progress</h3><p>A dedicated area for managing classes and following students.</p><span class="card-arrow">↗</span></div></a>
+            <a class="overview-card" href="#registration"><div class="card-image"><img src="assets/login-current.png" alt="Current login interface"></div><div class="card-content"><span class="card-tag">PLATFORM</span><h3>Role-based access</h3><p>Separate access for students, teachers and administrators.</p><span class="card-arrow">↗</span></div></a>
+          </div>
+        </section>
+
+        <section class="page-section" id="game">
+          <div class="section-heading"><div><div class="eyebrow">01 / GAME EXPERIENCE</div><h2>The city is your playground.</h2><p class="section-lead">Players take the role of the mayor. They solve Python challenges, unlock buildings and expand their own city.</p></div><span class="section-index">01</span></div>
+          <div class="feature-image large"><img src="assets/gameplay.png" alt="Gameplay concept with city map, mission panel, code editor and terminal"><div class="floating-label"><span class="live-dot"></span> MAIN GAME CONCEPT</div></div>
+          <div class="two-column-info">
+            <div><h3>Learn through interaction</h3><p>Instead of only reading explanations or checking text output, players see how their code affects the city. The game connects programming concepts with a visual result.</p></div>
+            <div class="info-list"><div><span>01</span> Interactive 2D city map</div><div><span>02</span> Integrated Python editor</div><div><span>03</span> Missions guided by Barbara</div><div><span>04</span> Building unlocks and rewards</div></div>
+          </div>
+        </section>
+
+        <section class="page-section" id="how-it-works">
+          <div class="section-heading"><div><div class="eyebrow">02 / GAMEPLAY LOOP</div><h2>From first task to a growing city.</h2><p class="section-lead">The planned learning loop connects every programming task to the player's progress.</p></div><span class="section-index">02</span></div>
+          <div class="process-grid">
+            <article><div class="process-num">01</div><div class="process-icon">◎</div><h3>Understand</h3><p>Read the mission and learn what needs to be solved.</p></article>
+            <div class="process-arrow">→</div>
+            <article><div class="process-num">02</div><div class="process-icon">⌘</div><h3>Code</h3><p>Write Python in the integrated code editor.</p></article>
+            <div class="process-arrow">→</div>
+            <article><div class="process-num">03</div><div class="process-icon">↗</div><h3>Unlock</h3><p>A successful solution unlocks the next reward.</p></article>
+            <div class="process-arrow">→</div>
+            <article><div class="process-num">04</div><div class="process-icon">▦</div><h3>Build</h3><p>Place the new building in a suitable location.</p></article>
+          </div>
+          <div class="feature-image"><img src="assets/editor-city-concept.png" alt="Concept showing a city, task panel, Python editor and result area"><div class="image-caption"><span>CONCEPT VISUAL</span><b>Task → Code → Result</b></div></div>
+          <div class="callout"><span class="callout-icon">⌘</span><p><b>Example:</b> a Python loop can repeat a building action. The player sees the result directly in the game world.</p><code>for i in range(3):<br>&nbsp;&nbsp;bauen("wohnhaus")</code></div>
+        </section>
+
+        <section class="page-section" id="progression">
+          <div class="section-heading"><div><div class="eyebrow">03 / CITY & PROGRESSION</div><h2>Build your city, level by level.</h2><p class="section-lead">Main buildings are planned as rewards for completing specific learning levels.</p></div><span class="section-index">03</span></div>
+          <div class="feature-image"><img src="assets/registration-concept.png" alt="Panoramic City of Code city environment concept"><div class="floating-label">CITY WORLD CONCEPT</div></div>
+          <div class="progression-bottom">
+            <div class="building-panel"><div class="mini-heading">EXAMPLE BUILDING UNLOCKS</div><div class="unlock-row"><span>LEVEL 01</span><b>Bauamt</b><i>↗</i></div><div class="unlock-row"><span>LEVEL 03</span><b>Wohnhaus</b><i>↗</i></div><div class="unlock-row"><span>LEVEL 08</span><b>Rathaus</b><i>↗</i></div><div class="unlock-row"><span>LEVEL 09</span><b>Feuerwehr</b><i>↗</i></div><div class="unlock-row"><span>LEVEL 18</span><b>Krankenhaus</b><i>↗</i></div><div class="unlock-row"><span>LEVEL 20</span><b>Universität</b><i>↗</i></div></div>
+            <div class="reward-panel"><div class="reward-symbol">¢</div><div class="mini-heading">OPTIONAL REWARDS</div><h3>City Coins</h3><p>City Coins are planned as rewards for successfully completed levels. They can be used for optional extras such as decorations or skins.</p><div class="reward-note">Main buildings are unlocked by completing the relevant levels.</div></div>
+          </div>
+        </section>
+
+        <section class="page-section" id="students">
+          <div class="section-heading"><div><div class="eyebrow">04 / STUDENT AREA</div><h2>Your learning journey.</h2><p class="section-lead">Students solve programming tasks, follow their levels and develop a personal city.</p></div><span class="section-index">04</span></div>
+          <div class="student-layout">
+            <div class="student-copy"><div class="student-avatar">S</div><span class="card-tag">STUDENT EXPERIENCE</span><h3>Learn at your own pace.</h3><p>The student area is intended to connect completed challenges with learning progress. The final student dashboard screenshot has not been supplied yet, so this section describes the planned experience rather than showing a finished interface.</p><ul><li>Follow level progress</li><li>Open Python missions</li><li>Build and customise a city</li><li>Review completed tasks</li></ul><span class="concept-label">PLANNED AREA · UI SCREENSHOT TO BE ADDED</span></div>
+            <div class="student-preview"><div class="preview-top"><span>STUDENT DASHBOARD</span><span class="preview-dots">● ● ●</span></div><div class="preview-content"><div class="preview-greeting">Your city is growing.</div><div class="preview-stats"><div><b>08 / 20</b><small>LEVEL</small></div><div><b>40%</b><small>PROGRESS</small></div><div><b>03</b><small>MISSIONS</small></div></div><div class="preview-progress"><span></span></div><div class="preview-task"><span class="task-icon">⌘</span><div><b>Next mission</b><small>Practise Python conditions</small></div><span class="task-arrow">→</span></div><div class="preview-city">CITY PREVIEW</div><div class="preview-buildings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="concept-stamp">ILLUSTRATIVE<br>CONCEPT</div></div>
+          </div>
+        </section>
+
+        <section class="page-section" id="teachers">
+          <div class="section-heading"><div><div class="eyebrow">05 / TEACHER AREA</div><h2>Tools for the classroom.</h2><p class="section-lead">Teachers are intended to manage classes and monitor student progress through a dedicated dashboard.</p></div><span class="section-index">05</span></div>
+          <div class="feature-image teacher-shot"><img src="assets/teacher-dashboard.png" alt="Teacher dashboard concept showing classes and student progress"><div class="image-caption"><span>DESIGN CONCEPT</span><b>Teacher dashboard</b></div></div>
+          <div class="teacher-points"><div><b>01</b><span>Manage classes</span></div><div><b>02</b><span>View student progress</span></div><div><b>03</b><span>Follow learning activity</span></div><div><b>04</b><span>Share class codes</span></div></div>
+        </section>
+
+        <section class="page-section" id="registration">
+          <div class="section-heading"><div><div class="eyebrow">06 / ACCESS & REGISTRATION</div><h2>One platform, different roles.</h2><p class="section-lead">The current login interface and an earlier registration design concept are shown below.</p></div><span class="section-index">06</span></div>
+          <div class="auth-grid"><article class="auth-card"><div class="auth-card-head"><span class="card-tag">CURRENT IMPLEMENTATION</span><span class="status-pill small"><i></i> Current</span></div><img src="assets/login-current.png" alt="Current City of Code login page screenshot"><h3>Login interface</h3><p>Screenshot of the current login page supplied by the team.</p></article><article class="auth-card"><div class="auth-card-head"><span class="card-tag">EARLIER DESIGN CONCEPT</span><span class="concept-label">CONCEPT</span></div><img src="assets/registration-concept.png" alt="Registration design concept with student and teacher role selection"><h3>Registration concept</h3><p>Earlier visual concept with role selection for students and teachers.</p></article></div>
+          <div class="role-strip"><span>REGISTRATION</span><b>→</b><span>STUDENT</span><b>·</b><span>TEACHER</span><b>·</b><span>ADMIN</span><small>Students are intended to register using a class code. Teacher registration uses a special access key.</small></div>
+        </section>
+
+        <section class="page-section" id="technology">
+          <div class="section-heading"><div><div class="eyebrow">07 / TECH STACK</div><h2>Technology behind the project.</h2><p class="section-lead">The project documentation describes the following planned and selected technologies.</p></div><span class="section-index">07</span></div>
+          <div class="tech-cards">
+            <article><span>01 / FRONTEND</span><h3>HTML · CSS · JavaScript</h3><p>TypeScript · CodeMirror 6 / Monaco*</p></article>
+            <article><span>02 / GAME ENGINE</span><h3>Phaser 3</h3><p>Canvas 2D · Tiled Map Editor</p></article>
+            <article><span>03 / PYTHON</span><h3>Pyodide</h3><p>Python in the browser via WebAssembly</p></article>
+            <article><span>04 / BACKEND</span><h3>Python · Flask</h3><p>REST API</p></article>
+            <article><span>05 / DATABASE</span><h3>SQLite</h3><p>SQLAlchemy</p></article>
+            <article><span>06 / INFRASTRUCTURE</span><h3>Docker Compose</h3><p>Gunicorn · Nginx · VPS hosting</p></article>
+          </div>
+          <div class="architecture"><span>FRONTEND</span><b>→</b><span>REST API</span><b>→</b><span>BACKEND</span><b>→</b><span>DATABASE</span></div>
+          <p class="footnote">*Project notes mention both CodeMirror 6 and Monaco Editor. The final editor choice should be confirmed. The stack contains planned components and implementation decisions from different development stages.</p>
+        </section>
+
+        <section class="page-section" id="team">
+          <div class="section-heading"><div><div class="eyebrow">08 / THE TEAM</div><h2>Three people, one shared goal.</h2><p class="section-lead">The work is divided across backend, frontend, design, learning content and coordination.</p></div><span class="section-index">08</span></div>
+          <div class="team-cards">
+            <article><div class="person-avatar khalil">K</div><h3>Khalil</h3><span>BACKEND · DATABASE · DEVOPS</span><ul><li>Flask backend and REST API</li><li>Database design and storage</li><li>Authentication and class management</li><li>Development environment and deployment</li></ul></article>
+            <article class="you-card"><div class="person-avatar vlad">V</div><h3>Vladyslav</h3><span>FRONTEND · GAME INTERFACE</span><ul><li>Frontend structure and navigation</li><li>Student, Teacher and Admin interfaces</li><li>Code editor and terminal integration</li><li>Localisation and Phaser integration</li></ul></article>
+            <article><div class="person-avatar leon">L</div><h3>Leon</h3><span>COORDINATION · DESIGN · CONTENT</span><ul><li>Project planning and documentation</li><li>Game concept and visual design</li><li>Storyline, Barbara and learning content</li><li>Level structure, QA and testing</li></ul></article>
+          </div>
+        </section>
+
+        <section class="page-section" id="timeline">
+          <div class="section-heading"><div><div class="eyebrow">09 / DEVELOPMENT LOG</div><h2>How the project evolved.</h2><p class="section-lead">Selected milestones documented by the team. Not every school lesson has a separate entry.</p></div><span class="section-index">09</span></div>
+          <div class="timeline-list">
+            <article><time>25 AUG 2026</time><div><h3>Project start & task distribution</h3><p>Roles were discussed. Vladyslav planned the frontend and split-screen game interface; Leon worked on the visual concept; Khalil researched game engines and created planning materials.</p></div></article>
+            <article><time>01 SEP 2026</time><div><h3>Initial setup & project concept</h3><p>Khalil prepared Linux, GitHub and the requirements specification. Leon developed the homepage concept, level structure and city map idea.</p></div></article>
+            <article><time>08 SEP 2026</time><div><h3>Database & frontend structure</h3><p>Khalil designed the relational database. Vladyslav planned registration, role-based areas, routing, application state and the shared monitor layout.</p></div></article>
+            <article><time>15 SEP 2026</time><div><h3>Editor, backend & learning levels</h3><p>Vladyslav prepared the CodeMirror interface, Python syntax highlighting and terminal. Khalil worked on Flask and database implementation. Leon developed the Barbara storyline and level-to-building structure.</p></div></article>
+            <article><time>22 SEP 2026</time><div><h3>Interface design & localisation</h3><p>Vladyslav worked on shared navigation, German/English localisation and dashboards. Leon redesigned the homepage and unified the visual style.</p></div></article>
+            <article><time>29 SEP 2026</time><div><h3>Prologue development</h3><p>Leon and Vladyslav planned the prologue together. Leon implemented the first functional prologue page with dialogue and navigation.</p></div></article>
+            <article><time>03 NOV 2026</time><div><h3>Backend structure & team environment</h3><p>Khalil organised the Flask application structure, prepared API endpoints and set up a shared Linux development environment.</p></div></article>
+          </div>
+          <div class="timeline-disclaimer">Only activities supported by the project log are included. Missing dates have not been filled with invented work.</div>
+        </section>
+
+        <footer class="site-footer"><a class="brand" href="#overview"><span class="brand-icon">▥</span><span>CITY OF <b>CODE</b></span></a><span>YOUR CODE. YOUR CITY. YOUR FUTURE.</span><a href="#overview">Back to top ↑</a></footer>
+      </div>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

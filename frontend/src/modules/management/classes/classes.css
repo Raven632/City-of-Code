@@ -1,0 +1,27 @@
+.management-class-card {
+    margin-bottom: 12px;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #e4eaf2;
+    border-radius: 14px;
+    box-shadow: 0 5px 16px #10284a08;
+}
+
+.management-class-card h3 {
+    margin: 0 0 10px;
+    color: #071F3D;
+}
+
+.management-class-card p {
+    color: #627D98;
+    font-size: 13px;
+}
+
+.management-class-card .danger-button {
+    margin-left: 8px;
+}
+
+.management-class-card button:disabled {
+    opacity: .6;
+    cursor: progress;
+}

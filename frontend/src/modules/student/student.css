@@ -1,0 +1,67 @@
+.student-page {
+    box-sizing: border-box;
+}
+
+.student-layout {
+    height: calc(100vh - 60px);
+    overflow: hidden;
+}
+
+#student-class-filter {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #CFDBE5;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #102A43;
+    font: inherit;
+}
+
+.student-page {
+    padding-top: 60px;
+}
+
+.student-layout {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(440px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    width: 100%;
+    min-height: calc(100vh - 60px);
+    margin: 0;
+    padding: 0;
+}
+
+.student-page {
+    min-height: 100vh;
+    width: 100%;
+    background: #10131b;
+    color: #f1f3f8;
+    overflow-x: hidden;
+}
+
+.student-workspace-section {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #17466d;
+}
+
+/* Narrow screens: city first, workspace below it, each as high as the screen. */
+@media (max-width: 1050px) {
+    .student-layout {
+        height: auto;
+        overflow: visible;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+    }
+
+    .student-workspace-section {
+        height: calc(100vh - 60px);
+        min-height: 560px;
+        border-left: 0;
+        border-top: 1px solid #17466d;
+    }
+}

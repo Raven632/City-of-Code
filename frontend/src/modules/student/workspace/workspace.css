@@ -1,0 +1,95 @@
+.workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #071b34;
+}
+
+.workspace > .monitor {
+    flex: 1 1 0;
+    height: auto;
+}
+
+.terminal-block h2 {
+    margin: 2px 0 8px;
+    color: #54c8f0;
+    font-size: 18px;
+}
+
+.terminal-block h3 {
+    margin: 10px 0 6px;
+    color: #54c8f0;
+    font-size: 13px;
+}
+
+.terminal-block p {
+    margin: 0 0 10px;
+}
+
+.terminal-block code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #041326;
+    color: #f2cc8f;
+}
+
+.workspace-button {
+    padding: 6px 12px;
+    border: 1px solid #1e5d8b;
+    border-radius: 6px;
+    background: #071b34;
+    color: #9fd8f5;
+    font-size: 13px;
+    text-align: left;
+}
+
+.workspace-button:hover {
+    border-color: #42d1ff;
+    color: #fff;
+}
+
+.workspace-button pre {
+    margin: 0;
+    font-family: Consolas, monospace;
+}
+
+.tools-actions,
+.tools-snippets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.goals-progress {
+    width: 100%;
+    height: 10px;
+    accent-color: #11b9ef;
+}
+
+.goals-chapters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0 18px;
+}
+
+.goals-chapters ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.goal-done {
+    color: #7be0a3;
+}
+
+.goal-current {
+    color: #fff;
+    font-weight: 700;
+}
+
+.goal-locked {
+    color: #8ba3bd;
+}

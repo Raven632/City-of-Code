@@ -1,0 +1,197 @@
+/* Editor on top, terminal below it. They share the height 3 : 2. */
+.monitor {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #071b34;
+    color: #e1effb;
+}
+
+.monitor-header {
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 0 14px;
+    background: #0c3159;
+    border-bottom: 1px solid #1d5b87;
+}
+
+.monitor-file {
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    color: #d9efff;
+}
+
+.run-button {
+    min-width: 180px;
+    padding: 7px 22px;
+    border: 1px solid #39d5ff;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #0874ec, #08a9ed);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.run-button:hover {
+    filter: brightness(1.12);
+}
+
+.run-button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.code-editor {
+    flex: 3 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.code-editor .cm-editor {
+    height: 100%;
+}
+
+.terminal {
+    flex: 2 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #041326;
+    border-top: 2px solid #1d5b87;
+}
+
+.terminal-header {
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 0 14px;
+    background: #0a2340;
+    color: #62d7f4;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.terminal-clear {
+    padding: 3px 8px;
+    border: 0;
+    background: transparent;
+    color: #83a5c9;
+    font-size: 12px;
+}
+
+.terminal-clear:hover {
+    color: #fff;
+}
+
+.terminal-output {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 14px;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: var(--code-font-size, 15px);
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.terminal-line-stderr,
+.terminal-line-error {
+    color: #ff8a8a;
+}
+
+.terminal-line-info {
+    color: #8fa3b8;
+}
+
+.terminal-line-hint {
+    color: #f2cc8f;
+}
+
+.terminal-line-success {
+    color: #7be0a3;
+    font-weight: 700;
+}
+
+.terminal-line-command {
+    margin-top: 8px;
+    color: #42d1ff;
+}
+
+/* Formatted content inside the terminal: help, task, goals, tools. */
+.terminal-block {
+    margin: 4px 0 10px;
+    color: #e1effb;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: var(--code-font-size, 15px);
+    line-height: 1.5;
+    white-space: normal;
+}
+
+.terminal-block p {
+    margin: 0 0 10px;
+}
+
+.terminal-commands {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 2px 16px;
+    margin: 0;
+}
+
+.terminal-commands dd {
+    margin: 0;
+}
+
+.terminal-commands button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #42d1ff;
+    font: inherit;
+    font-family: Consolas, monospace;
+    font-weight: 700;
+}
+
+.terminal-commands button:hover {
+    text-decoration: underline;
+}
+
+.terminal-form {
+    flex: 0 0 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-top: 1px solid #17466d;
+    color: #42d1ff;
+    font-family: Consolas, monospace;
+    font-weight: 700;
+}
+
+.terminal-form:focus-within {
+    background: #08203d;
+    box-shadow: inset 0 0 0 1px #42d1ff;
+}
+
+.terminal-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #fff;
+    font: 15px Consolas, monospace;
+}
+
+.terminal-input::placeholder {
+    color: #8fa3b8;
+}

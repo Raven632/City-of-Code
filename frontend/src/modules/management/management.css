@@ -1,0 +1,499 @@
+.management-page {
+    min-height: calc(100vh - 60px);
+    box-sizing: border-box;
+}
+
+.management-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.management-heading h1 {
+    margin: 6px 0 8px;
+    line-height: 1.2;
+}
+
+.management-heading p {
+    margin: 0;
+}
+
+.management-page button:not(.monitor-close) {
+    cursor: pointer;
+}
+
+.management-primary-button {
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 8px;
+    background: #0788F5;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 700;
+}
+
+.management-secondary-button {
+    padding: 9px 13px;
+    border: 1px solid #DDE4EC;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #24435F;
+    font: inherit;
+    font-weight: 700;
+}
+
+.management-page button:disabled {
+    opacity: .6;
+}
+
+.management-section {
+    min-width: 0;
+    margin-bottom: 22px;
+}
+
+.management-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.management-section-heading h2 {
+    margin: 0;
+}
+
+.management-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    background: #FFFFFF;
+}
+
+.management-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.management-table th {
+    padding: 13px 16px;
+    text-transform: uppercase;
+}
+
+.management-table td {
+    padding: 14px 16px;
+    border-top: 1px solid #EDF2F6;
+    font-size: 13px;
+}
+
+.management-modal {
+    width: min(440px, calc(100% - 32px));
+    padding: 24px;
+    border: 1px solid #DDE4EC;
+    border-radius: 14px;
+    color: #102A43;
+    box-shadow: 0 20px 60px rgba(7, 31, 61, .2);
+}
+
+.management-modal::backdrop {
+    background: rgba(7, 31, 61, .45);
+}
+
+.management-modal form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.management-modal h2 {
+    margin: 0 0 6px;
+}
+
+.management-modal label {
+    color: #47627F;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.management-modal input {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #CFDBE5;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #102A43;
+    font: inherit;
+}
+
+.management-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.management-modal-actions button:first-child {
+    padding: 10px 14px;
+    border: 1px solid #DDE4EC;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #24435F;
+}
+
+.management-error {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #FEF2F2;
+    color: #B42318;
+}
+
+.management-page .monitor-drawer {
+    position: fixed;
+    top: 60px;
+    right: 0;
+    width: min(560px, 45vw);
+    height: calc(100vh - 60px);
+    pointer-events: none;
+}
+
+.management-page .monitor-drawer.open {
+    pointer-events: auto;
+}
+
+.management-page .monitor-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 100%;
+    transform: translateX(100%);
+    transition: transform .25s ease;
+}
+
+.management-page .monitor-drawer.open .monitor-panel {
+    transform: translateX(0);
+}
+
+.management-page .monitor-close {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    z-index: 2;
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+}
+
+#management-monitor-mount,
+#management-monitor-mount > .monitor {
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 760px) {
+    .management-heading {
+        flex-direction: column;
+    }
+
+}
+
+@media (max-width: 420px) {
+    .management-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .management-page .monitor-drawer {
+        width: 100vw;
+    }
+
+}
+
+.management-page {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: #f2f4f7;
+    color: var(--coc-ink);
+    padding-top: 60px;
+}
+
+.management-layout {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 60px);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 190px minmax(0,1fr);
+    gap: 26px;
+    min-height: calc(100vh - 60px);
+    padding: 24px 28px 32px;
+    max-width: 1680px;
+    margin: auto;
+}
+
+.management-dashboard {
+    width: 100%;
+    height: 100%;
+    padding: 25px;
+    overflow-y: auto;
+    display: contents;
+}
+
+.monitor-drawer {
+    position: fixed;
+    top: 60px;
+    right: 0;
+    width: 40%;
+    height: calc(100vh - 60px);
+    z-index: 1000;
+    pointer-events: none;
+}
+
+.monitor-open {
+    position: fixed;
+    top: 50%;
+    right: 0;
+    width: 32px;
+    height: 100px;
+    transform: translateY(-50%);
+    padding: 0;
+    background: #151515;
+    color: white;
+    border: 1px solid #444;
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    font-size: 25px;
+    cursor: pointer;
+    z-index: 1100;
+    pointer-events: auto;
+}
+
+.monitor-drawer.open .monitor-open {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.monitor-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100%;
+    background: #252525;
+    border-left: 8px solid #111;
+    box-sizing: border-box;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.monitor-drawer.open .monitor-panel {
+    transform: translateX(0);
+    pointer-events: auto;
+}
+
+.monitor-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: #222;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 5px;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.monitor-close:hover {
+    background: #333;
+}
+
+.monitor-drawer .monitor {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+@media (max-width: 900px) {
+    .monitor-drawer {
+        width: 70%;
+    }
+
+}
+
+.management-navigation {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 12px;
+    background: #fff;
+    border: 1px solid #e5eaf1;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px #10284a0a;
+}
+
+.management-navigation::before {
+    content: attr(data-heading);
+    text-transform: uppercase;
+    padding: 4px 10px 12px;
+    color: #8292a8;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+}
+
+.management-navigation button {
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    padding: 13px 12px;
+    text-align: left;
+    background: transparent;
+    color: #23405f;
+    font-size: 13px;
+    font-weight: 750;
+    transition: .18s ease;
+}
+
+.management-navigation button:hover {
+    background: #edf5ff;
+    color: #075fe0;
+}
+
+.management-navigation button.active {
+    background: #e6f2ff;
+    color: #075fe0;
+    box-shadow: inset 3px 0 #0875f5;
+}
+
+.management-view {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    padding: 4px 0 30px;
+}
+
+.management-heading {
+    margin: 4px 0 24px;
+}
+
+.management-heading h1 {
+    color: #0c2c53;
+    font-size: 29px;
+    letter-spacing: -.7px;
+}
+
+.management-heading p {
+    color: #71839d;
+    font-size: 13px;
+}
+
+.management-section {
+    background: #fff;
+    border: 1px solid #e5eaf1;
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 6px 24px #10284a08;
+}
+
+.management-section-heading {
+    margin-bottom: 18px;
+}
+
+.management-section-heading h2 {
+    color: #12345a;
+    font-size: 18px;
+}
+
+.management-table-wrapper {
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+}
+
+.management-table th {
+    background: #f5f8fc;
+    color: #7b8da5;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.management-table td {
+    color: #17365a;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.management-page .monitor-drawer {
+    z-index: 20;
+}
+
+.management-page .monitor-panel {
+    background: #071a35;
+    border-left: 1px solid #1e4773;
+    box-shadow: -18px 0 48px #071a3533;
+}
+
+.management-page .monitor-content {
+    color: #eef6ff;
+}
+
+.management-page .monitor-close {
+    background: #15345a;
+    color: #fff;
+    border: 1px solid #31577e;
+    border-radius: 8px;
+}
+
+@media (max-width:1000px) {
+    .management-layout {
+        grid-template-columns: 160px minmax(0,1fr);
+        padding: 16px;
+        gap: 16px;
+    }
+
+}
+
+@media (max-width:760px) {
+    .management-layout {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .management-navigation {
+        flex-direction: row;
+        overflow: auto;
+        padding: 8px;
+        flex-shrink: 0;
+    }
+
+    .management-navigation::before {
+        display: none;
+    }
+
+    .management-navigation button {
+        white-space: nowrap;
+        width: auto;
+    }
+
+}
+
+.management-notice {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+
+/* Room for the drawer's close button next to "Run". */
+.management-page .monitor-header {
+    padding-right: 56px;
+}

@@ -1,0 +1,171 @@
+/* Lies over the city map. Only the speech bubble catches the mouse: everywhere
+   else the map can still be moved and zoomed. */
+.prologue {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 12px 20px 0 8px;
+    box-sizing: border-box;
+    container-type: size;
+    pointer-events: none;
+    color: #fff;
+}
+
+.prologue-barbara {
+    flex: 0 0 auto;
+    max-width: 38%;
+    height: min(62%, 460px);
+    object-fit: contain;
+    object-position: bottom;
+    filter: drop-shadow(0 6px 14px #0009);
+}
+
+.prologue-content {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 620px;
+    max-height: 100%;
+    box-sizing: border-box;
+    padding: 0 0 24px 10px;
+    overflow-y: auto;
+    pointer-events: auto;
+}
+
+.prologue-speech {
+    position: relative;
+    padding: 14px 18px;
+    border: 2px solid #22b8dd;
+    border-radius: 14px;
+    background: #04142b;
+}
+
+/* Tip of the speech bubble, pointing at Barbara. */
+.prologue-speech::before {
+    content: "";
+    position: absolute;
+    left: -9px;
+    top: 28px;
+    width: 14px;
+    height: 14px;
+    border: solid #22b8dd;
+    border-width: 0 0 2px 2px;
+    background: #04142b;
+    transform: rotate(45deg);
+}
+
+.prologue-name {
+    margin: 0 0 6px;
+    color: #22d3f5;
+    font-size: 14px;
+}
+
+.prologue-name strong {
+    margin-right: 8px;
+    color: #fff;
+    font-size: 16px;
+}
+
+.prologue-text {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.45;
+    white-space: pre-line;
+}
+
+.prologue-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.prologue-step {
+    margin-right: auto;
+    color: #9cb2cc;
+    font-size: 13px;
+}
+
+.prologue-buttons button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #5aa9d6;
+    border-radius: 8px;
+    background: transparent;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.prologue-buttons .prologue-next {
+    padding: 0 20px;
+    border-color: #b5f3ff;
+    background: #0fd0f5;
+    color: #04142b;
+}
+
+.prologue-buttons button:hover {
+    filter: brightness(1.15);
+}
+
+.prologue-buttons button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.prologue-code {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    overflow-x: auto;
+    border: 1px solid #22b8dd;
+    border-radius: 12px;
+    background: #04142b;
+    color: #d9efff;
+    font: 14px/1.5 Consolas, monospace;
+}
+
+.prologue-way {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 10px;
+    border: 2px solid #22b8dd;
+    border-radius: 14px;
+    background: #063247;
+    list-style: none;
+}
+
+.prologue-way li {
+    padding: 8px 4px;
+    border-radius: 8px;
+    background: #eef6fb;
+    color: #04142b;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.prologue-way img,
+.prologue-way span {
+    display: block;
+    height: 46px;
+    margin: 0 auto 4px;
+    font-size: 32px;
+    line-height: 46px;
+}
+
+/* Narrow map: the text needs the whole width. */
+@container (max-width: 520px) {
+    .prologue-barbara,
+    .prologue-speech::before {
+        display: none;
+    }
+}

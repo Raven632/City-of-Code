@@ -1,0 +1,59 @@
+.management-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 22px;
+    gap: 14px;
+}
+
+.management-stats .management-card {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid #e5eaf1;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px #10284a08;
+    padding: 20px;
+}
+
+.management-stats .management-card span {
+    display: block;
+    margin-bottom: 10px;
+    color: #8297AD;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.management-stats .management-card strong {
+    display: block;
+    color: #071F3D;
+    font-size: 26px;
+}
+
+.management-stats .management-card small {
+    display: block;
+    margin-top: 5px;
+    color: #8297AD;
+    font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+    .management-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 760px) {
+    .management-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 420px) {
+    .management-stats {
+        grid-template-columns: 1fr;
+    }
+
+}
