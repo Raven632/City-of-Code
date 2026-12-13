@@ -1,56 +1,189 @@
-import { createTopbar } from "../components/topbar.js";
-import { createIsoCity } from "../components/isoCity.js";
-import { t } from "../core/language.js";
+// Startseite als kurze Produkterklärung: oben das Stadtmodell, dann das echte Spiel (Screenshot),
+// der Lernweg als Skyline, drei Gründe für den Unterricht, der Lehrerbereich und ein Abschluss.
+// Nur der Einstieg ist zentriert; alle anderen Abschnitte sind linksbündig.
+import { t, getLanguage, setLanguage } from "../core/language.js";
 import { router } from "../core/router.js";
 import { homePage } from "../core/api.js";
+import { brandHTML } from "../components/logo.js";
+import { createCityModel } from "../components/cityModel.js";
+import { skylineTimeline } from "../components/illustrations.js";
+import "../styles/start.css";
 
 export function showStart(app) {
+    const loggedIn = homePage() !== "start";
+    const language = getLanguage();
+
+    // Kopfzeile: Anmelden als Ghost, Registrieren sekundär; der einzige Primärknopf steht im Einstieg
+    const navActions = loggedIn
+        ? `<button type="button" class="btn btn-sm" data-home>${t("ui_continue")}</button>`
+        : `<button type="button" class="btn btn-ghost btn-sm" data-go="login">${t("ui_login")}</button>
+           <button type="button" class="btn btn-sm" data-go="register">${t("ui_register")}</button>`;
+
+    const playButton = loggedIn
+        ? `<button type="button" class="btn btn-primary btn-lg" data-home>${t("ui_continue")}</button>`
+        : `<button type="button" class="btn btn-primary btn-lg" data-go="register">${t("ui_lp_play")}</button>`;
+
+    const heroActions = loggedIn
+        ? playButton
+        : `${playButton}<button type="button" class="btn btn-lg" data-go="login">${t("ui_login")}</button>`;
+
     app.innerHTML = `
-        <main class="start">
-            <section>
-                <span class="start-kicker">${t("cc_start_kicker")}</span>
-                <h1>${t("cc_start_title_1")}<br><span>${t("cc_start_title_2")}</span></h1>
-                <p class="start-lead">${t("cc_start_lead")}</p>
-
-                <div class="start-actions">
-                    ${homePage() === "start"
-                        ? `<button type="button" class="btn btn-primary" data-go="register">${t("register")}</button>
-                           <button type="button" class="btn" data-go="login">${t("login")}</button>`
-                        : `<button type="button" class="btn btn-primary" data-home>${t("cc_continue")} →</button>`}
+        <div class="ui-start">
+            <header class="lp-nav">
+                <div class="lp-wrap lp-nav-inner">
+                    ${brandHTML("button")}
+                    <div class="lp-nav-right">
+                        <div class="lang-switch" role="group" aria-label="${t("ui_language")}">
+                            <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
+                            <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
+                        </div>
+                        ${navActions}
+                    </div>
                 </div>
+            </header>
 
-                <ol class="start-steps">
-                    <li><b>01</b>${t("cc_step_1")}</li>
-                    <li><b>02</b>${t("cc_step_2")}</li>
-                    <li><b>03</b>${t("cc_step_3")}</li>
-                    <li><b>04</b>${t("cc_step_4")}</li>
-                </ol>
-            </section>
+            <main>
+                <section class="lp-hero">
+                    <div class="lp-wrap">
+                        <h1>${t("ui_lp_title")}</h1>
+                        <p class="lp-lead">${t("ui_lp_lead")}</p>
+                        <div class="lp-actions">${heroActions}</div>
+                    </div>
+                    <div class="lp-hero-model" data-model></div>
+                </section>
 
-            <figure class="hero" aria-label="${t("cc_preview")}">
-                <div class="hero-art"></div>
-                <div class="panel preview-code"><span class="muted"># Mission 05 · Energieversorgung</span>
-<span class="k">for</span> haus <span class="k">in</span> <span class="f">range</span>(<span class="s">4</span>):
-    <span class="f">print</span>(<span class="s">"Strom an"</span>, haus)
+                <section class="lp-section lp-game" aria-labelledby="lp-game-title">
+                    <div class="lp-wrap">
+                        <div class="lp-intro lp-reveal">
+                            <div>
+                                <h2 id="lp-game-title">${t("ui_lp_game_title")}</h2>
+                                <p class="lp-lead">${t("ui_lp_game_lead")}</p>
+                            </div>
+                            <ol class="lp-steps">
+                                ${[1, 2, 3].map(n => `
+                                    <li>
+                                        <span class="lp-step-n" aria-hidden="true">${n}</span>
+                                        <div>
+                                            <strong>${t(`ui_lp_step_${n}`)}</strong>
+                                            <p>${t(`ui_lp_step_${n}_text`)}</p>
+                                        </div>
+                                    </li>`).join("")}
+                            </ol>
+                        </div>
+                        <figure class="lp-shot lp-reveal">
+                            <img src="assets/screens/spiel.webp" alt="${t("ui_lp_game_alt")}" width="2160" height="1350" loading="lazy">
+                        </figure>
+                    </div>
+                </section>
 
-<span class="muted">$ python main.py</span>
-<span class="ok">Strom an 0</span>
-<span class="ok">Strom an 1</span>
-<span class="ok">…</span>
-<span class="ok">✓ Stromstation gebaut</span></div>
-            </figure>
-        </main>
+                <section class="lp-section lp-path" aria-labelledby="lp-path-title">
+                    <div class="lp-wrap">
+                        <div class="lp-reveal">
+                            <h2 id="lp-path-title">${t("ui_lp_path_title")}</h2>
+                            <p class="lp-lead">${t("ui_lp_path_lead")}</p>
+                        </div>
+                        <div class="lp-skyline lp-reveal" data-skyline></div>
+                        <p class="lp-caption">${t("ui_lp_path_caption")}</p>
+                    </div>
+                </section>
+
+                <section class="lp-section lp-why" aria-labelledby="lp-why-title">
+                    <div class="lp-wrap lp-split lp-reveal">
+                        <h2 id="lp-why-title">${t("ui_lp_why_title")}</h2>
+                        <ul class="lp-points">
+                            ${[1, 2, 3].map(n => `
+                                <li>
+                                    <h3>${t(`ui_lp_why_${n}`)}</h3>
+                                    <p>${t(`ui_lp_why_${n}_text`)}</p>
+                                </li>`).join("")}
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="lp-section lp-teacher" aria-labelledby="lp-teacher-title">
+                    <div class="lp-wrap lp-split">
+                        <div class="lp-reveal">
+                            <h2 id="lp-teacher-title">${t("ui_lp_teacher_title")}</h2>
+                            <p class="lp-lead">${t("ui_lp_teacher_lead")}</p>
+                            ${loggedIn ? "" : `
+                                <div class="lp-actions">
+                                    <button type="button" class="btn btn-lg" data-go="register" data-role="teacher">${t("ui_lp_teacher_link")}</button>
+                                </div>`}
+                        </div>
+                        <figure class="lp-shot lp-reveal">
+                            <img src="assets/screens/lehrer.webp" alt="${t("ui_lp_teacher_alt")}" width="2160" height="780" loading="lazy">
+                        </figure>
+                    </div>
+                </section>
+
+                <section class="lp-section lp-final" aria-labelledby="lp-final-title">
+                    <div class="lp-wrap lp-final-inner lp-reveal">
+                        <div>
+                            <h2 id="lp-final-title">${t("ui_lp_final_title")}</h2>
+                            <p class="lp-lead">${t("ui_lp_final_lead")}</p>
+                        </div>
+                        <div class="lp-actions">${playButton}</div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="lp-footer">
+                <div class="lp-wrap">${t("ui_start_footer")}</div>
+            </footer>
+        </div>
     `;
 
-    app.querySelector(".hero-art").replaceWith(createIsoCity());
-    app.prepend(createTopbar("auth"));
+    // Stadtmodell: Gebäude werden wie Bausteine aufgesetzt
+    app.querySelector("[data-model]").append(createCityModel({
+        variant: "city",
+        labels: [[6, t("ui_model_townhall"), 70, -70], [0, t("ui_model_office"), -70, -30], [8, t("ui_model_depot"), -60, 30]]
+    }));
 
-    app.querySelector("[data-home]")?.addEventListener("click", () => router.show(homePage()));
+    app.querySelector("[data-skyline]").append(skylineTimeline({
+        playable: 5,
+        language,
+        labels: {
+            mission: t("g_mission"), week: t("ui_week"), chapter: t("ui_start_col_chapter"), building: t("ui_building"),
+            playable: t("ui_lp_path_playable"), planned: t("ui_lp_path_planned"), prototype: t("ui_lp_path_playable"),
+            title: t("ui_lp_path_title")
+        }
+    }));
 
+    // Abschnitte blenden beim Scrollen ruhig ein
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+        }
+    }, { threshold: 0.15 });
+    app.querySelectorAll(".lp-reveal").forEach(element => observer.observe(element));
+
+    // Logo auf der Startseite: nach oben
+    app.querySelector("[data-brand]").addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    app.querySelectorAll("[data-lang]").forEach(button => {
+        button.addEventListener("click", () => {
+            setLanguage(button.dataset.lang);
+            location.reload();
+        });
+    });
+
+    app.querySelectorAll("[data-home]").forEach(button => {
+        button.addEventListener("click", () => router.show(homePage()));
+    });
+
+    // Anmelden/Registrieren öffnet die Anmeldeseite im passenden Modus (bei Lehrkräften mit gewählter Rolle)
     app.querySelectorAll("[data-go]").forEach(button => {
         button.addEventListener("click", () => {
             sessionStorage.setItem("authTab", button.dataset.go);
+            if (button.dataset.role) sessionStorage.setItem("authRole", button.dataset.role);
+            else sessionStorage.removeItem("authRole");
             router.show("registration");
         });
     });
+
+    return () => observer.disconnect();
 }

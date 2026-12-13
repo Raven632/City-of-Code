@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from models import db, User, SchoolClass
+from models import db, User, SchoolClass, utcnow
 
 bp = Blueprint("auth", __name__)
 
@@ -20,20 +20,30 @@ def me():
     if not user :
         return jsonify ({"error": "Benutzer nicht gefunden"}), 404
 
+    # letzte Aktivität für das Lehrer-Dashboard
+    user.last_active_at = utcnow()
+    db.session.commit()
+
     # TODO 3: вернуть JSON: id, username, role, class_id, city_name, coin_balance
     return jsonify({"id": user.id, "username": user.username, "role": user.role, "class_id": user.class_id, "city_name": user.city_name, "coin_balance": user.coin_balance})
 
 @bp.post("/auth/register")
 def register():
     data = request.get_json(silent=True) or {}
-    name = data.get("name")
-    password = data.get("password")
+    name = str(data.get("name") or "").strip()
+    password = str(data.get("password") or "")
     role = data.get("role")
 
     # TODO 1: если name или password пустые -> 400
 
     if not name or not password:
         return jsonify({"error": "name und password erforderlich"}), 400
+
+    # öffentlicher Server: keine Riesennamen, keine Ein-Zeichen-Passwörter
+    if len(name) > 32:
+        return jsonify({"error": "Der Benutzername darf höchstens 32 Zeichen haben"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Das Passwort braucht mindestens 6 Zeichen"}), 400
     
     # TODO 2: если role не "student" и не "teacher" -> 400
 
@@ -55,10 +65,11 @@ def register():
         # TODO 5
         user.class_id = school_class.id
 
+    user.last_active_at = utcnow()
     db.session.add(user)
     db.session.commit()
 
-    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role, "name": user.username})
 
     return jsonify({"id": user.id, "username": user.username, "role": user.role, "access_token": token}), 201
 
@@ -67,8 +78,8 @@ def login():
     data = request.get_json(silent=True) or {}
 
     # 1. достань name и password
-    name = data.get("name")
-    password = data.get("password")
+    name = str(data.get("name") or "").strip()
+    password = str(data.get("password") or "")
 
     if not name or not password:
         return jsonify({"error": "name und password erforderlich"}), 400
@@ -81,8 +92,11 @@ def login():
     if not user or not check_password_hash(user.password_hash, password):
         return jsonify({"error": "Benutzername oder Passwort falsch"}), 401
 
+    user.last_active_at = utcnow()
+    db.session.commit()
+
     # 4. token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
-    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role, "name": user.username})
 
     # 5. return {"access_token": token, "role": user.role}, 200
     return {"access_token": token, "role": user.role}, 200

@@ -1,67 +1,66 @@
+// Schrift: IBM Plex Sans für die Oberfläche, IBM Plex Mono nur für Code (lokal gebündelt, kein CDN)
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import { router } from "./core/router.js";
-import { appState } from "./core/appState.js";
+import { homePage } from "./core/api.js";
 
 import { showRegistration } from "./registration/registration.js";
 import { showStart } from "./start/start.js";
-import { showStudent } from "./student/student.js";
 import { showTeacher } from "./teacher/teacher.js";
 
 
 const routes = {
     start: showStart,
     registration: showRegistration,
-    student: showStudent,
+    // Spielansicht mit Phaser und Python erst bei Bedarf laden (Startseite bleibt schnell)
+    student: app => import("./student/student.js").then(m => (router.current === "student" ? m.showStudent(app) : undefined)),
     teacher: showTeacher,
-    // erst bei Bedarf laden, sonst gilt das alte Admin-Stylesheet auf allen Seiten
-    admin: app => import("./admin/admin.js").then(m => m.showAdmin(app))
+    // Admin-Ansicht ist nur ein Entwurf ohne Backend: nur beim Entwickeln (npm run dev),
+    // nicht in der gebauten Seite auf dem Server
+    ...(import.meta.env.DEV ? { admin: app => import("./admin/admin.js").then(m => m.showAdmin(app)) } : {})
 };
 
+// Geschützte Seiten nur mit Anmeldung
+const NEEDS_LOGIN = new Set(["student", "teacher", "admin"]);
 
 export function startApp() {
 
     router.setRoutes(routes);
-    const savedRoute = router.getSavedRoute();
-    const validRoute = savedRoute && Object.hasOwn(routes, savedRoute);
+    // gilt für jeden Seitenwechsel, auch für eingetippte Adressen (#/student)
+    router.setGuard(name => {
+        if (NEEDS_LOGIN.has(name) && !localStorage.getItem("token")) {
+            sessionStorage.setItem("authTab", "login");
+            return "registration";
+        }
+        // Angemeldet auf der Anmeldeseite: direkt weiter zur eigenen Startseite
+        if (name === "registration" && localStorage.getItem("token")) return homePage();
+        return name;
+    });
 
-    // Restore a valid saved screen; otherwise begin at the landing page.
-    router.show(validRoute ? savedRoute : "start");
+    let route = router.getSavedRoute();
+    if (!route || !Object.hasOwn(routes, route)) route = "start";
+    router.show(route);
 }
 
 startApp();
 
 // DEV TOOL: nur mit ?dev in der Adresse, damit die Leiste in der Präsentation fehlt
 if (new URLSearchParams(location.search).has("dev")) {
-const devTools = document.createElement("div");
-
-devTools.innerHTML = `
-    <div class="dev-tools">
-        <strong>DEV ROLE SWITCH</strong>
-
-        <button data-role="registration">
-            Registration
-        </button>
-
-        <button data-role="student">
-            Student
-        </button>
-
-        <button data-role="teacher">
-            Teacher
-        </button>
-
-        <button data-role="admin">
-            AdminGod
-        </button>
-    </div>
-`;
-
-devTools.querySelectorAll("button").forEach(button => {
-
-    button.addEventListener("click", () => {
-        router.show(button.dataset.role);
+    const devTools = document.createElement("div");
+    devTools.className = "dev-tools";
+    devTools.innerHTML = `
+        <strong>DEV</strong>
+        <button data-role="start">Start</button>
+        <button data-role="registration">Registration</button>
+        <button data-role="student">Student</button>
+        <button data-role="teacher">Teacher</button>
+        ${import.meta.env.DEV ? '<button data-role="admin">AdminGod</button>' : ""}
+    `;
+    devTools.querySelectorAll("button").forEach(button => {
+        button.addEventListener("click", () => router.show(button.dataset.role));
     });
-
-});
-
-document.body.appendChild(devTools);
+    document.body.appendChild(devTools);
 }

@@ -1,0 +1,178 @@
+/*
+ * Startseite: eine kurze Produkterklärung. Schrift und Farben kommen aus theme.css (IBM Plex, Grundtöne).
+ * Nur der Einstieg ist zentriert, alle anderen Abschnitte linksbündig und ungleich geteilt (5/7).
+ * Abstände: 4/8/12/16/24/32/48/96/128. Radien: 6 (Knöpfe), 8 (Karten), 12 (Screenshots).
+ * Alles hängt an .ui-start.
+ */
+
+.ui-start {
+    flex: 1; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text);
+}
+.ui-start main { flex: 1; }
+.ui-start .lp-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+
+/* ---------- Kopfzeile: fest, schlichte Fläche mit Linie ---------- */
+
+.ui-start .lp-nav {
+    position: sticky; top: 0; z-index: 20; height: 56px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.ui-start .lp-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 100%; }
+.ui-start .lp-nav-right { display: flex; align-items: center; gap: 8px; }
+.ui-start .lp-nav .lang-switch { margin-right: 8px; }
+
+/* ---------- Schrift ---------- */
+
+.ui-start h1 {
+    font-size: 56px; line-height: 1.08; letter-spacing: -0.025em; font-weight: 600;
+    color: var(--text); text-wrap: balance;
+}
+.ui-start h2 {
+    max-width: 22em;
+    font-size: 32px; line-height: 1.2; letter-spacing: -0.015em; font-weight: 600;
+    color: var(--text); text-wrap: balance;
+}
+.ui-start h3 { font-size: 16px; line-height: 1.4; letter-spacing: 0; font-weight: 600; color: var(--text); }
+.ui-start .lp-lead {
+    max-width: 60ch; margin-top: 16px;
+    color: var(--text-2); font-size: 18px; line-height: 1.6;
+}
+.ui-start .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+
+/* ---------- Einstieg (als einziger Abschnitt zentriert) ---------- */
+
+.ui-start .lp-hero { padding: 96px 0 24px; overflow: hidden; text-align: center; }
+.ui-start .lp-hero h1 { max-width: 780px; margin: 0 auto; }
+.ui-start .lp-hero .lp-lead { max-width: 36em; margin: 24px auto 0; font-size: 20px; line-height: 1.55; }
+.ui-start .lp-hero .lp-actions { justify-content: center; }
+/* Text und Knöpfe liegen über dem (oben leeren) Bereich des Modells und bleiben klickbar */
+.ui-start .lp-hero .lp-wrap { position: relative; z-index: 1; }
+/* Das SVG des Modells hält oben rund 100px für Beschriftungen frei; der negative Abstand gleicht das aus,
+   damit die Stadt im ersten Bildschirm sichtbar bleibt (ca. 64px Luft unter den Knöpfen) */
+.ui-start .lp-hero-model { max-width: 860px; margin: -32px auto 0; padding: 0 24px; }
+.ui-start .lp-hero-model svg { display: block; width: 100%; height: auto; }
+/* Beschriftungen im Stadtmodell in derselben Schrift wie die Seite (das Modell bringt Segoe UI mit) */
+.ui-start .lp-hero-model text { font-family: var(--font); }
+
+/* ---------- Abschnitte ---------- */
+
+.ui-start .lp-section { padding-top: 128px; }
+.ui-start .lp-game { padding-top: 96px; }
+.ui-start .lp-why { padding-top: 96px; }
+
+/* Screenshot in schlichtem Rahmen (Rahmen + Radius, kein Schatten) */
+.ui-start .lp-shot {
+    margin: 0; overflow: hidden;
+    border: 1px solid var(--border-strong); border-radius: 12px;
+    background: var(--surface);
+}
+.ui-start .lp-shot img { display: block; width: 100%; height: auto; }
+
+/* Spiel: Überschrift und Text links, Ablauf rechts, darunter der Screenshot über die volle Breite */
+.ui-start .lp-intro {
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end;
+}
+.ui-start .lp-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ui-start .lp-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; }
+.ui-start .lp-step-n {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 4px; background: var(--surface-3);
+    color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ui-start .lp-steps strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.ui-start .lp-steps p { margin-top: 2px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.ui-start .lp-game .lp-shot { margin-top: 48px; }
+
+/* Lernweg */
+.ui-start .lp-skyline { margin-top: 48px; }
+.ui-start .lp-caption { margin-top: 12px; color: var(--text-2); font-size: 14px; }
+
+/* Zwei ungleiche Spalten: Überschrift oder Text links (5), Inhalt rechts (7) */
+.ui-start .lp-split {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start;
+}
+.ui-start .lp-points { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 0; list-style: none; }
+.ui-start .lp-points p { margin-top: 4px; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.6; }
+
+/* Lehrkräfte: Text links, Screenshot rechts; der breite Screenshot wird links oben angeschnitten,
+   damit Klasse, Klassencode und Kennzahlen lesbar groß bleiben */
+.ui-start .lp-teacher .lp-split { align-items: center; }
+.ui-start .lp-teacher .lp-shot img { height: 400px; object-fit: cover; object-position: left top; }
+
+/* Abschluss: Text links, Knopf rechts */
+.ui-start .lp-final { padding-bottom: 128px; }
+.ui-start .lp-final-inner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px; }
+.ui-start .lp-final .lp-actions { margin-top: 0; }
+
+/* ---------- Fußzeile ---------- */
+
+.ui-start .lp-footer { padding: 24px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+/* ---------- Ruhiges Einblenden beim Scrollen ---------- */
+
+.ui-start .lp-reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.ui-start .lp-reveal.is-visible { opacity: 1; transform: none; }
+.ui-start .lp-reveal .il-rise { animation-play-state: paused; }
+.ui-start .lp-reveal.is-visible .il-rise { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+    .ui-start .lp-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ---------- Skyline: 20 Missionen; beim Überfahren hebt sich das Gebäude ---------- */
+
+.ui-start .skyline { position: relative; margin: 0; }
+.ui-start .skyline svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ui-start .skyline text { font-family: var(--font); font-variant-numeric: tabular-nums; }
+.ui-start .skyline .sk-item { cursor: default; outline: none; transition: opacity .25s ease; }
+.ui-start .skyline .sk-shape { transition: transform .25s cubic-bezier(.25, .75, .3, 1); }
+.ui-start .skyline.has-focus .sk-item:not(.is-focus) { opacity: .35; }
+.ui-start .skyline .sk-item.is-focus .sk-shape { transform: translateY(-8px); }
+.ui-start .skyline .sk-item.is-focus .sk-front { fill: #d6dae1; }
+.ui-start .skyline .sk-item.is-focus .sk-outline { stroke: var(--accent-text); stroke-dasharray: none; stroke-opacity: 1; fill-opacity: .14; }
+.ui-start .skyline .sk-num { transition: fill .2s; }
+.ui-start .skyline .sk-num.is-focus { fill: var(--text); font-weight: 600; }
+.ui-start .skyline .sk-week text { transition: fill .2s; }
+.ui-start .skyline .sk-week.is-focus text { fill: var(--text); }
+.ui-start .skyline .sk-week.is-focus path { stroke: var(--accent-text); }
+.ui-start .skyline-card {
+    position: absolute; z-index: 5; width: max-content; min-width: 240px; max-width: 340px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 12px 16px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    opacity: 0; transform: translate(-50%, calc(-100% + 6px));
+    transition: opacity .18s ease, transform .22s cubic-bezier(.25, .75, .3, 1), left .18s ease, top .18s ease;
+}
+.ui-start .skyline-card.is-shown { opacity: 1; transform: translate(-50%, -100%); }
+.ui-start .skyline-card strong { font-size: 14px; font-weight: 600; color: var(--text); }
+.ui-start .skyline-card .sc-meta { margin-bottom: 8px; color: var(--text-2); font-size: 13px; }
+.ui-start .skyline-card .sc-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--text); }
+.ui-start .skyline-card .sc-row > span { color: var(--text-2); }
+.ui-start .skyline-card .sc-status { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.ui-start .skyline-card .sc-status::before {
+    content: ""; width: 8px; height: 8px; border-radius: 2px;
+    border: 1px dashed var(--accent-text);
+}
+.ui-start .skyline-card .sc-status.ok { color: var(--ok); }
+.ui-start .skyline-card .sc-status.ok::before { border: 0; background: var(--ok); }
+
+/* ---------- Kleinere Bildschirme ---------- */
+
+@media (max-width: 900px) {
+    .ui-start h1 { font-size: 44px; }
+    .ui-start h2 { font-size: 28px; }
+    .ui-start .lp-intro, .ui-start .lp-split { grid-template-columns: 1fr; gap: 32px; }
+    .ui-start .lp-section { padding-top: 96px; }
+    .ui-start .lp-teacher .lp-shot img { height: auto; }
+}
+@media (max-width: 600px) {
+    .ui-start .lp-wrap { padding: 0 16px; }
+    .ui-start h1 { font-size: 36px; }
+    .ui-start .lp-hero { padding-top: 64px; }
+    .ui-start .lp-hero .lp-lead { font-size: 18px; }
+    .ui-start .lp-hero-model { margin-top: 0; }
+    .ui-start .lp-lead { font-size: 16px; }
+    .ui-start .lp-nav [data-go="login"] { display: none; }
+    .ui-start .lp-skyline { overflow-x: auto; }
+    .ui-start .skyline { min-width: 640px; }
+}

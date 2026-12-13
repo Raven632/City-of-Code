@@ -3,7 +3,7 @@
 **Projekt:** CodeQuest: City of Code
 **Zuständig:** Khalil (Backend)
 **Technik:** SQLite, angebunden über Flask-SQLAlchemy
-**Quellcode:** `backend/models.py`, Testdaten: `backend/seed.py`
+**Quellcode:** `backend/models.py`, Katalog: `backend/catalog.py`, Testdaten: `backend/seed.py`
 **ER-Diagramm:** `backend/docs/datenbank.dbml` (auf https://dbdiagram.io einfügen)
 
 ---
@@ -15,7 +15,7 @@ Die Datenbank speichert drei Arten von Daten:
 | Gruppe | Tabellen | Bedeutung |
 |---|---|---|
 | **Nutzer** | `users`, `classes` | Konten von Schülern und Lehrkräften, Klassen mit Klassencode |
-| **Katalog** | `levels`, `building_types`, `level_unlocks` | Spielinhalte, für alle Spieler gleich, werden über `seed.py` angelegt |
+| **Katalog** | `levels`, `building_types`, `level_unlocks` | Spielinhalte, für alle Spieler gleich, stehen in `catalog.py` und werden beim Start angelegt |
 | **Spielstand** | `level_progress`, `building_instances` | Fortschritt und Stadt eines einzelnen Schülers |
 
 Leitfrage für die Zuordnung: *Ist der Wert für alle Spieler gleich?*
@@ -186,25 +186,42 @@ Ein freigeschaltetes, aber noch nicht platziertes Gebäude hat `tile_x = tile_y 
 
 ---
 
-## 5. Testdaten (`seed.py`)
+## 5. Katalog und Testdaten
 
-`seed.py` legt die Datenbank neu an und füllt sie mit:
-- einer Lehrkraft, einer Klasse (Code `AB12CD`) und einem Schüler,
-- allen 20 Gebäudetypen,
-- allen 20 Levels mit Kapitel, Python-Woche und Freischaltungen.
+**Katalog (`catalog.py`):** Gebäudetypen, Levels und Freischaltungen sind eingefroren und stehen als Listen in `catalog.py`.
+Beim Start der App legt `ensure_catalog()` fehlende Zeilen an und gleicht bestehende Katalogzeilen an (Name, Größe, `requires_access`, Kapitel, …).
+Spielstände (`users`, `classes`, `level_progress`, `building_instances`) werden dabei nie gelöscht.
 
-Zur Kontrolle berechnet das Skript am Ende die Summen und vergleicht sie mit dem Production-Dokument:
+**Testdaten (`seed.py`):** setzt die Datenbank komplett zurück (alle Spielstände weg) und füllt sie mit:
+- dem Katalog aus `catalog.py` (20 Levels, 20 Gebäudetypen, Freischaltungen),
+- der Lehrkraft `herr_mueller` (Passwort `lehrer123`),
+- der Klasse „HBFI 12“ (Code `AB12CD`),
+- dem Schüler `Khalil` (Passwort `schueler123`) in dieser Klasse.
+
+Passwörter werden mit `werkzeug` gehasht. Zur Kontrolle gibt das Skript am Ende die Summen aus:
 **20 Levels, 20 Gebäudetypen, 30 Pflichtobjekte, 310 Tiles.**
 
-Alle Einträge werden in einer Transaktion gespeichert (ein `commit` am Ende): Entweder werden alle Testdaten angelegt oder keine.
+Die Konten werden in einer Transaktion gespeichert (ein `commit` am Ende): Entweder alle oder keins.
 
 ---
 
-## 6. Offene Punkte
+## 6. Entschieden (Prototyp, Dezember 2026)
 
-- Wo werden die Levelinhalte (Story, Frage, Aufgabentext, Hinweise, Startercode) abgelegt: in der Datenbank oder als Dateien im Frontend? (mit Leon/Vladyslav klären)
-- Werte für `requires_access` je Gebäudetyp
+Verbindliche Schnittstellen: `docs/prototyp-schnittstellen.md`.
+
+- **WAL-Modus ist aktiv**, zusätzlich `foreign_keys=ON` (bei jeder neuen SQLite-Verbindung, `app.py`).
+  Deshalb schaltet `seed.py` die Fremdschlüssel beim Zurücksetzen kurz aus (Kreis `users` ↔ `classes`).
+- **`requires_access`:** alle Gebäude brauchen Zugang zu Straße/Weg, außer `ortsschild` und `stadtpark`.
+- **Levelinhalte** (Story, Fragen, Aufgabentext, Hinweise, Startercode) liegen im Frontend (`frontend/src/levels/levels.js`),
+  die Prüfung des Codes läuft im Browser (Pyodide, `validator_key`). Die Datenbank speichert nur den Fortschritt.
+- **Platzierung wird im Backend geprüft** gegen die Tiled-Karte `frontend/public/maps/city.tmj` (`citymap.py`,
+  Pfad über `CITY_MAP_PATH`): innerhalb der Karte, Bauland, offener Bezirk, keine Überlappung, Zugang.
+  Fehlt die Karte, antwortet die API mit 503 statt abzustürzen.
+- **Bezirke:** Bezirk 1 ist offen, Bezirk k+1 öffnet sich, wenn alle Level von Kapitel k abgeschlossen sind (berechnet, nicht gespeichert).
+- **Coins:** 25 je Level (Platzhalter), werden nur beim ersten Bestehen gutgeschrieben (`reward_claimed`).
+
+## 7. Offene Punkte
+
 - Endgültige Coin-Werte (erst nach Prototyp)
 - Tabellen für Python-Training und Dekoration (nach dem Kernumfang)
-- WAL-Modus für SQLite aktivieren (laut Pflichtenheft)
 - Rolle `student | teacher` wird bisher nur im Code geprüft, nicht durch die Datenbank

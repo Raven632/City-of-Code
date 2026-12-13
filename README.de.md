@@ -12,16 +12,23 @@ von August 2026 bis zur Abgabe am 22.03.2027.
 
 ## Stand
 
-Noch am Anfang. Fertig sind bisher:
+Spielbarer Prototyp mit den ersten **5 Missionen** (Kapitel I komplett und Mission 5 aus Kapitel II).
+Fertig sind:
 
-- Pflichtenheft und Projektplan (Netzplan mit kritischem Pfad)
-- der Datenbankentwurf, siehe [backend/docs/datenbank.md](backend/docs/datenbank.md), dazu ein
-  ER-Diagramm in `datenbank.dbml`, das man in dbdiagram.io einfügen kann
-- die ersten Seiten des Frontends: Registrierung, Schüler-, Lehrer- und Admin-Ansicht, der
-  Code-Editor (CodeMirror 6) und ein Ausgabefenster, Oberfläche auf Deutsch und Englisch
+- Flask-API mit Registrierung per Klassencode, Anmeldung (JWT), Spielstand, Freischalten und
+  Platzieren von Gebäuden, Lehrer-Übersicht mit CSV-Export; SQLite im WAL-Modus
+- eine persistente Stadtkarte im Tiled-Format (`frontend/public/maps/city.tmj`) mit vier Bezirken;
+  Phaser 3 zeichnet sie in 2.5D, gesperrte Bezirke sind abgedunkelt
+- Python im Browser: Pyodide im Web Worker, verständliche Fehlermeldungen, Abbruch nach 5 Sekunden
+- Spielansicht: die Stadt füllt das Fenster; Ziele der Mission oben links, das Codefenster rechts
+  (Ausführen mit Strg+Enter, Stopp-Knopf, Hinweise auf Wunsch), vor jeder Mission ein Auftrag
+- je Mission ein Validator in Python mit versteckten Tests, automatisch geprüft mit `npm run test:levels`
+  (Protokoll: [docs/testprotokoll-validatoren.md](docs/testprotokoll-validatoren.md))
+- Schnittstellen: [docs/prototyp-schnittstellen.md](docs/prototyp-schnittstellen.md), Karte:
+  [docs/karte.md](docs/karte.md), Datenbank: [backend/docs/datenbank.md](backend/docs/datenbank.md)
 
-Als Nächstes kommen die Flask-API mit Anmeldung und die Stadt selbst in Phaser 3, danach das Ausführen
-und Prüfen des Schülercodes mit Pyodide. Ein erster spielbarer Prototyp soll Ende November 2026 stehen.
+Entwürfe für spätere Missionen liegen schon in `frontend/src/levels/`, sind aber noch nicht geprüft und
+im Spiel ausgeblendet (`PROTOTYPE_LAST_LEVEL` in `levels.js`).
 
 ## So funktioniert das Spiel
 
@@ -56,34 +63,52 @@ kann ihnen deshalb nicht widersprechen.
 
 ## Lokal starten
 
-Man braucht Python 3 und Node.js.
+Du brauchst Python 3 und Node.js. Ohne installiertes Node.js geht auch die portable Version
+(Zip von nodejs.org in den Ordner `nodejs/` entpacken, der ist in `.gitignore`).
 
-Backend:
+Backend (Terminal 1):
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-python seed.py
+python seed.py                  # legt Testkonten an (leere Datenbank; zurücksetzen: --force)
+python app.py                   # API auf http://localhost:5000
 ```
 
-`seed.py` legt `instance/codequest.db` neu an und füllt sie mit Testdaten: eine Lehrkraft, eine Klasse
-mit dem Code `AB12CD`, ein Schüler, alle 20 Level und 20 Gebäudetypen. Eine API zum Starten gibt es
-noch nicht.
-
-Frontend:
+Frontend (Terminal 2):
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev                     # kopiert Pyodide nach public/pyodide und startet Vite
 ```
 
-Vite zeigt die Adresse an, meistens http://localhost:5173. Vorerst gibt es ein Feld "DEV ROLE SWITCH",
-mit dem man zwischen Registrierung, Schüler-, Lehrer- und Admin-Ansicht wechselt.
+Dann http://localhost:5173 öffnen. Testkonten aus `seed.py`:
+
+| Rolle | Benutzername | Passwort | |
+|---|---|---|---|
+| Lehrkraft | `herr_mueller` | `lehrer123` | Klasse „HBFI 12“, Klassencode `AB12CD` |
+| Schüler | `Khalil` | `schueler123` | in dieser Klasse |
+
+Tests:
+
+```bash
+cd backend && venv\Scripts\python -m pytest       # API (pytest)
+cd frontend && npm run test:levels                  # alle Validatoren mit echtem Pyodide
+```
+
+Mit Docker (A10): `docker compose up -d --build`, dann http://localhost. Demo-Konten
+auf dem eigenen Rechner: `docker compose exec backend python seed.py --demo` (auf einem öffentlichen
+Server nur mit eigenen Passwörtern, siehe Schritt 7 der Anleitung unten). Ohne `JWT_SECRET_KEY` erzeugt der Server selbst
+einen zufälligen Schlüssel. Auf einem Server mit eigener Domain holt Caddy automatisch ein
+HTTPS-Zertifikat: `SITE_ADDRESS` in `.env` setzen (Vorlage `.env.example`). Schritt für Schritt
+für einen VPS: [docs/deploy.ru.md](docs/deploy.ru.md) (Russisch).
 
 ## Team
+
+Wer was gemacht hat und was man in der Präsentation zeigen kann: [docs/praesentation.md](docs/praesentation.md).
 
 - Khalil: Backend, API, Datenbank, Deployment, Projektleitung
 - Vladyslav: Frontend, Spiel-Engine

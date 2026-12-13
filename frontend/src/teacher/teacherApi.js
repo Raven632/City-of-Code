@@ -1,26 +1,39 @@
 const API_BASE_URL = "/api";
 
-async function request(path, options = {}) {
+function authHeader() {
     const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
+// Fehler mit HTTP-Status, damit die Seite 403 (kein Zugriff) und 401 (abgelaufen) unterscheiden kann
+async function failure(response) {
+    const data = await response.json().catch(() => ({}));
+    const error = new Error(data.message || data.error || data.msg || `HTTP ${response.status}`);
+    error.status = response.status;
+    return error;
+}
+
+async function request(path, options = {}) {
     const response = await fetch(`${API_BASE_URL}${path}`, {
         ...options,
         headers: {
             "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...authHeader(),
             ...options.headers,
         },
     });
 
-    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw await failure(response);
 
-    if (!response.ok) {
-        throw new Error(
-            data.message || data.error || `HTTP ${response.status}`
-        );
-    }
+    return response.json().catch(() => ({}));
+}
 
-    return data;
+// Dateiname aus "Content-Disposition: attachment; filename=..." lesen
+function fileName(header) {
+    const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(header || "");
+    if (utf8) return decodeURIComponent(utf8[1].trim());
+    const plain = /filename="?([^";]+)"?/i.exec(header || "");
+    return plain ? plain[1].trim() : "klasse.csv";
 }
 
 export const teacherApi = {
@@ -43,9 +56,28 @@ export const teacherApi = {
 
         return data.students ?? data;
     },
+
     async removeStudent(studentId) {
         return request(`/teacher/students/${studentId}`, {
             method: "DELETE",
         });
+    },
+
+    // A15: CSV mit Token holen und über eine Blob-URL herunterladen
+    async exportCsv(classId) {
+        const response = await fetch(`${API_BASE_URL}/teacher/classes/${classId}/export.csv`, {
+            headers: authHeader(),
+        });
+
+        if (!response.ok) throw await failure(response);
+
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName(response.headers.get("Content-Disposition"));
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
 };

@@ -1,0 +1,186 @@
+/*
+ * Lehrer-Dashboard: Klassenliste links, gewählte Klasse rechts.
+ * Wenig Rahmen: Kennzahlen und Diagramme stehen frei, nur die Tabelle hat einen Rahmen.
+ * Monoschrift nur für den Klassencode; Zahlen in der Oberflächenschrift mit gleich breiten Ziffern.
+ * Nur Grundfarben aus theme.css. Alle Regeln hängen an .ui-teacher.
+ */
+
+.ui-teacher {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.ui-teacher h1, .ui-teacher h2 { letter-spacing: 0; font-weight: 600; }
+
+/* kleine Überschrift in Satzschreibung (statt GROSSBUCHSTABEN) */
+.ui-teacher .tc-label { margin: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.ui-teacher .tc-hint { margin-top: 8px; color: var(--text-2); font-size: 14px; max-width: 72ch; }
+
+/* ---------- Kopfzeile ---------- */
+
+.ui-teacher .tc-header {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    height: 56px; padding: 0 24px; border-bottom: 1px solid var(--border);
+}
+.ui-teacher .tc-header-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.ui-teacher .tc-area {
+    padding-left: 16px; border-left: 1px solid var(--border-strong);
+    color: var(--text-2); font-size: 14px; white-space: nowrap;
+}
+.ui-teacher .tc-header-right { display: flex; align-items: center; gap: 16px; min-width: 0; }
+
+/* ---------- Zwei Spalten ---------- */
+
+.ui-teacher .tc-layout {
+    flex: 1; display: grid; grid-template-columns: 248px minmax(0, 1fr);
+    width: 100%; max-width: 1440px; margin: 0 auto;
+}
+
+.ui-teacher .tc-side {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 32px 16px 32px 24px; border-right: 1px solid var(--border);
+}
+.ui-teacher .tc-side > .tc-label { padding: 0 12px; }
+
+.ui-teacher .tc-class-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ui-teacher .tc-class-list button {
+    width: 100%; height: 36px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 12px; border: 0; border-radius: var(--radius); cursor: pointer;
+    background: transparent; color: var(--text-2); font-size: 14px; text-align: left;
+}
+.ui-teacher .tc-class-list button:hover { background: var(--surface-2); color: var(--text); }
+/* aktiv: Fläche und Schriftgewicht, kein Farbstreifen */
+.ui-teacher .tc-class-list button[aria-current="true"] { background: var(--surface-3); color: var(--text); font-weight: 600; }
+.ui-teacher .tc-class-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-teacher .tc-class-count { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ui-teacher .tc-class-list button[aria-current="true"] .tc-class-count { color: var(--text-2); }
+/* ohne Klassen: links nur das Formular, der Hauptbereich erklärt den ersten Schritt */
+.ui-teacher .tc-side.is-empty > .tc-label, .ui-teacher .tc-side.is-empty .tc-class-list { display: none; }
+
+.ui-teacher .tc-new-class { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 32px; padding: 0 12px; }
+.ui-teacher .tc-side.is-empty .tc-new-class { margin-top: 0; }
+.ui-teacher .tc-new-class .field { width: 100%; gap: 8px; }
+.ui-teacher .tc-new-class .field > span { color: var(--text-2); font-weight: 600; }
+.ui-teacher .tc-new-class .field input { width: 100%; height: 36px; padding: 0 12px; }
+.ui-teacher .tc-new-class .field input::placeholder { color: var(--muted); }
+
+/* ---------- Hauptbereich ---------- */
+
+.ui-teacher .tc-main { min-width: 0; padding: 32px 32px 48px; }
+
+.ui-teacher .tc-error {
+    margin-bottom: 24px; padding: 8px 12px; border-radius: var(--radius);
+    background: var(--bad-soft); color: #e08a8a; font-size: 13px;
+}
+
+.ui-teacher .tc-class-head {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 32px;
+}
+.ui-teacher .tc-class-head h1 { font-size: 24px; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
+.ui-teacher .tc-class-title { min-width: 0; }
+
+/* Klassencode: der einzige Ort mit Monoschrift; frei stehend, ohne Kasten */
+.ui-teacher .tc-code { display: flex; flex-direction: column; gap: 4px; }
+.ui-teacher .tc-code-label { margin: 0; color: var(--text-2); font-size: 13px; }
+.ui-teacher .tc-code-row { display: flex; align-items: center; gap: 16px; }
+.ui-teacher .tc-code code { color: var(--text); font-size: 22px; font-weight: 400; letter-spacing: .08em; }
+
+/* Kennzahlen: Zahl groß, Erklärung darunter, ohne Rahmen */
+.ui-teacher .tc-stats { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 32px 0 0; }
+.ui-teacher .tc-stats > div { display: flex; flex-direction: column-reverse; min-width: 0; }
+.ui-teacher .tc-stats dt { margin-top: 2px; color: var(--text-2); font-size: 13px; }
+.ui-teacher .tc-stats dd {
+    margin: 0; color: var(--text); font-size: 24px; font-weight: 600; line-height: 1.25;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* Diagramme: frei stehend, nur Überschrift und Zeichnung */
+.ui-teacher .tc-charts { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; }
+.ui-teacher .tc-chart { margin: 0; min-width: 0; }
+.ui-teacher .tc-chart figcaption { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+.ui-teacher .tc-chart figcaption strong { font-size: 16px; font-weight: 600; color: var(--text); }
+.ui-teacher .tc-chart figcaption span { font-size: 13px; color: var(--text-2); }
+@media (max-width: 1100px) {
+    .ui-teacher .tc-charts { grid-template-columns: 1fr; }
+}
+
+/* ---------- Schülertabelle ---------- */
+
+.ui-teacher .tc-students { margin-top: 48px; }
+.ui-teacher .tc-section-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 12px;
+}
+.ui-teacher .tc-section-head h2 { font-size: 16px; color: var(--text); }
+.ui-teacher .tc-actions { display: flex; gap: 8px; }
+.ui-teacher .tc-actions .btn[aria-busy="true"] svg { animation: tc-spin .8s linear infinite; }
+@keyframes tc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-teacher .tc-actions .btn[aria-busy="true"] svg { animation: none; } }
+
+.ui-teacher .tc-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.ui-teacher .tc-table-wrap:empty { display: none; }
+.ui-teacher table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ui-teacher th {
+    padding: 8px 12px; text-align: left; white-space: nowrap; vertical-align: bottom;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    color: var(--text-2); font-size: 13px; font-weight: 600;
+}
+.ui-teacher th.tc-group {
+    padding-bottom: 4px; text-align: center; border-bottom: 1px solid var(--border-strong);
+}
+.ui-teacher td { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.ui-teacher tbody tr:last-child td { border-bottom: 0; }
+.ui-teacher tbody tr:hover td { background: var(--surface); }
+
+.ui-teacher .tc-name { font-weight: 600; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.ui-teacher .tc-num { text-align: right; }
+.ui-teacher .tc-mod.is-done { color: var(--ok); }
+.ui-teacher .tc-mod.is-part { color: var(--text); }
+.ui-teacher .tc-mod.is-none { color: var(--muted); }
+.ui-teacher .tc-dim { color: var(--text-2); }
+.ui-teacher .tc-nowrap { white-space: nowrap; }
+
+.ui-teacher .tc-progress { display: flex; align-items: center; gap: 12px; }
+.ui-teacher .tc-progress .tc-num { min-width: 40px; }
+.ui-teacher .tc-bar {
+    flex: none; width: 64px; height: 4px; overflow: hidden;
+    background: var(--surface-3); border-radius: 2px;
+}
+.ui-teacher .tc-bar span { display: block; height: 100%; background: var(--accent); }
+
+.ui-teacher .tc-empty { margin: 0; padding: 32px 24px; color: var(--text-2); font-size: 14px; }
+.ui-teacher .tc-footnote { margin-top: 12px; color: var(--muted); font-size: 13px; }
+
+/* ---------- Kein Zugriff ---------- */
+
+.ui-teacher .tc-noaccess { flex: 1; display: grid; place-items: center; padding: 48px 16px; }
+.ui-teacher .tc-noaccess-card {
+    width: 100%; max-width: 400px; padding: 32px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.ui-teacher .tc-noaccess-card h1 { font-size: 24px; color: var(--text); }
+.ui-teacher .tc-noaccess-card p { margin: 8px 0 24px; color: var(--text-2); }
+
+/* ---------- Kleinere Bildschirme ---------- */
+
+@media (max-width: 900px) {
+    .ui-teacher .tc-layout { grid-template-columns: 1fr; align-content: start; }
+    .ui-teacher .tc-side { padding: 24px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+    .ui-teacher .tc-main { padding: 24px 16px 48px; }
+    .ui-teacher .tc-area { display: none; }
+}
+
+@media (max-width: 600px) {
+    .ui-teacher .tc-header { height: auto; min-height: 56px; padding: 12px 16px; flex-wrap: wrap; }
+    .ui-teacher .tc-stats { gap: 16px 32px; }
+    .ui-teacher .tc-code code { font-size: 18px; }
+    .ui-teacher .tc-noaccess-card { padding: 24px; }
+}

@@ -1,0 +1,9 @@
+# wird im Container neu erzeugt (npm ci, npm run build)
+node_modules
+dist
+public/pyodide
+.vite
+npm-debug.log*
+.env
+Dockerfile
+.dockerignore

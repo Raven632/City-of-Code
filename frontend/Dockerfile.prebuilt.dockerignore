@@ -1,0 +1,4 @@
+# gilt nur für Dockerfile.prebuilt (hat Vorrang vor .dockerignore): nur die fertige Seite und nginx.conf
+*
+!dist
+!nginx.conf

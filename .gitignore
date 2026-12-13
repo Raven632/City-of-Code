@@ -8,3 +8,14 @@ venv/
 .DS_Store
 instance/
 nodejs/
+
+# Pyodide-Laufzeit wird von scripts/copy-pyodide.mjs kopiert
+frontend/public/pyodide/
+dist/
+
+# Server und Werkzeuge
+.pytest_cache/
+backups/
+*.tgz
+*.key
+.claude/

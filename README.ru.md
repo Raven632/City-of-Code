@@ -11,16 +11,22 @@
 
 ## Что уже есть
 
-Проект в самом начале. Готово:
+Играбельный прототип с первыми **5 миссиями** (вся глава I и миссия 5 из главы II). Готово:
 
-- техническое задание (Pflichtenheft) и план проекта (сетевой график с критическим путём)
-- проект базы данных, см. [backend/docs/datenbank.md](backend/docs/datenbank.md) (на немецком), и
-  ER-диаграмма в `datenbank.dbml`, её можно вставить в dbdiagram.io
-- первые экраны фронтенда: регистрация, экраны ученика, учителя и администратора, редактор кода
-  (CodeMirror 6) и окно вывода, интерфейс на немецком и английском
+- API на Flask: регистрация по коду класса, вход (JWT), состояние игры, открытие и расстановка зданий,
+  обзор для учителя с экспортом в CSV; SQLite в режиме WAL
+- одна постоянная карта города в формате Tiled (`frontend/public/maps/city.tmj`) с четырьмя районами;
+  Phaser 3 рисует её в 2.5D, закрытые районы затемнены
+- Python в браузере: Pyodide в Web Worker, понятные сообщения об ошибках, остановка через 5 секунд
+- экран игры: город на всё окно; цели миссии слева сверху, окно кода справа
+  (запуск по Ctrl+Enter, кнопка «Стоп», подсказки по запросу), перед каждой миссией брифинг
+- для каждой миссии валидатор на Python со скрытыми тестами, проверяется автоматически через
+  `npm run test:levels` (протокол: [docs/testprotokoll-validatoren.md](docs/testprotokoll-validatoren.md))
+- интерфейсы: [docs/prototyp-schnittstellen.md](docs/prototyp-schnittstellen.md), карта:
+  [docs/karte.md](docs/karte.md), база данных: [backend/docs/datenbank.md](backend/docs/datenbank.md)
 
-Дальше: API на Flask со входом и сам город на Phaser 3, потом запуск и проверка кода учеников через
-Pyodide. Первый прототип, в который можно поиграть, должен быть готов к концу ноября 2026.
+Черновики следующих миссий уже лежат в `frontend/src/levels/`, но ещё не проверены и в игре скрыты
+(`PROTOTYPE_LAST_LEVEL` в `levels.js`).
 
 ## Как устроена игра
 
@@ -54,33 +60,52 @@ Python, которая запускается там же против реше�
 
 ## Как запустить у себя
 
-Нужны Python 3 и Node.js.
+Нужны Python 3 и Node.js. Если Node.js не установлен, подойдёт портативная версия: zip с nodejs.org,
+распакованный в папку `nodejs/` (она в `.gitignore`).
 
-Бэкенд:
+Бэкенд (терминал 1):
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-python seed.py
+python seed.py                  # создаёт тестовые аккаунты (пустая база; сброс: --force)
+python app.py                   # API на http://localhost:5000
 ```
 
-`seed.py` создаёт `instance/codequest.db` заново и заполняет тестовыми данными: учитель, класс с кодом
-`AB12CD`, ученик, все 20 уровней и 20 типов зданий. Запускать API пока нечего.
-
-Фронтенд:
+Фронтенд (терминал 2):
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev                     # копирует Pyodide в public/pyodide и запускает Vite
 ```
 
-Vite покажет адрес, обычно http://localhost:5173. Пока что есть панель "DEV ROLE SWITCH", чтобы
-переключаться между регистрацией и экранами ученика, учителя и администратора.
+Потом открыть http://localhost:5173. Тестовые аккаунты из `seed.py`:
+
+| Роль | Логин | Пароль | |
+|---|---|---|---|
+| Учитель | `herr_mueller` | `lehrer123` | класс «HBFI 12», код класса `AB12CD` |
+| Ученик | `Khalil` | `schueler123` | в этом классе |
+
+Тесты:
+
+```bash
+cd backend && venv\Scripts\python -m pytest       # API (pytest)
+cd frontend && npm run test:levels                  # все валидаторы на настоящем Pyodide
+```
+
+Через Docker (A10): `docker compose up -d --build`, затем http://localhost. Демо-аккаунты
+на своём компьютере: `docker compose exec backend python seed.py --demo` (на публичном сервере только
+со своими паролями, см. шаг 7 инструкции ниже). Без `JWT_SECRET_KEY` сервер сам создаёт
+случайный ключ. На сервере со своим доменом Caddy сам получает HTTPS-сертификат: задать
+`SITE_ADDRESS` в `.env` (шаблон `.env.example`). Пошагово для VPS:
+[docs/deploy.ru.md](docs/deploy.ru.md).
 
 ## Команда
+
+Кто что сделал и что показать на презентации: [docs/praesentation.md](docs/praesentation.md) (на немецком).
 
 - Khalil: бэкенд, API, база данных, деплой, руководство проектом
 - Vladyslav: фронтенд, игровой движок

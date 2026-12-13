@@ -1,0 +1,178 @@
+# Prototyp: verbindliche Schnittstellen
+
+Stand: Dezember 2026. Grundlage: Pflichtenheft v1.0 und "City of Code Final Production Master V1" (Leon).
+Dieses Dokument legt fest, wie Backend, Karte (Tiled), Python-Laufzeit und Frontend zusammenspielen.
+
+## 1. Spielablauf (V1)
+
+Eine einzige persistente Stadt-Map. 20 Missionen in 4 Kapiteln (Variablen, Bedingungen, Schleifen, Funktionen).
+Pro Mission: HOOK → ENTSCHEIDUNG (3 Antworten) → LERNEN → CODE → PRÜFEN → BAUEN → REAKTION → TEASER.
+Ist der Code richtig (Validator in Pyodide), werden Gebäude freigeschaltet; der Spieler platziert sie selbst
+auf dem Raster der Map. Erst wenn alle Gebäude einer Mission platziert sind, ist die Mission abgeschlossen.
+Keine Fahrzeuge, kein XP, Coins nur Kosmetik, Pflichtobjekte kostenlos, Verschieben kostenlos, keine Rotation.
+
+Levelstatus (berechnet, nicht gespeichert):
+
+| Status | Bedingung |
+|---|---|
+| `completed` | `completed_at` gesetzt |
+| `placement_pending` | `code_passed_at` gesetzt, `completed_at` leer |
+| `in_progress` | Eintrag vorhanden, `code_passed_at` leer |
+| `available` | Level 1 oder vorheriges Level `completed` |
+| `locked` | sonst |
+
+Zonen (A08): Die Map hat 4 Bezirke (Kapitel 1–4). Bezirk 1 ist immer offen. Bezirk k+1 öffnet sich,
+sobald alle Level von Kapitel k `completed` sind. Gebäude dürfen in jeden offenen Bezirk gesetzt werden.
+
+## 2. Gebäudekatalog (eingefroren)
+
+| Lv. | Code | Name | Anzahl | Größe | requires_access |
+|---|---|---|---|---|---|
+| 1 | bauamt | Bauamt | 1 | 3×3 | ja |
+| 2 | ortsschild | Ortsschild | 1 | 1×1 | nein |
+| 3, 11 | wohnhaus | Wohnhaus | 1 + 9 | 2×2 | ja |
+| 4 | lagerhaus | Lagerhaus | 1 | 3×3 | ja |
+| 5 | stromstation | Stromstation | 1 | 3×3 | ja |
+| 6 | buergerbuero | Bürgerbüro | 1 | 3×3 | ja |
+| 7 | bank | Bank | 1 | 3×3 | ja |
+| 8 | rathaus | Rathaus | 1 | 4×4 | ja |
+| 9 | feuerwehr | Feuerwehr | 2 | 3×3 | ja |
+| 10 | verkehrszentrale | Verkehrszentrale | 1 | 3×3 | ja |
+| 11 | wohnkomplex | Wohnkomplex | 1 | 4×4 | ja |
+| 12 | forstbetrieb | Forstbetrieb | 1 | 3×3 | ja |
+| 13 | strassenmeisterei | Straßenmeisterei | 1 | 2×2 | ja |
+| 14 | recyclingzentrum | Recyclingzentrum | 1 | 4×4 | ja |
+| 15 | fabrik | Fabrik | 1 | 5×5 | ja |
+| 16 | stadtpark | Stadtpark | 1 | 5×5 | nein |
+| 17 | notrufzentrale | Notrufzentrale | 1 | 3×3 | ja |
+| 18 | krankenhaus | Krankenhaus | 1 | 5×5 | ja |
+| 19 | schule | Schule | 1 | 4×4 | ja |
+| 20 | universitaet | Universität | 1 | 6×6 | ja |
+
+Summe: 30 Pflichtobjekte, 310 Tiles. Level 11 schaltet 9 Wohnhäuser und 1 Wohnkomplex frei.
+
+## 3. Karte: `frontend/public/maps/city.tmj` (Tiled JSON)
+
+- `orientation: "isometric"`, `renderorder: "right-down"`, `tilewidth: 64`, `tileheight: 32`, `infinite: false`.
+  Intern ist es ein quadratisches Raster (`tile_x`, `tile_y`); nur die Darstellung ist isometrisch.
+- Größe `width × height` frei, Richtwert ca. 48 × 40 Tiles.
+- Genau ein eingebettetes Tileset (`firstgid: 1`, Bild `tiles.png`, 64×32 pro Tile). Jedes Tile hat die
+  Eigenschaft `type` (string). Code liest Tiles **immer über `type`**, nie über feste GIDs.
+- Tile-Typen: `water_deep`, `water`, `sand`, `grass`, `meadow`, `rock`, `plaza`, `lot`, `road`, `path`,
+  `bridge`, `tree_pine`, `tree_round`, `boulder`, `flowers`, `waterfall`, `lamp`, `bench`, `pier`, `fountain`,
+  `buildable`, `blocked`, `access`, `zone_1`, `zone_2`, `zone_3`, `zone_4`, `spawn`.
+- Tile-Ebenen (alle `type: "tilelayer"`, `data` = Array der Länge `width*height`, 0 = leer), Namen exakt:
+
+| Ebene | Inhalt |
+|---|---|
+| `Ground` | jede Zelle: `water_deep`, `water`, `sand`, `grass`, `meadow`, `plaza` oder `lot` |
+| `Water` | Fluss/See/Wasserfall auf dem Land: `water`, `waterfall` |
+| `Cliffs` | Felsen/Klippen: `rock` |
+| `Roads` | `road`, `bridge` |
+| `Paths` | `path`, `pier` |
+| `Nature` | `tree_pine`, `tree_round`, `boulder`, `flowers` |
+| `Decorations` | `lamp` (Laternenstandort), `bench`, `fountain` |
+| `Buildable` | `buildable` = hier darf gebaut werden |
+| `Blocked` | `blocked` = hier nie bauen (hat Vorrang vor Buildable) |
+| `Access` | `access` = Straße/Weg/Platz, über die ein Gebäude erreichbar ist |
+| `Zones` | `zone_1` … `zone_4` = Bezirk der Zelle (0 = außerhalb jedes Bezirks) |
+| `Spawnpoints` | `spawn` = Startpunkte für Bürger-NPCs |
+
+- Map-Properties (`properties` am Map-Objekt): `start_x`, `start_y` (int, Tile, auf das die Kamera zuerst zeigt),
+  `zone_1_name` … `zone_4_name` (string).
+
+### Platzierungsregeln (Backend und Frontend identisch)
+
+Ein Gebäude mit Größe `w × h` an `(x, y)` (linke obere Ecke) ist gültig, wenn:
+1. `0 <= x`, `0 <= y`, `x + w <= width`, `y + h <= height`;
+2. jede Zelle des Footprints `Buildable` ist und nicht `Blocked`;
+3. jede Zelle in einem offenen Bezirk liegt (`Zones` = 1..4 und Bezirk freigeschaltet);
+4. keine Zelle von einem anderen Gebäude desselben Spielers belegt ist (das verschobene Gebäude selbst zählt nicht);
+5. falls `requires_access`: mindestens eine Zelle direkt neben dem Footprint (4er-Nachbarschaft, außerhalb des
+   Footprints) eine `Access`-Zelle ist.
+
+Gelb (gültig, aber ungünstig) wird nur im Frontend angezeigt und blockiert nicht.
+
+## 4. REST-API (JSON, JWT im Header `Authorization: Bearer …`)
+
+Bestehend: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
+`POST|GET /api/teacher/classes`, `GET /api/teacher/classes/<id>/students`.
+
+### Schüler (`/api/student`, nur Rolle `student`, sonst 403 `{"error": "Kein Zugriff"}`)
+
+`GET /state` – kompletter Spielstand (auch Antwort von `pass` und `position`):
+
+```json
+{
+  "user": {"id": 2, "username": "Khalil", "city_name": "Nova City", "coins": 50},
+  "levels": [
+    {"number": 1, "title": "Systemstart", "chapter": 1, "week": 1, "coin_reward": 25,
+     "status": "completed", "attempts": 3,
+     "unlocks": [{"code": "bauamt", "count": 1}]}
+  ],
+  "buildings": [
+    {"id": 7, "code": "bauamt", "level": 1, "instance_number": 1, "x": 12, "y": 8}
+  ],
+  "catalog": {
+    "bauamt": {"name": "Bauamt", "width": 3, "height": 3, "requires_access": true}
+  },
+  "modules": [{"chapter": 1, "solved": 2, "completed": 1, "total": 4}],
+  "unlocked_zones": [1],
+  "current_level": 2,
+  "totals": {"levels_completed": 1, "levels_total": 20, "objects_placed": 1, "objects_total": 30,
+             "tiles_placed": 9, "tiles_total": 310}
+}
+```
+
+- `buildings[].x/y` = `null`, wenn noch nicht platziert.
+- `modules[].solved` = Level mit `code_passed_at`; `completed` = Level mit `completed_at` (A09 zeigt `solved/total`).
+- `current_level` = kleinste Levelnummer, die nicht `completed` ist; `null`, wenn alles fertig.
+
+`POST /levels/<n>/attempt` – zählt einen Fehlversuch (`attempts += 1`, legt Fortschritt an).
+Antwort `{"attempts": 4}`. `locked` → 409.
+
+`POST /levels/<n>/pass` – Body optional `{"city_name": "Nova City"}` (nur Level 2, 1–40 Zeichen).
+Erstes Bestehen: `attempts += 1`, `code_passed_at = jetzt`, Coins gutschreiben (`reward_claimed`),
+Gebäudeinstanzen laut `level_unlocks` anlegen (unplatziert, `instance_number` läuft je Typ und Spieler weiter).
+Erneutes Bestehen ändert nichts (außer `city_name` bei Level 2). `locked` → 409. Antwort: `GET /state`.
+
+`PUT /buildings/<id>/position` – Body `{"x": 12, "y": 8}`. Prüft die Regeln aus Abschnitt 3 (Map aus
+`CITY_MAP_PATH`). Ungültig → 409 `{"error": "<verständlicher Grund>"}`. Gültig → speichern; sind danach alle
+Instanzen des Levels platziert und `code_passed_at` gesetzt, wird `completed_at` gesetzt. Antwort: `GET /state`.
+Fremdes Gebäude → 404.
+
+### Lehrkraft (`/api/teacher`, nur Rolle `teacher`, sonst 403 `{"error": "Kein Zugriff"}`)
+
+`GET /classes` – zusätzlich `student_count` je Klasse.
+
+`GET /classes/<id>/students`:
+
+```json
+[{"id": 3, "name": "Khalil", "level": 8, "completed": 7, "progress": 35, "week": 3,
+  "last_active_at": "2026-12-13T09:42:00+00:00",
+  "modules": [{"chapter": 1, "solved": 4, "total": 4}, {"chapter": 2, "solved": 3, "total": 6},
+              {"chapter": 3, "solved": 0, "total": 4}, {"chapter": 4, "solved": 0, "total": 6}],
+  "objects_placed": 8}]
+```
+
+`level` = aktuelles Level (wie `current_level`, 20 wenn fertig), `progress` = `completed / 20 * 100` gerundet,
+`week` = `python_week` des aktuellen Levels.
+
+`GET /classes/<id>/export.csv` (A15) – `text/csv; charset=utf-8` mit BOM, Trennzeichen `;`, eine Zeile je Schüler:
+`Name;Variablen;Bedingungen;Schleifen;Funktionen;Level;Fortschritt (%);Zuletzt aktiv`
+(Modulspalten als `gelöst/gesamt`, z. B. `4/4`). Dateiname per `Content-Disposition`.
+
+### Allgemein
+
+- `users.last_active_at` wird bei jeder Schüler-/Lehrer-Anfrage aktualisiert.
+- SQLite im WAL-Modus, `foreign_keys=ON`.
+- Beim Start legt die App fehlende Katalogdaten (Level, Gebäudetypen, Freischaltungen) an, ohne Daten zu löschen.
+  `seed.py` setzt dagegen alles zurück und legt Testkonten an.
+
+## 5. Python-Laufzeit (Frontend)
+
+- Pyodide läuft in einem Web Worker (`frontend/src/python/worker.js`), geladen aus `/pyodide/`.
+- `frontend/src/python/engine.py`: führt Schülercode aus, simuliert `input()`, fängt Fehler ab und erklärt sie.
+- `frontend/src/python/validators.py`: eine Funktion je Level, Name = `validator_key` (z. B. `level_01`).
+- Hauptthread bricht nach 5 s ab, beendet den Worker und startet ihn neu (A12).
+- Leveldaten (Texte, Startcode, Hinweise): `frontend/src/levels/levels.js`.

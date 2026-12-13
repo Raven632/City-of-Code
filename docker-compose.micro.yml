@@ -1,0 +1,9 @@
+# Zusatz für kleine Server (1 GB RAM): die Seite nicht auf dem Server bauen, sondern die auf dem
+# eigenen Rechner gebaute Fassung (frontend/dist aus "deploy/pack.ps1 -Prebuilt") verwenden.
+# Einschalten mit einer Zeile in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.micro.yml
+services:
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prebuilt

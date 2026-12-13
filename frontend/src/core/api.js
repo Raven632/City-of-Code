@@ -12,13 +12,18 @@ export async function api(path, { method = "GET", body } = {}) {
     });
 
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || data.msg || `HTTP ${response.status}`);
+    if (!response.ok) {
+        const error = new Error(data.error || data.msg || `HTTP ${response.status}`);
+        error.status = response.status;
+        throw error;
+    }
     return data;
 }
 
 export function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
+    localStorage.removeItem("cityOfCode_route");
 }
 
 // Startseite des angemeldeten Kontos, sonst die Landingpage

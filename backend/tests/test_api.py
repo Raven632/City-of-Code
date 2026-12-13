@@ -1,0 +1,609 @@
+"""API-Tests mit eigener SQLite-Datei und kleiner Testkarte.
+
+Start im Ordner backend:  venv/Scripts/python.exe -m pytest
+"""
+import json
+import os
+
+import pytest
+
+from app import create_app
+from citymap import CityMap, MapUnavailable, get_city_map
+from models import db, User, Level, LevelProgress, BuildingInstance, utcnow
+
+# ---------- Testkarte (gleiches Format wie city.tmj, nur klein) ----------
+#
+#   x:  0..11 Bezirk 1 | 12..17 Bezirk 2 | 18..20 Bezirk 3 | 21..23 Bezirk 4
+#   y = 5:  Straße (Access, kein Bauland)
+#   y = 11: ausserhalb jedes Bezirks
+#   x < 3 und y < 3: Wasser
+#   (8, 8): Blocked (obwohl Buildable)
+
+W, H = 24, 12
+ROAD_Y = 5
+TYPES = ["grass", "water", "road", "buildable", "blocked", "access", "zone_1", "zone_2", "zone_3", "zone_4"]
+
+
+def is_water(x, y):
+    return x < 3 and y < 3
+
+
+def zone(x, y):
+    if y == 11:
+        return None
+    if x < 12:
+        return "zone_1"
+    if x < 18:
+        return "zone_2"
+    if x < 21:
+        return "zone_3"
+    return "zone_4"
+
+
+def make_map(firstgid=1):
+    gid = {t: firstgid + i for i, t in enumerate(TYPES)}
+
+    def layer(name, cell):
+        data = []
+        for y in range(H):
+            for x in range(W):
+                t = cell(x, y)
+                data.append(gid[t] if t else 0)
+        return {"type": "tilelayer", "name": name, "width": W, "height": H,
+                "x": 0, "y": 0, "opacity": 1, "visible": True, "data": data}
+
+    return {
+        "type": "map", "orientation": "isometric", "renderorder": "right-down",
+        "width": W, "height": H, "tilewidth": 64, "tileheight": 32, "infinite": False,
+        "properties": [{"name": "start_x", "type": "int", "value": 4},
+                       {"name": "start_y", "type": "int", "value": 4}],
+        "tilesets": [{
+            "firstgid": firstgid, "name": "tiles", "image": "tiles.png",
+            "tilewidth": 64, "tileheight": 32, "tilecount": len(TYPES), "columns": len(TYPES),
+            "tiles": [{"id": i, "properties": [{"name": "type", "type": "string", "value": t}]}
+                      for i, t in enumerate(TYPES)],
+        }],
+        "layers": [
+            layer("Ground", lambda x, y: "water" if is_water(x, y) else "grass"),
+            layer("Water", lambda x, y: None),
+            layer("Roads", lambda x, y: "road" if y == ROAD_Y else None),
+            layer("Buildable", lambda x, y: None if y == ROAD_Y or is_water(x, y) else "buildable"),
+            layer("Blocked", lambda x, y: "blocked" if (x, y) == (8, 8) else None),
+            layer("Access", lambda x, y: "access" if y == ROAD_Y else None),
+            layer("Zones", zone),
+        ],
+    }
+
+
+# ---------- Fixtures ----------
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    map_path = tmp_path / "city.tmj"
+    map_path.write_text(json.dumps(make_map()), encoding="utf-8")
+    # muss vor create_app gesetzt sein
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
+    monkeypatch.setenv("CITY_MAP_PATH", str(map_path))
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-mit-mindestens-32-zeichen")
+    return tmp_path
+
+
+def close(app):
+    with app.app_context():
+        db.session.remove()
+        db.engine.dispose()
+
+
+@pytest.fixture
+def app(env):
+    app = create_app()
+    app.config["TESTING"] = True
+    yield app
+    close(app)
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+def auth(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def register(client, name, role="student", class_code=None, password="geheim123"):
+    return client.post("/api/auth/register", json={
+        "name": name, "password": password, "role": role, "class_code": class_code,
+    })
+
+
+def login(client, name, password="geheim123"):
+    return client.post("/api/auth/login", json={"name": name, "password": password})
+
+
+@pytest.fixture
+def teacher(client):
+    return register(client, "frau_schmidt", role="teacher").get_json()["access_token"]
+
+
+@pytest.fixture
+def school_class(client, teacher):
+    response = client.post("/api/teacher/classes", json={"name": "HBFI 12"}, headers=auth(teacher))
+    assert response.status_code == 201
+    return response.get_json()
+
+
+@pytest.fixture
+def student(client, school_class):
+    return register(client, "Khalil", class_code=school_class["class_code"]).get_json()["access_token"]
+
+
+# ---------- Hilfen für den Spielablauf ----------
+
+def get_state(client, token):
+    response = client.get("/api/student/state", headers=auth(token))
+    assert response.status_code == 200
+    return response.get_json()
+
+
+def pass_level(client, token, number, **body):
+    return client.post(f"/api/student/levels/{number}/pass", json=body, headers=auth(token))
+
+
+def place(client, token, building_id, x, y):
+    return client.put(f"/api/student/buildings/{building_id}/position", json={"x": x, "y": y}, headers=auth(token))
+
+
+def unplaced(state, level):
+    return [b for b in state["buildings"] if b["level"] == level and b["x"] is None]
+
+
+def play_level(client, token, number, x, y, **body):
+    """Level bestehen und sein (einziges) Gebäude an (x, y) setzen."""
+    response = pass_level(client, token, number, **body)
+    assert response.status_code == 200, response.get_json()
+    building = unplaced(response.get_json(), number)[0]
+    response = place(client, token, building["id"], x, y)
+    assert response.status_code == 200, response.get_json()
+    return response.get_json()
+
+
+def status(state, number):
+    return state["levels"][number - 1]["status"]
+
+
+# Positionen für Kapitel 1 in Bezirk 1, alle direkt an der Straße (bzw. Ortsschild ohne Zugang)
+CHAPTER_1 = [(1, 4, 2), (2, 10, 8), (3, 7, 3), (4, 0, 6)]
+
+
+# ---------- Anmeldung ----------
+
+def test_register_with_valid_class_code(client, app, school_class):
+    response = register(client, "Mia", class_code=school_class["class_code"])
+    assert response.status_code == 201
+    data = response.get_json()
+    assert data["role"] == "student" and data["access_token"]
+    with app.app_context():
+        assert User.query.filter_by(username="Mia").first().class_id == school_class["id"]
+
+
+def test_register_invalid_class_code_creates_no_user(client, app, school_class):
+    with app.app_context():
+        before = User.query.count()
+    response = register(client, "Mia", class_code="FALSCH")
+    assert response.status_code == 404
+    assert response.get_json()["error"] == "Klassencode ungültig"
+    with app.app_context():
+        assert User.query.count() == before
+        assert User.query.filter_by(username="Mia").first() is None
+    assert login(client, "Mia").status_code == 401
+
+
+def test_login(client, student):
+    response = login(client, "Khalil")
+    assert response.status_code == 200
+    assert response.get_json()["role"] == "student"
+    assert response.get_json()["access_token"]
+    assert login(client, "Khalil", password="falsch").status_code == 401
+
+
+def test_roles_are_separated(client, teacher, student, school_class):
+    for path in ["/api/student/state", "/api/student/city"]:
+        response = client.get(path, headers=auth(teacher))
+        assert response.status_code == 403
+        assert response.get_json() == {"error": "Kein Zugriff"}
+    response = pass_level(client, teacher, 1)
+    assert response.status_code == 403
+
+    for path in ["/api/teacher/classes", f"/api/teacher/classes/{school_class['id']}/students",
+                 f"/api/teacher/classes/{school_class['id']}/export.csv"]:
+        response = client.get(path, headers=auth(student))
+        assert response.status_code == 403
+        assert response.get_json() == {"error": "Kein Zugriff"}
+
+
+# ---------- Spielstand ----------
+
+def test_fresh_student_state(client, student):
+    state = get_state(client, student)
+    assert state["user"]["username"] == "Khalil"
+    assert state["user"]["coins"] == 0
+    assert state["user"]["city_name"] is None
+    assert state["unlocked_zones"] == [1]
+    assert state["current_level"] == 1
+    assert len(state["levels"]) == 20
+    assert status(state, 1) == "available"
+    assert all(level["status"] == "locked" for level in state["levels"][1:])
+    assert state["levels"][0] == {"number": 1, "title": "Systemstart", "chapter": 1, "week": 1, "coin_reward": 25,
+                                  "status": "available", "attempts": 0, "unlocks": [{"code": "bauamt", "count": 1}]}
+    assert state["levels"][10]["unlocks"] == [{"code": "wohnhaus", "count": 9}, {"code": "wohnkomplex", "count": 1}]
+    assert state["buildings"] == []
+    assert len(state["catalog"]) == 20
+    assert state["catalog"]["bauamt"] == {"name": "Bauamt", "width": 3, "height": 3, "requires_access": True}
+    assert state["catalog"]["ortsschild"]["requires_access"] is False
+    assert state["catalog"]["stadtpark"]["requires_access"] is False
+    assert state["catalog"]["buergerbuero"]["name"] == "Bürgerbüro"
+    assert [(m["chapter"], m["solved"], m["total"]) for m in state["modules"]] == [(1, 0, 4), (2, 0, 6), (3, 0, 4), (4, 0, 6)]
+    assert state["totals"] == {"levels_completed": 0, "levels_total": 20, "objects_placed": 0, "objects_total": 30,
+                               "tiles_placed": 0, "tiles_total": 310}
+
+
+def test_umlauts_are_not_escaped(client, student):
+    body = client.get("/api/student/state", headers=auth(student)).get_data(as_text=True)
+    assert "Bürgerbüro" in body
+
+
+def test_pass_level_1_unlocks_unplaced_building(client, student):
+    response = pass_level(client, student, 1)
+    assert response.status_code == 200
+    state = response.get_json()
+    assert status(state, 1) == "placement_pending"
+    assert status(state, 2) == "locked"
+    assert state["levels"][0]["attempts"] == 1
+    assert state["user"]["coins"] == 25
+    assert state["current_level"] == 1
+    assert len(state["buildings"]) == 1
+    building = state["buildings"][0]
+    assert building["code"] == "bauamt" and building["level"] == 1 and building["instance_number"] == 1
+    assert building["x"] is None and building["y"] is None
+    assert state["modules"][0]["solved"] == 1 and state["modules"][0]["completed"] == 0
+
+
+def test_attempts_are_counted(client, student):
+    for expected in (1, 2):
+        response = client.post("/api/student/levels/1/attempt", headers=auth(student))
+        assert response.status_code == 200
+        assert response.get_json() == {"attempts": expected}
+    assert status(get_state(client, student), 1) == "in_progress"
+    state = pass_level(client, student, 1).get_json()
+    assert state["levels"][0]["attempts"] == 3
+    assert client.post("/api/student/levels/3/attempt", headers=auth(student)).status_code == 409
+
+
+def test_locked_level_pass_returns_409(client, student):
+    assert pass_level(client, student, 3).status_code == 409
+    # Level 1 bestanden, aber noch nicht platziert -> Level 2 bleibt gesperrt
+    pass_level(client, student, 1)
+    response = pass_level(client, student, 2, city_name="Nova City")
+    assert response.status_code == 409
+    assert response.get_json()["error"]
+    assert pass_level(client, student, 99).status_code == 404
+
+
+def test_repass_is_idempotent(client, student):
+    pass_level(client, student, 1)
+    state = pass_level(client, student, 1).get_json()
+    assert state["user"]["coins"] == 25
+    assert len(state["buildings"]) == 1
+    assert state["levels"][0]["attempts"] == 1
+    # auch nach dem Platzieren gibt es nichts doppelt
+    place(client, student, state["buildings"][0]["id"], 4, 2)
+    state = pass_level(client, student, 1).get_json()
+    assert state["user"]["coins"] == 25
+    assert len(state["buildings"]) == 1
+    assert status(state, 1) == "completed"
+
+
+# ---------- Platzierung ----------
+
+def test_placement_rules(client, student):
+    state = pass_level(client, student, 1).get_json()
+    bauamt = state["buildings"][0]["id"]
+
+    def reason(x, y, building_id=bauamt):
+        response = place(client, student, building_id, x, y)
+        assert response.status_code == 409
+        return response.get_json()["error"]
+
+    assert reason(22, 0) == "Liegt außerhalb der Karte"        # 22 + 3 > 24
+    assert reason(-1, 0) == "Liegt außerhalb der Karte"
+    assert reason(0, 0) == "Hier ist Wasser"
+    assert reason(4, 4) == "Hier ist kein Bauland"            # reicht auf die Straße
+    assert reason(13, 1) == "Dieser Bezirk ist noch gesperrt"  # Bezirk 2
+    assert reason(4, 0) == "Braucht Zugang zu einer Straße oder einem Weg"
+
+    response = place(client, student, bauamt, "4", 2)
+    assert response.status_code == 400
+    response = place(client, student, bauamt, True, 2)
+    assert response.status_code == 400
+
+    # gültig: direkt über der Straße
+    response = place(client, student, bauamt, 4, 2)
+    assert response.status_code == 200
+    state = response.get_json()
+    assert state["buildings"][0]["x"] == 4 and state["buildings"][0]["y"] == 2
+    assert status(state, 1) == "completed"
+    assert status(state, 2) == "available"
+    assert state["current_level"] == 2
+    assert state["totals"]["objects_placed"] == 1
+    assert state["totals"]["tiles_placed"] == 9
+    assert state["user"]["coins"] == 25
+
+    # Ortsschild (1x1, ohne Zugang)
+    state = pass_level(client, student, 2, city_name="Nova City").get_json()
+    schild = unplaced(state, 2)[0]["id"]
+    assert reason(5, 3, schild) == "Überlappt mit Bauamt"
+    assert reason(8, 8, schild) == "Hier ist kein Bauland"        # Blocked hat Vorrang
+    assert reason(4, 11, schild) == "Liegt außerhalb der Bezirke"
+    assert reason(19, 8, schild) == "Dieser Bezirk ist noch gesperrt"  # Bezirk 3
+    assert place(client, student, schild, 10, 8).status_code == 200  # weit weg von der Straße, braucht keinen Zugang
+
+    # Verschieben: das Gebäude selbst zählt nicht als Hindernis
+    response = place(client, student, bauamt, 5, 2)
+    assert response.status_code == 200
+    state = response.get_json()
+    assert status(state, 1) == "completed"
+    assert status(state, 2) == "completed"
+
+
+def test_foreign_building_returns_404(client, student, school_class):
+    state = pass_level(client, student, 1).get_json()
+    other = register(client, "Mia", class_code=school_class["class_code"]).get_json()["access_token"]
+    response = place(client, other, state["buildings"][0]["id"], 4, 2)
+    assert response.status_code == 404
+    assert place(client, student, 9999, 4, 2).status_code == 404
+
+
+def test_missing_map_returns_503(client, student, env):
+    state = pass_level(client, student, 1).get_json()
+    (env / "city.tmj").unlink()
+    response = place(client, student, state["buildings"][0]["id"], 4, 2)
+    assert response.status_code == 503
+    assert "Stadtkarte" in response.get_json()["error"]
+    # der restliche Spielstand funktioniert weiter
+    assert get_state(client, student)["buildings"][0]["x"] is None
+
+
+def test_city_map_respects_firstgid_and_flip_flags():
+    data = make_map(firstgid=7)
+    # GID mit gesetztem Spiegel-Bit muss trotzdem erkannt werden
+    roads = next(layer for layer in data["layers"] if layer["name"] == "Roads")
+    roads["data"][ROAD_Y * W] |= 0x80000000
+    city_map = CityMap(data)
+    assert (city_map.width, city_map.height) == (W, H)
+    assert city_map.type_at("Roads", 0, ROAD_Y) == "road"
+    assert city_map.type_at("Ground", 0, 0) == "water"
+    assert city_map.zone_at(13, 0) == 2
+    assert city_map.check_position(4, 2, 3, 3, True, [1], {}) == (True, "")
+    assert city_map.check_position(4, 0, 3, 3, False, [1], {}) == (True, "")
+
+
+def test_city_map_cache_reloads_changed_file(tmp_path):
+    path = tmp_path / "city.tmj"
+    path.write_text(json.dumps(make_map()), encoding="utf-8")
+    first = get_city_map(str(path))
+    assert get_city_map(str(path)) is first  # aus dem Cache
+
+    data = make_map()
+    data["width"], data["height"] = 2, 2
+    data["layers"] = [{"type": "tilelayer", "name": "Ground", "data": [1, 1, 1, 1]}]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    stat = path.stat()
+    os.utime(path, (stat.st_atime, stat.st_mtime + 10))
+    assert get_city_map(str(path)).width == 2
+
+    path.write_text("{kaputt", encoding="utf-8")
+    os.utime(path, (stat.st_atime, stat.st_mtime + 20))
+    with pytest.raises(MapUnavailable):
+        get_city_map(str(path))
+
+
+# ---------- Stadtname, Level 11, Module, Bezirke ----------
+
+def test_level_2_city_name(client, student):
+    play_level(client, student, 1, 4, 2)
+
+    response = pass_level(client, student, 2, city_name="x" * 41)
+    assert response.status_code == 400
+    assert pass_level(client, student, 2, city_name="   ").status_code == 400
+
+    state = pass_level(client, student, 2, city_name="  Nova City  ").get_json()
+    assert state["user"]["city_name"] == "Nova City"
+    assert state["user"]["coins"] == 50
+
+    # erneutes Bestehen ändert nur den Namen
+    state = pass_level(client, student, 2, city_name="Neo Bärlin").get_json()
+    assert state["user"]["city_name"] == "Neo Bärlin"
+    assert state["user"]["coins"] == 50
+    assert len(unplaced(state, 2)) == 1
+
+    # in anderen Leveln wird city_name ignoriert
+    state = pass_level(client, student, 1, city_name="Anders").get_json()
+    assert state["user"]["city_name"] == "Neo Bärlin"
+
+
+def test_level_11_creates_houses_with_continuing_numbers(client, app, student):
+    # Level 1-10 direkt in der Datenbank abschliessen; Wohnhaus #1 stammt aus Level 3
+    with app.app_context():
+        user = User.query.filter_by(username="Khalil").first()
+        now = utcnow()
+        for level in Level.query.filter(Level.number <= 10):
+            db.session.add(LevelProgress(user_id=user.id, level_id=level.id, attempts=1, hints_used=0,
+                                         reward_claimed=True, code_passed_at=now, completed_at=now))
+        level_3 = Level.query.filter_by(number=3).first()
+        db.session.add(BuildingInstance(user_id=user.id, building_code="wohnhaus", level_id=level_3.id,
+                                        instance_number=1, tile_x=7, tile_y=3))
+        db.session.commit()
+
+    state = get_state(client, student)
+    assert state["current_level"] == 11
+    assert state["unlocked_zones"] == [1, 2, 3]
+
+    response = pass_level(client, student, 11)
+    assert response.status_code == 200
+    state = response.get_json()
+    new = unplaced(state, 11)
+    houses = sorted(b["instance_number"] for b in new if b["code"] == "wohnhaus")
+    complexes = [b["instance_number"] for b in new if b["code"] == "wohnkomplex"]
+    assert houses == list(range(2, 11))
+    assert complexes == [1]
+    assert status(state, 11) == "placement_pending"
+
+    # Teilfortschritt: ein Haus platziert, Level bleibt offen
+    response = place(client, student, new[0]["id"], 13, 6)
+    assert response.status_code == 200
+    assert status(response.get_json(), 11) == "placement_pending"
+
+
+def test_module_counts(client, student):
+    play_level(client, student, 1, 4, 2)
+    state = pass_level(client, student, 2, city_name="Nova City").get_json()
+    assert state["modules"][0] == {"chapter": 1, "solved": 2, "completed": 1, "total": 4}
+    assert state["totals"]["levels_completed"] == 1
+
+
+def test_zone_2_unlocks_after_chapter_1(client, student):
+    for number, x, y in CHAPTER_1[:3]:
+        state = play_level(client, student, number, x, y)
+    assert state["unlocked_zones"] == [1]
+
+    number, x, y = CHAPTER_1[3]
+    state = play_level(client, student, number, x, y)
+    assert state["unlocked_zones"] == [1, 2]
+    assert state["modules"][0] == {"chapter": 1, "solved": 4, "completed": 4, "total": 4}
+    assert state["current_level"] == 5
+    assert state["user"]["coins"] == 100
+
+    # Stromstation (Level 5) in Bezirk 2
+    state = play_level(client, student, 5, 13, 6)
+    assert status(state, 5) == "completed"
+    assert state["totals"]["objects_placed"] == 5
+
+
+# ---------- Lehrkraft ----------
+
+def test_teacher_dashboard_and_csv(client, teacher, student, school_class):
+    play_level(client, student, 1, 4, 2)
+    pass_level(client, student, 2, city_name="Nova City")
+    register(client, "=Formel", class_code=school_class["class_code"])
+
+    classes = client.get("/api/teacher/classes", headers=auth(teacher)).get_json()
+    assert classes == [{"id": school_class["id"], "name": "HBFI 12",
+                        "class_code": school_class["class_code"], "student_count": 2}]
+
+    response = client.get(f"/api/teacher/classes/{school_class['id']}/students", headers=auth(teacher))
+    assert response.status_code == 200
+    rows = {row["name"]: row for row in response.get_json()}
+    khalil = rows["Khalil"]
+    assert khalil["level"] == 2
+    assert khalil["completed"] == 1
+    assert khalil["progress"] == 5
+    assert khalil["week"] == 1
+    assert khalil["objects_placed"] == 1
+    assert khalil["last_active_at"].endswith("+00:00")
+    assert khalil["modules"] == [{"chapter": 1, "solved": 2, "total": 4}, {"chapter": 2, "solved": 0, "total": 6},
+                                 {"chapter": 3, "solved": 0, "total": 4}, {"chapter": 4, "solved": 0, "total": 6}]
+
+    response = client.get(f"/api/teacher/classes/{school_class['id']}/export.csv", headers=auth(teacher))
+    assert response.status_code == 200
+    assert response.headers["Content-Type"] == "text/csv; charset=utf-8"
+    assert f'filename="klasse_{school_class["class_code"]}.csv"' in response.headers["Content-Disposition"]
+    raw = response.get_data()
+    assert raw.startswith("﻿".encode("utf-8"))
+    lines = raw.decode("utf-8-sig").splitlines()
+    assert lines[0] == "Name;Variablen;Bedingungen;Schleifen;Funktionen;Level;Fortschritt (%);Zuletzt aktiv"
+    assert len(lines) == 3
+    khalil_line = next(line for line in lines if line.startswith("Khalil;"))
+    assert khalil_line.startswith("Khalil;2/4;0/6;0/4;0/6;2;5;")
+    assert khalil_line.split(";")[-1] != "nie"
+    # Formel-Einschleusung wird entschärft
+    assert any(line.startswith("'=Formel;0/4;0/6;0/4;0/6;1;0;") for line in lines)
+
+
+def test_teacher_sees_only_own_classes(client, school_class):
+    other = register(client, "herr_meier", role="teacher").get_json()["access_token"]
+    assert client.get("/api/teacher/classes", headers=auth(other)).get_json() == []
+    for path in ["students", "export.csv"]:
+        response = client.get(f"/api/teacher/classes/{school_class['id']}/{path}", headers=auth(other))
+        assert response.status_code == 404
+
+
+def test_teacher_activity_is_tracked(client, app, teacher):
+    with app.app_context():
+        db.session.query(User).filter_by(username="frau_schmidt").update({"last_active_at": None})
+        db.session.commit()
+    client.get("/api/teacher/classes", headers=auth(teacher))
+    with app.app_context():
+        assert User.query.filter_by(username="frau_schmidt").first().last_active_at is not None
+
+
+# ---------- Persistenz ----------
+
+def test_progress_survives_new_login_and_restart(client, student, env):
+    play_level(client, student, 1, 4, 2)
+    before = pass_level(client, student, 2, city_name="Nova City").get_json()
+
+    # neue Anmeldung
+    token = login(client, "Khalil").get_json()["access_token"]
+    assert get_state(client, token) == before
+
+    # Neustart der App mit derselben Datenbank: nichts geht verloren, Katalog nicht doppelt
+    app2 = create_app()
+    try:
+        client2 = app2.test_client()
+        token = login(client2, "Khalil").get_json()["access_token"]
+        assert get_state(client2, token) == before
+        with app2.app_context():
+            assert Level.query.count() == 20
+    finally:
+        close(app2)
+
+
+# ---------- Öffentlicher Server: Grenzen und Tokens ----------
+
+def test_register_limits(client, school_class):
+    assert register(client, "kurz", role="teacher", password="12345").status_code == 400
+    assert register(client, "x" * 33, role="teacher").status_code == 400
+    assert register(client, "   ", role="teacher").status_code == 400
+    # Leerzeichen am Rand zählen nicht zum Namen
+    response = register(client, "  Lena  ", class_code=school_class["class_code"])
+    assert response.status_code == 201
+    assert response.get_json()["username"] == "Lena"
+    assert login(client, "Lena").status_code == 200
+
+
+def test_class_name_limits(client, teacher):
+    for name in ["", "   ", None, 42, "x" * 81]:
+        response = client.post("/api/teacher/classes", json={"name": name}, headers=auth(teacher))
+        assert response.status_code == 400, name
+    response = client.post("/api/teacher/classes", json={"name": "  BFI 11  "}, headers=auth(teacher))
+    assert response.get_json()["name"] == "BFI 11"
+
+
+def test_request_body_limit(client):
+    response = client.post("/api/auth/login", data=json.dumps({"name": "x" * 100_000, "password": "y"}),
+                           content_type="application/json")
+    assert response.status_code == 413
+
+
+def test_token_only_valid_for_the_same_account(client, app, teacher):
+    from flask_jwt_extended import create_access_token
+    with app.app_context():
+        teacher_id = User.query.filter_by(username="frau_schmidt").one().id
+        # gleiche id, aber anderer Name oder andere Rolle -> abgelehnt
+        wrong_name = create_access_token(identity=str(teacher_id), additional_claims={"role": "teacher", "name": "jemand"})
+        wrong_role = create_access_token(identity=str(teacher_id), additional_claims={"role": "student", "name": "frau_schmidt"})
+        no_user = create_access_token(identity="9999", additional_claims={"role": "teacher", "name": "frau_schmidt"})
+    for token in (wrong_name, wrong_role, no_user):
+        assert client.get("/api/teacher/classes", headers=auth(token)).status_code == 401
+    assert client.get("/api/teacher/classes", headers=auth(teacher)).status_code == 200

@@ -1,0 +1,11 @@
+# Variante für kleine Server (z. B. Oracle E2.1.Micro mit 1 GB RAM): die Seite wird vorher auf dem
+# eigenen Rechner gebaut (deploy/pack.ps1 -Prebuilt), der Server kopiert nur noch dist/ in nginx.
+# Eingeschaltet über docker-compose.micro.yml (siehe docs/deploy.ru.md, Abschnitt Oracle).
+FROM nginx:alpine
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY dist /usr/share/nginx/html
+# nur für root schreibbar (ein Archiv aus Windows bringt sonst 0666/0777 mit)
+RUN chmod -R u=rwX,go=rX /usr/share/nginx/html /etc/nginx/conf.d
+
+EXPOSE 80

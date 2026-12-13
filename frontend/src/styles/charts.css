@@ -1,0 +1,46 @@
+/* Diagramme: eine Akzentfarbe, Haarlinien-Raster, Werte in Textfarbe.
+   Achsen und Werte in der Oberflächenschrift mit gleich breiten Ziffern (keine Monoschrift). */
+
+.chart {
+    position: relative; margin: 0;
+    font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums;
+}
+
+.chart-tip {
+    position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 8px));
+    padding: 8px 12px; border-radius: 6px; pointer-events: none; white-space: nowrap;
+    background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text);
+    font-size: 13px; line-height: 1.45;
+}
+
+/* horizontale Balken */
+.chart-bars { padding-top: 20px; }
+.chart-bars .chart-grid { position: absolute; left: 132px; right: 56px; top: 0; bottom: 0; pointer-events: none; }
+.chart-bars .chart-grid span { position: absolute; top: 18px; bottom: 0; border-left: 1px solid var(--border); }
+.chart-bars .chart-grid i {
+    position: absolute; top: -18px; transform: translateX(-50%);
+    font-size: 12px; font-style: normal; color: var(--muted);
+}
+.chart-row { position: relative; display: grid; grid-template-columns: 132px 1fr; align-items: center; min-height: 32px; }
+.chart-label { padding-right: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-track { position: relative; display: flex; align-items: center; margin-right: 56px; height: 32px; }
+.chart-hit { position: relative; display: flex; align-items: center; width: 100%; height: 100%; outline-offset: 0; cursor: default; }
+.chart-bar {
+    display: block; height: 12px; min-width: 0;
+    background: var(--accent); border-radius: 0 4px 4px 0;
+}
+.chart-value { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+/* Hinweis neben leeren Balken; der Hintergrund deckt die Rasterlinien ab, damit der Text lesbar bleibt */
+.chart-note { position: absolute; left: 52px; padding: 0 4px; background: var(--bg); font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Säulen */
+.chart-plot { display: grid; grid-template-columns: 28px 1fr; height: var(--h, 150px); padding-top: 16px; }
+.chart-yaxis { position: relative; }
+.chart-yaxis span { position: absolute; right: 8px; transform: translateY(50%); font-size: 12px; color: var(--muted); }
+.chart-area { position: relative; display: flex; align-items: stretch; justify-content: space-around; border-bottom: 1px solid var(--border-strong); }
+.chart-hline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); pointer-events: none; }
+.chart-col { position: relative; flex: 1; display: flex; justify-content: center; align-items: flex-end; outline-offset: -2px; }
+.chart-column { position: relative; width: 22px; max-width: 60%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.chart-cap { position: absolute; left: 50%; transform: translate(-50%, -4px); font-size: 12px; font-weight: 600; color: var(--text); }
+.chart-xaxis { display: flex; justify-content: space-around; margin-left: 28px; padding-top: 8px; }
+.chart-xaxis span { flex: 1; text-align: center; font-size: 12px; color: var(--text-2); }

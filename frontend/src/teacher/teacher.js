@@ -1,119 +1,490 @@
-import { createTopbar } from "../components/topbar.js";
-import { t } from "../core/language.js";
+import { t, getLanguage, setLanguage } from "../core/language.js";
+import { router } from "../core/router.js";
+import { api, logout } from "../core/api.js";
+import { brandHTML } from "../components/logo.js";
+import { userMenuHTML, bindUserMenu } from "../components/userMenu.js";
 import { teacherApi } from "./teacherApi.js";
+import { barChart, columnChart } from "../components/charts.js";
+import { ICONS } from "../components/icons.js";
+import "../styles/teacher.css";
+
+// 16-px-Linien-Icons im selben Strichstil wie components/icons.js
+const icon = body => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICON = {
+    copy: icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>'),
+    download: icon('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/>'),
+    refresh: icon('<path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12.5 1.8v2.7H9.8"/>'),
+    check: ICONS.check
+};
+
+// Kapitel 1–4 mit ihrer Missionsanzahl (Variablen, Bedingungen, Schleifen, Funktionen)
+const CHAPTER_SIZES = { 1: 4, 2: 6, 3: 4, 4: 6 };
+const CHAPTERS = [1, 2, 3, 4];
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
 })[char]);
 
-export function showTeacher(app) {
-    const state = { classes: [], students: [], selectedId: null, error: "" };
+// Platzhalter in Texten füllen: fill("ui_teacher_class_students", { n: 3 }) -> "3 Schüler"
+const fill = (key, values) => t(key).replace(/\{(\w+)\}/g, (match, name) => values[name] ?? "");
+
+// ---------- Datum und Zeit ----------
+
+const locale = () => getLanguage() === "en" ? "en-GB" : "de-DE";
+
+function toDate(value) {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+function daysAgo(date) {
+    const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    return Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+}
+
+// "Heute", "Gestern" oder das Datum (Jahr nur, wenn es nicht das aktuelle ist)
+function dayLabel(date) {
+    const days = daysAgo(date);
+    if (days === 0) return t("ui_teacher_today");
+    if (days === 1) return t("ui_teacher_yesterday");
+    const options = { day: "2-digit", month: "2-digit" };
+    if (date.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+    return date.toLocaleDateString(locale(), options);
+}
+
+// "09:42 Uhr"
+const timeLabel = date => fill("ui_teacher_time", {
+    time: date.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })
+});
+
+// Modul eines Schülers; fehlt es, zählt es als 0 gelöst
+function moduleOf(student, chapter) {
+    const module = (student.modules || []).find(m => Number(m.chapter) === chapter) || {};
+    return {
+        solved: Number(module.solved) || 0,
+        total: Number(module.total) || CHAPTER_SIZES[chapter]
+    };
+}
+
+const percent = value => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+
+// Prozentzeichen wie in der jeweiligen Sprache üblich: "12 %" (geschütztes Leerzeichen) bzw. "12%"
+const percentUnit = () => getLanguage() === "en" ? "%" : "\u00a0%";
+
+// Kopieren geht über navigator.clipboard nur mit https/localhost, sonst (oder bei Fehler) der alte Weg
+function copyText(text) {
+    const fallback = () => {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).catch(fallback);
+    fallback();
+    return Promise.resolve();
+}
+
+// ---------- Gemeinsame Teile ----------
+
+function headerHTML(withUser) {
+    const language = getLanguage();
+    return `
+        <header class="tc-header">
+            <div class="tc-header-left">
+                ${brandHTML("button")}
+                <span class="tc-area">${t("ui_teacher_area")}</span>
+            </div>
+            <div class="tc-header-right">
+                ${withUser ? userMenuHTML() : `
+                <div class="lang-switch" role="group" aria-label="${t("ui_language")}">
+                    <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
+                    <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
+                </div>`}
+            </div>
+        </header>
+    `;
+}
+
+function bindHeader(app) {
+    app.querySelectorAll(".tc-header-right > .lang-switch [data-lang]").forEach(button => {
+        button.addEventListener("click", () => {
+            setLanguage(button.dataset.lang);
+            location.reload();
+        });
+    });
+    app.querySelector("[data-brand]")?.addEventListener("click", () => router.show("start"));
+}
+
+function sessionExpired() {
+    logout();
+    sessionStorage.setItem("authTab", "login");
+    sessionStorage.setItem("authNotice", t("ui_session_expired"));
+    router.show("registration");
+}
+
+// A11: Schüler (oder nicht angemeldet) sehen statt des Dashboards diese Karte
+function showNoAccess(app) {
+    const loggedIn = Boolean(localStorage.getItem("token"));
 
     app.innerHTML = `
-        <main class="teacher">
-            <aside class="panel">
-                <div class="panel-head">${t("myClasses")}</div>
-                <ul class="class-list"></ul>
-                <form class="new-class">
-                    <input name="name" maxlength="80" placeholder="${t("cc_new_class_placeholder")}" aria-label="${t("className")}" required>
-                    <button type="submit" class="btn btn-small btn-primary">+</button>
-                </form>
-            </aside>
-            <section class="class-detail"></section>
-        </main>
+        <div class="ui-teacher">
+            ${headerHTML(false)}
+            <main class="tc-noaccess">
+                <section class="tc-noaccess-card" role="alert">
+                    <h1>${t("ui_noaccess_title")}</h1>
+                    <p>${t("ui_noaccess_text")}</p>
+                    <button type="button" class="btn btn-primary" data-back>
+                        ${loggedIn ? t("ui_noaccess_back") : t("ui_noaccess_login")}
+                    </button>
+                </section>
+            </main>
+        </div>
     `;
-    app.prepend(createTopbar("teacher"));
 
-    const list = app.querySelector(".class-list");
-    const detail = app.querySelector(".class-detail");
-    const newClassForm = app.querySelector(".new-class");
+    bindHeader(app);
+    app.querySelector("[data-back]").addEventListener("click", () => {
+        if (loggedIn) {
+            router.show("student");
+            return;
+        }
+        sessionStorage.setItem("authTab", "login");
+        router.show("registration");
+    });
+}
 
-    const selected = () => state.classes.find(c => c.id === state.selectedId);
+// ---------- Dashboard ----------
 
-    function renderList() {
-        list.innerHTML = state.classes.length
-            ? state.classes.map(c => `
-                <li><button type="button" data-id="${c.id}" aria-current="${c.id === state.selectedId}">
-                    <span>${escapeHTML(c.name)}</span><span class="mono">${escapeHTML(c.class_code)}</span>
-                </button></li>`).join("")
-            : `<li class="empty">${t("noClasses")}</li>`;
+export function showTeacher(app) {
+    window.scrollTo(0, 0);
+
+    if (localStorage.getItem("role") !== "teacher") {
+        showNoAccess(app);
+        return;
     }
 
-    function renderDetail() {
+    const state = { classes: [], students: [], selectedId: null, error: "", loading: true };
+
+    app.innerHTML = `
+        <div class="ui-teacher">
+            ${headerHTML(true)}
+            <div class="tc-layout">
+                <aside class="tc-side">
+                    <h2 class="tc-label">${t("ui_teacher_classes")}</h2>
+                    <ul class="tc-class-list" data-class-list></ul>
+
+                    <form class="tc-new-class">
+                        <label class="field">
+                            <span>${t("ui_teacher_new_class")}</span>
+                            <input id="tc-new-class-name" maxlength="80" placeholder="${t("ui_teacher_new_class_placeholder")}" required>
+                        </label>
+                        <button type="submit" class="btn" data-create>${t("ui_teacher_create")}</button>
+                    </form>
+                </aside>
+
+                <main class="tc-main">
+                    <p class="tc-error" role="alert" data-error hidden></p>
+
+                    <section class="tc-class" data-class></section>
+
+                    <dl class="tc-stats" data-stats></dl>
+
+                    <section class="tc-charts" data-charts hidden>
+                        <figure class="tc-chart">
+                            <figcaption><strong>${t("ui_teacher_chart_modules")}</strong><span>${t("ui_teacher_chart_modules_sub")}</span></figcaption>
+                            <div data-chart-modules></div>
+                        </figure>
+                        <figure class="tc-chart">
+                            <figcaption><strong>${t("ui_teacher_chart_missions")}</strong><span>${t("ui_teacher_chart_missions_sub")}</span></figcaption>
+                            <div data-chart-missions></div>
+                        </figure>
+                    </section>
+
+                    <section class="tc-students">
+                        <div class="tc-section-head">
+                            <h2>${t("ui_teacher_students")}</h2>
+                            <div class="tc-actions">
+                                <button type="button" class="btn btn-sm" data-refresh>${ICON.refresh}<span>${t("ui_teacher_refresh")}</span></button>
+                                <button type="button" class="btn btn-sm" data-export>${ICON.download}<span>${t("ui_teacher_export")}</span></button>
+                            </div>
+                        </div>
+                        <div class="tc-table-wrap" data-students></div>
+                        <p class="tc-footnote">${t("ui_teacher_footnote")}</p>
+                    </section>
+                </main>
+            </div>
+        </div>
+    `;
+
+    const root = app.querySelector(".ui-teacher");
+    const $ = selector => root.querySelector(selector);
+    const newClassForm = $(".tc-new-class");
+    const newClassInput = $("#tc-new-class-name");
+
+    const selected = () => state.classes.find(c => c.id === state.selectedId);
+    // Für die gewählte Klasse zählt die frisch geladene Liste, sonst student_count vom Server
+    const countOf = item => item.id === state.selectedId ? state.students.length : item.student_count ?? null;
+    const waiting = () => state.loading ? "…" : "–";
+
+    function renderClassList() {
+        // ohne Klassen erklärt der Hauptbereich den ersten Schritt; links steht dann nur "Neue Klasse"
+        $(".tc-side").classList.toggle("is-empty", !state.loading && !state.classes.length);
+        $("[data-class-list]").innerHTML = state.classes.length
+            ? state.classes.map(c => {
+                const count = countOf(c);
+                const label = count === null ? "" : fill("ui_teacher_class_students", { n: count });
+                return `
+                    <li><button type="button" data-id="${c.id}" aria-current="${c.id === state.selectedId}">
+                        <span class="tc-class-name">${escapeHTML(c.name)}</span>
+                        ${count === null ? "" : `<span class="tc-class-count" title="${escapeHTML(label)}">${count}</span>`}
+                    </button></li>`;
+            }).join("")
+            : "";
+
+        // "Klasse anlegen" ist nur dann der Hauptknopf, wenn es noch keine Klasse gibt
+        $("[data-create]").classList.toggle("btn-primary", !state.loading && !state.classes.length);
+    }
+
+    function renderClass() {
         const item = selected();
-        const error = state.error ? `<p class="status error" role="alert">${escapeHTML(state.error)}</p>` : "";
 
         if (!item) {
-            detail.innerHTML = `${error}<div class="panel empty">${t("cc_teacher_empty")}</div>`;
+            $("[data-class]").innerHTML = state.loading ? "" : `
+                <div class="tc-class-head">
+                    <div>
+                        <h1>${t("ui_teacher_no_class_title")}</h1>
+                        <p class="tc-hint">${t("ui_teacher_no_class_selected")}</p>
+                    </div>
+                </div>`;
             return;
         }
 
-        const rows = state.students.map(s => `
-            <tr>
-                <td>${escapeHTML(s.name)}</td>
-                <td><span class="bar"><div style="width:${Number(s.progress) || 0}%"></div></span><span class="mono">${Number(s.progress) || 0}%</span></td>
-            </tr>`).join("");
-
-        detail.innerHTML = `
-            ${error}
-            <div class="panel class-head">
-                <div>
+        $("[data-class]").innerHTML = `
+            <div class="tc-class-head">
+                <div class="tc-class-title">
                     <h1>${escapeHTML(item.name)}</h1>
-                    <p class="muted">${t("cc_code_hint")}</p>
+                    <p class="tc-hint">${t("ui_teacher_code_hint")}</p>
                 </div>
-                <div class="code-box">
-                    <span class="code">${escapeHTML(item.class_code)}</span>
-                    <button type="button" class="btn btn-small" data-copy>${t("cc_copy")}</button>
+                <div class="tc-code">
+                    <p class="tc-code-label" id="tc-code-label">${t("ui_teacher_class_code")}</p>
+                    <div class="tc-code-row">
+                        <code aria-labelledby="tc-code-label">${escapeHTML(item.class_code)}</code>
+                        <button type="button" class="btn btn-sm" data-copy>${ICON.copy}<span>${t("ui_teacher_copy")}</span></button>
+                    </div>
                 </div>
-            </div>
-            <div class="panel">
-                <div class="panel-head">
-                    <span>${t("students")} · ${state.students.length}</span>
-                    <button type="button" class="btn btn-small btn-ghost" data-refresh>↻ ${t("cc_refresh")}</button>
-                </div>
-                ${state.students.length
-                    ? `<table><thead><tr><th>${t("username")}</th><th>${t("progress")}</th></tr></thead><tbody>${rows}</tbody></table>`
-                    : `<p class="empty">${t("noStudents")} ${t("cc_code_hint")}</p>`}
-            </div>
-        `;
+            </div>`;
+    }
+
+    function renderStats() {
+        const item = selected();
+        const students = state.students;
+        const average = students.length
+            ? Math.round(students.reduce((sum, s) => sum + percent(s.progress), 0) / students.length)
+            : null;
+        const newest = students.map(s => toDate(s.last_active_at)).filter(Boolean).sort((a, b) => b - a)[0];
+
+        const stats = $("[data-stats]");
+        stats.hidden = !item;
+        if (!item) return;
+
+        // Wert groß, Erklärung darunter; ohne Rahmen (dt steht im HTML vorn, wird per CSS unter den Wert gesetzt)
+        const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+        stats.innerHTML = [
+            stat(t("ui_teacher_stat_students"), students.length),
+            stat(t("ui_teacher_stat_progress"), average === null ? waiting() : `${average}${percentUnit()}`),
+            stat(t("ui_teacher_stat_activity"), newest
+                ? escapeHTML(`${dayLabel(newest)}, ${timeLabel(newest)}`)
+                : t("ui_teacher_stat_activity_none"))
+        ].join("");
+    }
+
+    // Diagramme: Anteil gelöster Missionen je Modul und wo die Klasse gerade steht
+    const PROTOTYPE_LAST_LEVEL = 5;
+    function renderCharts() {
+        const box = $("[data-charts]");
+        const students = state.students;
+        box.hidden = !selected() || !students.length;
+        if (box.hidden) return;
+
+        const modules = CHAPTERS.map(chapter => {
+            const total = students.reduce((sum, s) => sum + moduleOf(s, chapter).total, 0);
+            const solved = students.reduce((sum, s) => sum + moduleOf(s, chapter).solved, 0);
+            const value = total ? Math.round(solved / total * 100) : 0;
+            return {
+                label: t(`ui_teacher_module_${chapter}_name`),
+                value,
+                tip: fill("ui_teacher_chart_modules_tip", { module: t(`ui_teacher_module_${chapter}_name`), solved, total, value }),
+                note: chapter > 2 ? t("ui_teacher_chart_not_in_prototype") : ""
+            };
+        });
+        $("[data-chart-modules]").replaceChildren(barChart(modules, { title: t("ui_teacher_chart_modules"), unit: percentUnit() }));
+
+        const columns = [];
+        for (let n = 1; n <= PROTOTYPE_LAST_LEVEL + 1; n++) {
+            const here = students.filter(s => n > PROTOTYPE_LAST_LEVEL ? Number(s.level) > PROTOTYPE_LAST_LEVEL : Number(s.level) === n);
+            const names = here.slice(0, 6).map(s => escapeHTML(s.name)).join(", ") + (here.length > 6 ? ", …" : "");
+            const label = n > PROTOTYPE_LAST_LEVEL ? t("ui_teacher_chart_done") : String(n);
+            columns.push({
+                label,
+                value: here.length,
+                tip: `${n > PROTOTYPE_LAST_LEVEL ? t("ui_teacher_chart_done_long") : fill("ui_teacher_chart_mission", { n })}: ${here.length}${names ? `<br>${names}` : ""}`
+            });
+        }
+        $("[data-chart-missions]").replaceChildren(columnChart(columns, { title: t("ui_teacher_chart_missions"), height: 140 }));
+    }
+
+    function studentRow(s) {
+        const progress = percent(s.progress);
+        const seen = toDate(s.last_active_at);
+        const recent = seen && daysAgo(seen) <= 1;
+
+        // A11: gelöst / gesamt je Modul
+        const modules = CHAPTERS.map(chapter => {
+            const { solved, total } = moduleOf(s, chapter);
+            const name = t(`ui_teacher_module_${chapter}`);
+            const tone = solved >= total ? "is-done" : solved > 0 ? "is-part" : "is-none";
+            const tip = escapeHTML(fill("ui_teacher_module_tip", { name, solved, total }));
+            return `<td class="tc-num tc-mod ${tone}" title="${tip}">${solved}/${total}</td>`;
+        }).join("");
+
+        return `
+            <tr>
+                <td class="tc-name" title="${escapeHTML(s.name)}">${escapeHTML(s.name)}</td>
+                <td class="tc-num">${!s.level ? "–" : Number(s.level) > PROTOTYPE_LAST_LEVEL ? t("ui_teacher_chart_done") : escapeHTML(s.level)}</td>
+                <td>
+                    <div class="tc-progress">
+                        <span class="tc-bar"><span style="width:${progress}%"></span></span>
+                        <span class="tc-num">${progress}${percentUnit()}</span>
+                    </div>
+                </td>
+                ${modules}
+                <td class="tc-num">${s.week ? escapeHTML(s.week) : "–"}</td>
+                <td class="tc-nowrap ${recent ? "" : "tc-dim"}">${seen ? escapeHTML(`${dayLabel(seen)}, ${timeLabel(seen)}`) : t("ui_teacher_never")}</td>
+            </tr>`;
+    }
+
+    function renderStudents() {
+        const item = selected();
+        $("[data-refresh]").disabled = !item;
+        $("[data-refresh]").removeAttribute("aria-busy");
+        $("[data-export]").disabled = !item;
+        $(".tc-footnote").hidden = !item || !state.students.length;
+        // ohne Klasse gibt es keine Tabelle; der Hinweis steht dann oben
+        $(".tc-students").hidden = !item;
+
+        let html;
+        if (!item) html = "";
+        else if (!state.students.length) html = `<p class="tc-empty">${t("ui_teacher_no_students")}</p>`;
+        else html = `
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col" rowspan="2">${t("ui_teacher_col_student")}</th>
+                        <th scope="col" rowspan="2" class="tc-num">${t("ui_teacher_col_level")}</th>
+                        <th scope="col" rowspan="2">${t("ui_teacher_col_progress")}</th>
+                        <th scope="colgroup" colspan="4" class="tc-group">${t("ui_teacher_col_modules")}</th>
+                        <th scope="col" rowspan="2" class="tc-num">${t("ui_teacher_col_week")}</th>
+                        <th scope="col" rowspan="2">${t("ui_teacher_col_activity")}</th>
+                    </tr>
+                    <tr>
+                        ${CHAPTERS.map(chapter => `<th scope="col" class="tc-num">${t(`ui_teacher_module_${chapter}`)}</th>`).join("")}
+                    </tr>
+                </thead>
+                <tbody>${state.students.map(studentRow).join("")}</tbody>
+            </table>`;
+
+        $("[data-students]").innerHTML = html;
     }
 
     function render() {
-        renderList();
-        renderDetail();
+        renderClassList();
+        renderClass();
+        renderStats();
+        renderCharts();
+        renderStudents();
+        const error = $("[data-error]");
+        error.textContent = state.error;
+        error.hidden = !state.error;
         state.error = "";
     }
 
+    // Jede Server-Aktion: Fehler anzeigen, 403 -> Kein Zugriff, 401/422 -> neu anmelden
     async function run(task) {
         try {
             await task();
         } catch (error) {
+            if (!root.isConnected) return;
+            if (error.status === 403) {
+                showNoAccess(app);
+                return;
+            }
+            if (error.status === 401 || error.status === 422) {
+                sessionExpired();
+                return;
+            }
             state.error = error.message;
         }
-        render();
+        state.loading = false;
+        if (root.isConnected) render();
     }
 
     async function selectClass(id) {
+        const students = await teacherApi.getStudents(id);
         state.selectedId = id;
-        state.students = await teacherApi.getStudents(id);
+        state.students = students;
+        sessionStorage.setItem("teacherClassId", String(id));
     }
 
-    list.addEventListener("click", event => {
-        const button = event.target.closest("[data-id]");
-        if (button) run(() => selectClass(Number(button.dataset.id)));
+    // ---------- Ereignisse ----------
+
+    bindHeader(app);
+
+    const userMenu = bindUserMenu(app, {
+        onHome: () => router.show("start"),
+        onLogout: () => {
+            logout();
+            router.show("start");
+        }
     });
 
-    detail.addEventListener("click", event => {
-        if (event.target.closest("[data-refresh]")) run(() => selectClass(state.selectedId));
-        if (event.target.closest("[data-copy]")) {
-            navigator.clipboard?.writeText(selected().class_code);
-            event.target.textContent = "✓";
+    $(".tc-layout").addEventListener("click", event => {
+        const classButton = event.target.closest("[data-id]");
+        if (classButton) run(() => selectClass(Number(classButton.dataset.id)));
+
+        const refreshButton = event.target.closest("[data-refresh]");
+        if (refreshButton) {
+            // während des Ladens gesperrt; render() gibt den Knopf wieder frei
+            refreshButton.disabled = true;
+            refreshButton.setAttribute("aria-busy", "true");
+            run(async () => {
+                state.classes = await teacherApi.getClasses();
+                await selectClass(state.selectedId);
+            });
+        }
+
+        const exportButton = event.target.closest("[data-export]");
+        if (exportButton) {
+            exportButton.disabled = true;
+            run(() => teacherApi.exportCsv(state.selectedId));
+        }
+
+        const copyButton = event.target.closest("[data-copy]");
+        if (copyButton) {
+            copyText(selected().class_code).then(() => {
+                copyButton.innerHTML = `${ICON.check}<span>${t("ui_teacher_copied")}</span>`;
+                setTimeout(() => {
+                    if (copyButton.isConnected) copyButton.innerHTML = `${ICON.copy}<span>${t("ui_teacher_copy")}</span>`;
+                }, 2000);
+            });
         }
     });
 
     newClassForm.addEventListener("submit", event => {
         event.preventDefault();
-        const name = newClassForm.name.value.trim();
+        const name = newClassInput.value.trim();
         if (!name) return;
         run(async () => {
             const created = await teacherApi.createClass(name);
@@ -123,8 +494,28 @@ export function showTeacher(app) {
         });
     });
 
+    // ---------- Laden ----------
+
+    render();
+
+    api("/auth/me")
+        .then(me => {
+            if (!root.isConnected) return;
+            if (me.role !== "teacher") {
+                localStorage.setItem("role", me.role);
+                showNoAccess(app);
+                return;
+            }
+            userMenu.setName(me.username);
+        })
+        .catch(() => {
+            // ungültiges Token meldet auch das Laden der Klassen; der Name bleibt dann einfach weg
+        });
+
     run(async () => {
         state.classes = await teacherApi.getClasses();
-        if (state.classes.length) await selectClass(state.classes[0].id);
+        const remembered = Number(sessionStorage.getItem("teacherClassId"));
+        const first = state.classes.find(c => c.id === remembered) || state.classes[0];
+        if (first) await selectClass(first.id);
     });
 }

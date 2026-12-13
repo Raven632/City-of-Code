@@ -1,0 +1,116 @@
+/*
+ * Anmeldung / Registrierung: links das Formular direkt auf dem Hintergrund (keine Karte, keine Trennlinie),
+ * rechts ein Bild, das zur gewählten Rolle passt. Nur Grundfarben aus theme.css. Alles hängt an .ui-auth.
+ */
+
+.ui-auth {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* ---------- Kopfzeile ---------- */
+
+/* wie auf der Startseite (gleiche Breite und Höhe), damit das Logo beim Wechsel nicht springt */
+.ui-auth .au-header { height: 56px; border-bottom: 1px solid var(--border); }
+.ui-auth .au-header-inner {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    width: 100%; max-width: 1120px; height: 100%; margin: 0 auto; padding: 0 32px;
+}
+.ui-auth .au-header-right { display: flex; align-items: center; gap: 16px; }
+
+/* ---------- Aufteilung ---------- */
+
+.ui-auth .au-main {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 96px;
+    width: 100%; max-width: 1120px; margin: 0 auto;
+    padding: 48px 32px;
+}
+
+/* ---------- Formular ---------- */
+
+.ui-auth .au-panel { flex-shrink: 0; width: 100%; max-width: 380px; }
+.ui-auth h1 { font-size: 24px; letter-spacing: -0.01em; color: var(--text); }
+.ui-auth .au-sub { margin-top: 8px; color: var(--text-2); font-size: 14px; }
+
+.ui-auth .au-form { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+.ui-auth .field { gap: 8px; }
+.ui-auth .field > span { color: var(--text-2); font-weight: 600; }
+.ui-auth .field input { height: 40px; background: var(--surface); }
+.ui-auth .field input::placeholder { color: var(--muted); }
+.ui-auth .au-code input { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.ui-auth .au-code input::placeholder { font-family: var(--font); text-transform: none; letter-spacing: 0; }
+.ui-auth .au-hint { margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+/* Rolle: Umschalter mit zwei Segmenten; das gewählte ist deutlich heller, hat einen Rand und fette Schrift */
+.ui-auth .au-role { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
+.ui-auth .au-role legend { margin-bottom: 8px; padding: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.ui-auth .au-segment {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
+}
+.ui-auth .au-segment label { position: relative; display: block; cursor: pointer; }
+.ui-auth .au-segment input { position: absolute; opacity: 0; pointer-events: none; }
+.ui-auth .au-segment span {
+    display: flex; align-items: center; justify-content: center;
+    height: 32px; border: 1px solid transparent; border-radius: 4px;
+    color: var(--text-2); font-size: 14px;
+    transition: background-color .12s, border-color .12s, color .12s;
+}
+.ui-auth .au-segment label:hover span { background: rgba(255, 255, 255, .04); color: var(--text); }
+.ui-auth .au-segment input:checked + span { background: #2a313d; border-color: #465062; color: #fff; font-weight: 600; }
+.ui-auth .au-segment input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+.ui-auth .au-submit { width: 100%; margin-top: 8px; }
+.ui-auth .au-submit[aria-busy="true"] { cursor: progress; }
+
+.ui-auth .au-status {
+    margin: 0; padding: 8px 12px; border-radius: var(--radius);
+    font-size: 13px; line-height: 1.45;
+}
+.ui-auth .au-status:empty { display: none; }
+.ui-auth .au-status.error { background: var(--bad-soft); color: #e08a8a; }
+.ui-auth .au-status.notice { background: var(--accent-soft); color: var(--accent-text); }
+
+.ui-auth .au-switch { margin-top: 24px; color: var(--text-2); font-size: 14px; }
+
+/* ---------- Bild rechts (nur auf breiten Bildschirmen) ---------- */
+
+.ui-auth .au-visual { flex: 1; max-width: 560px; }
+.ui-auth .au-visual svg { display: block; width: 100%; height: auto; }
+/* Beschriftungen im Stadtmodell in derselben Schrift wie die Seite (das Modell bringt Segoe UI mit) */
+.ui-auth .au-visual text { font-family: var(--font); }
+.ui-auth .au-visual-art { min-height: 320px; display: flex; align-items: center; }
+.ui-auth .au-visual-art > * { width: 100%; }
+.ui-auth .au-visual-art.au-swap { animation: au-swap .4s ease both; }
+@keyframes au-swap { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ui-auth .au-visual-art.au-swap { animation: none; } }
+
+/* Lehrkraft: echter Screenshot des Lehrerbereichs, links oben angeschnitten, schlichter Rahmen */
+.ui-auth .au-shot {
+    margin: 0; overflow: hidden;
+    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface);
+}
+.ui-auth .au-shot img {
+    display: block; width: 100%; height: 320px;
+    object-fit: cover; object-position: left top;
+}
+
+.ui-auth .au-visual-label { margin-top: 24px; color: var(--text); font-size: 14px; font-weight: 600; }
+.ui-auth .au-visual-text { margin-top: 4px; max-width: 52ch; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 980px) {
+    .ui-auth .au-main { justify-content: center; }
+    .ui-auth .au-visual { display: none; }
+}
+
+/* ---------- Kleinere Bildschirme ---------- */
+
+@media (max-width: 560px) {
+    .ui-auth .au-header-inner { padding: 0 16px; }
+    .ui-auth .au-header [data-start] { display: none; }
+    .ui-auth .au-main { align-items: flex-start; padding: 32px 16px; }
+}

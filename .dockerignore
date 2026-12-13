@@ -1,0 +1,15 @@
+# Build-Kontext des Backends ist der Projektordner (backend/Dockerfile kopiert backend/ und die Karte)
+.git
+.env
+nodejs
+**/node_modules
+**/dist
+**/venv
+**/instance
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/*.db
+**/*.db-wal
+**/*.db-shm
+frontend/public/pyodide

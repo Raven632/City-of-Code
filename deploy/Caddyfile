@@ -1,0 +1,20 @@
+# Caddy vor der App: HTTPS mit automatischem Zertifikat, Weiterleitung von http auf https.
+# SITE_ADDRESS kommt aus .env (siehe docker-compose.yml), z. B. "cityofcode.de, www.cityofcode.de".
+# Ohne Domain (":80") läuft alles nur über http, etwa auf dem eigenen Rechner.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		# HTTPS ein Jahr lang erzwingen (Browser beachten das nur bei https)
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# alles an nginx im Container "web" (Frontend und /api)
+	reverse_proxy web:80
+}

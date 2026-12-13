@@ -11,16 +11,23 @@ from August 2026 until the hand-in on 22 March 2027.
 
 ## Where we are
 
-Early on. Done so far:
+Playable prototype with the first **5 missions** (all of chapter I plus mission 5 from chapter II).
+Done so far:
 
-- requirements spec and project plan (a network plan with the critical path)
-- database design, see [backend/docs/datenbank.md](backend/docs/datenbank.md) (in German), with an
-  ER diagram in `datenbank.dbml` that you can paste into dbdiagram.io
-- first screens of the frontend: registration, student, teacher and admin views, the code editor
-  (CodeMirror 6) and an output panel, UI in German and English
+- Flask API: sign-up with a class code, login (JWT), game state, unlocking and placing buildings,
+  teacher overview with CSV export; SQLite in WAL mode
+- one persistent city map in Tiled format (`frontend/public/maps/city.tmj`) with four districts;
+  Phaser 3 draws it in 2.5D, locked districts are darkened
+- Python in the browser: Pyodide in a Web Worker, readable error messages, stop after 5 seconds
+- game screen: the city fills the window; mission goals sit top left, the code window on the right
+  (run with Ctrl+Enter, stop button, hints on request), the briefing opens before each mission
+- one Python validator with hidden tests per mission, checked automatically with `npm run test:levels`
+  (log: [docs/testprotokoll-validatoren.md](docs/testprotokoll-validatoren.md))
+- interfaces: [docs/prototyp-schnittstellen.md](docs/prototyp-schnittstellen.md), map:
+  [docs/karte.md](docs/karte.md), database: [backend/docs/datenbank.md](backend/docs/datenbank.md)
 
-Next: the Flask API with logins and the city itself in Phaser 3, then running and checking student
-code with Pyodide. A first playable prototype should be ready by the end of November 2026.
+Drafts for later missions are already in `frontend/src/levels/`, but they aren't checked yet and the
+game hides them (`PROTOTYPE_LAST_LEVEL` in `levels.js`).
 
 ## How the game works
 
@@ -54,33 +61,52 @@ done) isn't stored anywhere. It's worked out from a few timestamps, so it can't 
 
 ## Running it locally
 
-You need Python 3 and Node.js.
+You need Python 3 and Node.js. Without an installed Node.js you can use the portable zip from
+nodejs.org, unpacked into the `nodejs/` folder (it's in `.gitignore`).
 
-Backend:
+Backend (terminal 1):
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-python seed.py
+python seed.py                  # creates test accounts (empty database; reset: --force)
+python app.py                   # API on http://localhost:5000
 ```
 
-`seed.py` builds `instance/codequest.db` from scratch and fills it with test data: a teacher, a class
-with the code `AB12CD`, a student, all 20 levels and 20 building types. There's no API to start yet.
-
-Frontend:
+Frontend (terminal 2):
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev                     # copies Pyodide to public/pyodide and starts Vite
 ```
 
-Vite prints the address, usually http://localhost:5173. For now there's a "DEV ROLE SWITCH" panel to
-jump between the registration, student, teacher and admin screens.
+Then open http://localhost:5173. Test accounts from `seed.py`:
+
+| Role | Username | Password | |
+|---|---|---|---|
+| Teacher | `herr_mueller` | `lehrer123` | class "HBFI 12", class code `AB12CD` |
+| Student | `Khalil` | `schueler123` | in that class |
+
+Tests:
+
+```bash
+cd backend && venv\Scripts\python -m pytest       # API (pytest)
+cd frontend && npm run test:levels                  # every validator with real Pyodide
+```
+
+With Docker (A10): `docker compose up -d --build`, then http://localhost. Demo accounts
+on your own machine: `docker compose exec backend python seed.py --demo` (on a public server only with
+your own passwords, see step 7 of the guide below). Without `JWT_SECRET_KEY` the server creates a
+random key itself. On a server with its own domain, Caddy gets an HTTPS certificate on its own:
+set `SITE_ADDRESS` in `.env` (template: `.env.example`). Step by step for a VPS:
+[docs/deploy.ru.md](docs/deploy.ru.md) (in Russian).
 
 ## Team
+
+Who did what and what to show in the presentation: [docs/praesentation.md](docs/praesentation.md) (German).
 
 - Khalil: backend, API, database, deployment, project lead
 - Vladyslav: frontend, game engine

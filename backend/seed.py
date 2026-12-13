@@ -1,122 +1,104 @@
+"""Setzt die Datenbank komplett zurück und legt Katalog und Testkonten an.
+
+Achtung: löscht alle Spielstände. Für den normalen Start reicht app.py (legt nur Fehlendes an).
+Gibt es schon Konten, bricht das Skript ab, außer es wird mit --force gestartet.
+
+Ohne Angaben entstehen die bekannten Demo-Konten (herr_mueller/lehrer123, Khalil/schueler123,
+Klassencode AB12CD) – nur für den eigenen Rechner. Mit eigenen Passwörtern bekommt die Klasse
+einen zufälligen Code (für einen öffentlichen Server):
+    SEED_TEACHER_PASSWORD=...  SEED_STUDENT_PASSWORD=...  python seed.py
+Im Docker-Image (SEED_REQUIRE_PASSWORDS=1) sind die Demo-Konten nur mit --demo erlaubt.
+"""
+import os
+import sys
+
+from werkzeug.security import generate_password_hash
+
 from app import create_app
+from catalog import ensure_catalog
 from models import db, User, SchoolClass, BuildingType, Level, LevelUnlock
+from api.classes import generate_class_code
+
+TEACHER_PASSWORD = os.environ.get("SEED_TEACHER_PASSWORD", "")
+STUDENT_PASSWORD = os.environ.get("SEED_STUDENT_PASSWORD", "")
+CUSTOM = bool(TEACHER_PASSWORD or STUDENT_PASSWORD)
+
+if CUSTOM and not (TEACHER_PASSWORD and STUDENT_PASSWORD):
+    sys.exit("Abbruch: SEED_TEACHER_PASSWORD und SEED_STUDENT_PASSWORD bitte beide setzen.")
+if CUSTOM and min(len(TEACHER_PASSWORD), len(STUDENT_PASSWORD)) < 6:
+    sys.exit("Abbruch: Passwörter brauchen mindestens 6 Zeichen.")
+if not CUSTOM and os.environ.get("SEED_REQUIRE_PASSWORDS") == "1" and "--demo" not in sys.argv:
+    sys.exit(
+        "Abbruch: Auf einem Server keine bekannten Demo-Passwörter. Eigene setzen:\n"
+        "  docker compose exec -e SEED_TEACHER_PASSWORD=... -e SEED_STUDENT_PASSWORD=... backend python seed.py\n"
+        "Nur zum Ausprobieren auf dem eigenen Rechner: docker compose exec backend python seed.py --demo"
+    )
+
+TEACHER = ("herr_mueller", TEACHER_PASSWORD or "lehrer123")
+STUDENT = ("Khalil", STUDENT_PASSWORD or "schueler123")
+CLASS_NAME = "HBFI 12"
+# der bekannte Demo-Code nur für Demo-Konten; sonst kann sich jeder in die Klasse eintragen
+DEMO_CLASS_CODE = "AB12CD"
 
 app = create_app()
 
-# Gebaeudetypen: (code, name, anzahl, groesse)
-# Quelle: Production-Dokument Abschnitt 13 / Leon Abschnitt 5
-BUILDING_TYPES = [
-    ("bauamt", "Bauamt", 1, 3),
-    ("ortsschild", "Ortsschild", 1, 1),
-    ("wohnhaus", "Wohnhaus", 10, 2),
-    ("lagerhaus", "Lagerhaus", 1, 3),
-    ("stromstation", "Stromstation", 1, 3),
-    ("buergerbuero", "Bürgerbüro", 1, 3),
-    ("bank", "Bank", 1, 3),
-    ("rathaus", "Rathaus", 1, 4),
-    ("feuerwehr", "Feuerwehr", 2, 3),
-    ("verkehrszentrale", "Verkehrszentrale", 1, 3),
-    ("wohnkomplex", "Wohnkomplex", 1, 4),
-    ("forstbetrieb", "Forstbetrieb", 1, 3),
-    ("strassenmeisterei", "Straßenmeisterei", 1, 2),
-    ("recyclingzentrum", "Recyclingzentrum", 1, 4),
-    ("fabrik", "Fabrik", 1, 5),
-    ("stadtpark", "Stadtpark", 1, 5),
-    ("notrufzentrale", "Notrufzentrale", 1, 3),
-    ("krankenhaus", "Krankenhaus", 1, 5),
-    ("schule", "Schule", 1, 4),
-    ("universitaet", "Universität", 1, 6),
-]
 
-# Level: (nummer, titel, kapitel, python_woche, {gebaeude_code: anzahl})
-# Quelle: Production-Dokument Abschnitt 18/19 / Leon Abschnitt 6
-# python_woche: Landingpage "LERNE ECHTES PYTHON" (Woche 1-6)
-LEVELS = [
-    (1, "Systemstart", 1, 1, {"bauamt": 1}),
-    (2, "Der Name der Stadt", 1, 1, {"ortsschild": 1}),
-    (3, "Die ersten Bewohner", 1, 1, {"wohnhaus": 1}),
-    (4, "Das Materialdepot", 1, 1, {"lagerhaus": 1}),
-    (5, "Energieversorgung", 2, 2, {"stromstation": 1}),
-    (6, "Bürgerregistrierung", 2, 2, {"buergerbuero": 1}),
-    (7, "Das Stadtbudget", 2, 2, {"bank": 1}),
-    (8, "Das Rathaus", 2, 3, {"rathaus": 1}),
-    (9, "Feueralarm", 2, 3, {"feuerwehr": 2}),
-    (10, "Verkehrssteuerung", 2, 3, {"verkehrszentrale": 1}),
-    (11, "Wohnungsnot", 3, 4, {"wohnhaus": 9, "wohnkomplex": 1}),
-    (12, "Holzversorgung", 3, 4, {"forstbetrieb": 1}),
-    (13, "Die Nachtschicht", 3, 4, {"strassenmeisterei": 1}),
-    (14, "Der Müllkreislauf", 3, 4, {"recyclingzentrum": 1}),
-    (15, "Die Produktionsroutine", 4, 5, {"fabrik": 1}),
-    (16, "Das grüne Herz", 4, 5, {"stadtpark": 1}),
-    (17, "Die Notrufzentrale", 4, 5, {"notrufzentrale": 1}),
-    (18, "Krankenhausbetrieb", 4, 6, {"krankenhaus": 1}),
-    (19, "Das Bildungszentrum", 4, 6, {"schule": 1}),
-    (20, "Der Systemcheck", 4, 6, {"universitaet": 1}),
-]
-
-COIN_REWARD = 25  # Platzhalter, exakte Werte erst nach Prototyp (Abschnitt 72)
+def reset_database():
+    # users <-> classes verweisen gegenseitig aufeinander; mit foreign_keys=ON
+    # liesse sich keine der beiden Tabellen löschen, solange Daten drin sind
+    with db.engine.connect() as conn:
+        is_sqlite = conn.dialect.name == "sqlite"
+        if is_sqlite:
+            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        db.metadata.drop_all(bind=conn)
+        db.metadata.create_all(bind=conn)
+        conn.commit()
+        if is_sqlite:
+            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 with app.app_context():
-    db.drop_all()
-    db.create_all()
+    # Schutz vor versehentlichem Löschen echter Spielstände
+    # (create_app() hat die Tabellen schon angelegt)
+    existing = User.query.count()
+    if existing and "--force" not in sys.argv:
+        print(f"Abbruch: Die Datenbank enthält schon {existing} Konten. Alles löschen und neu anlegen mit:")
+        print("  python seed.py --force")
+        sys.exit(1)
 
-    # 1. Lehrer -> flush, damit lehrer.id existiert (noch kein commit)
+    reset_database()
+
+    # 1. Katalog: Gebäudetypen, Level, Freischaltungen (catalog.py)
+    ensure_catalog()
+
+    # 2. Lehrer -> flush, damit lehrer.id existiert (noch kein commit)
     lehrer = User(
-        username="herr_mueller",
-        password_hash="fake_hash_fuer_tests",
+        username=TEACHER[0],
+        password_hash=generate_password_hash(TEACHER[1]),
         role="teacher",
     )
     db.session.add(lehrer)
     db.session.flush()
 
-    # 2. Klasse braucht lehrer.id
+    # 3. Klasse braucht lehrer.id
     bfi1 = SchoolClass(
-        name="HBFI 12",
-        class_code="AB12CD",
+        name=CLASS_NAME,
+        class_code=generate_class_code() if CUSTOM else DEMO_CLASS_CODE,
         teacher_id=lehrer.id,
     )
     db.session.add(bfi1)
     db.session.flush()
 
-    # 3. Schueler braucht bfi1.id
+    # 4. Schueler braucht bfi1.id
     student = User(
-        username="Khalil",
-        password_hash="fake_hash_fuer_tests",
+        username=STUDENT[0],
+        password_hash=generate_password_hash(STUDENT[1]),
         role="student",
         class_id=bfi1.id,
     )
     db.session.add(student)
 
-    # 4. Katalog: Gebaeudetypen (Hauptgebaeude sind immer kostenlos -> price=None)
-    for code, name, anzahl, groesse in BUILDING_TYPES:
-        db.session.add(BuildingType(
-            code=code,
-            name=name,
-            category="main",
-            width=groesse,
-            height=groesse,
-            max_count=anzahl,
-            asset_key=code,
-        ))
-
-    # 5. Katalog: Level + Freischaltungen (Level 11 schaltet zwei Typen frei)
-    for nummer, titel, kapitel, woche, unlocks in LEVELS:
-        level = Level(
-            number=nummer,
-            title=titel,
-            chapter=kapitel,
-            python_week=woche,
-            validator_key=f"level_{nummer:02d}",
-            coin_reward=COIN_REWARD,
-        )
-        db.session.add(level)
-        db.session.flush()  # level.id wird fuer LevelUnlock gebraucht
-
-        for code, anzahl in unlocks.items():
-            db.session.add(LevelUnlock(level_id=level.id, building_code=code, count=anzahl))
-
-    # Ein commit am Ende: entweder alles oder nichts
+    # Ein commit am Ende: entweder alle Konten oder keins
     db.session.commit()
 
     # Kontrolle gegen das Production-Dokument: 30 Pflichtobjekte, 310 Tiles
@@ -125,5 +107,9 @@ with app.app_context():
     objekte = sum(u.count for u in unlocks)
     tiles = sum(u.count * types[u.building_code].width * types[u.building_code].height for u in unlocks)
 
-    print("Lehrer:", lehrer.id, "| Klasse:", bfi1.id, "| Schueler:", student.id, "-> Klasse", student.class_id)
+    print("Datenbank:", db.engine.url)
     print("Level:", Level.query.count(), "| Gebaeudetypen:", len(types), "| Objekte:", objekte, "| Tiles:", tiles)
+    print()
+    print("Testkonten:")
+    print(f"  Lehrkraft: {TEACHER[0]} / {TEACHER[1]}")
+    print(f"  Schueler:  {STUDENT[0]} / {STUDENT[1]}  (Klasse {CLASS_NAME}, Code {bfi1.class_code})")

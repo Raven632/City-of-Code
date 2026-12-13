@@ -1,0 +1,72 @@
+# City of Code mit Docker: Caddy (HTTPS) -> nginx (Frontend, /api) -> Flask (gunicorn) -> SQLite
+#
+# Lokal:   docker compose up -d --build                 ->  http://localhost
+# Server:  in .env  SITE_ADDRESS=cityofcode.de, www.cityofcode.de  setzen, dann dasselbe Kommando
+#          -> https://cityofcode.de, das Zertifikat holt Caddy automatisch (Let's Encrypt)
+# Anleitung für einen VPS: docs/deploy.ru.md
+# Kleiner Server (1 GB RAM): Seite lokal bauen (deploy/pack.ps1 -Prebuilt) und in .env
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.micro.yml  setzen
+#
+# Testkonten (optional, nur auf leerer Datenbank):
+#   eigener Rechner:  docker compose exec backend python seed.py --demo   (herr_mueller/lehrer123, Code AB12CD)
+#   Server:           docker compose exec -e SEED_TEACHER_PASSWORD=... -e SEED_STUDENT_PASSWORD=... backend python seed.py
+#                     (eigene Passwörter, zufälliger Klassencode; siehe docs/deploy.ru.md, Schritt 7)
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      # leer = der Server erzeugt einen zufälligen Schlüssel und speichert ihn im Volume
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+    volumes:
+      - db-data:/app/instance
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    # kein eigener Port: nur Caddy spricht mit nginx
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # ":80" = nur HTTP (lokal); mit Domain(s) holt Caddy HTTPS-Zertifikate
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Zertifikate behalten, sonst fragt Caddy bei jedem Neustart neu an (Limits von Let's Encrypt)
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+    logging: *logging
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
