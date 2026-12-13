@@ -7,3 +7,5 @@ venv/
 *.sqlite3
 .DS_Store
 instance/
+node-v*/
+frontend/dist/
