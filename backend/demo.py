@@ -294,8 +294,8 @@ Demo-Konten, Passwort für alle drei: {password}
 Sie können auch ein eigenes Konto anlegen: „Registrieren“, Rolle Lehrkraft,
 mit dem Zugangscode. Schülerinnen und Schüler brauchen ebenfalls den
 Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei
-der Registrierung zusätzlich den Klassencode Ihrer Klasse ein; nachträglich
-lässt er sich nicht eintragen.
+der Registrierung zusätzlich den Klassencode Ihrer Klasse ein. Wer schon ein
+Konto hat, trägt den Klassencode im Spiel über das Menü oben rechts ein.
 
 Ein kurzes Video mit einem Rundgang ist angehängt.
 

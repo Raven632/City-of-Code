@@ -46,6 +46,12 @@ export class CityScene extends Phaser.Scene {
         this.dpr = 1;
         this.haze = new Map();              // zone -> { gfx, opened }
         this.zoneDim = new Map();           // zone -> { objects[], opened } (Objekte gesperrter Bezirke mit Schleier-Textur)
+        this.reducedMotion = false;         // reduced motion: setzt cityGame.js (core/motion.js)
+    }
+
+    // reduced motion: Dauer einer Kamerafahrt oder großen Bewegung, 0 = sofort
+    motion(ms) {
+        return this.reducedMotion ? 0 : ms;
     }
 
     // Kamera-Zoom in logischen Einheiten (wie bei dpr 1)
@@ -354,6 +360,7 @@ export class CityScene extends Phaser.Scene {
         const p = iso(x, y);
         const cam = this.cameras.main;
         zoom = this.clampZoom(zoom);
+        duration = this.motion(duration);   // reduced motion
         const shift = (this.viewInset || 0) / 2 / zoom;      // CSS-Pixel / logischer Zoom = Welteinheiten
         cam.pan(p.x + shift, p.y + TH / 2, duration, "Sine.easeInOut");
         cam.zoomTo(zoom * this.dpr, duration, "Sine.easeInOut");
@@ -420,6 +427,7 @@ export class CityScene extends Phaser.Scene {
     }
 
     updateZones(unlocked, animate) {
+        animate = animate && !this.reducedMotion;   // reduced motion: Bezirk sofort offen
         for (const [z, haze] of this.haze) {
             const open = unlocked.includes(z);
             const label = this.zoneLabels.get(z);
@@ -545,6 +553,12 @@ export class CityScene extends Phaser.Scene {
     constructionEffect(entry) {
         const { image, size, x, y } = entry;
         const center = iso(x + size.width / 2, y + size.height / 2);
+        // reduced motion: kein Hochwachsen und kein Staub, nur kurz einblenden
+        if (this.reducedMotion) {
+            image.setAlpha(0.3);
+            this.tweens.add({ targets: image, alpha: 1, duration: 300 });
+            return;
+        }
         image.setScale(S, S * 0.1).setAlpha(0.3);
         this.tweens.add({ targets: image, scaleY: S, alpha: 1, duration: 650, ease: "Back.easeOut" });
         this.cardDust(center.x, center.y, image.depth + 5, entry.b.code);
@@ -553,6 +567,7 @@ export class CityScene extends Phaser.Scene {
     // Leiser Baustaub: neutrale Staubwolke am Boden und ein paar Kartonschnipsel in Karton-, Wand- und
     // Dachfarbe des Gebäudes (normale Mischung, kein Leuchten)
     cardDust(x, y, depth, code) {
+        if (this.reducedMotion) return;     // reduced motion
         const look = BUILDINGS[code];
         const colors = [0xf3f1ec, 0xe2ddd3];
         if (look) colors.push(mix(look.wall, 0xf3f1ec, 0.4), mix(look.roof, 0xf3f1ec, 0.16));
@@ -577,7 +592,8 @@ export class CityScene extends Phaser.Scene {
             fontFamily: "Segoe UI, system-ui, sans-serif", fontSize: "15px", color,
             stroke: "#3a4048", strokeThickness: 4
         }).setOrigin(0.5).setDepth(160000).setResolution(2);
-        this.tweens.add({ targets: label, y: p.y - 60, alpha: 0, duration: 1800, ease: "Sine.easeOut", onComplete: () => label.destroy() });
+        // reduced motion: Text bleibt stehen und blendet nur aus
+        this.tweens.add({ targets: label, y: this.reducedMotion ? p.y : p.y - 60, alpha: 0, duration: 1800, ease: "Sine.easeOut", onComplete: () => label.destroy() });
     }
 
     // ------------------------------------------------------------------
@@ -734,7 +750,7 @@ export class CityScene extends Phaser.Scene {
                 break;
             case "signals":
                 if (!this.signals.length) this.placeSignals();
-                this.signals.forEach((s, i) => { s.setScale(S, 0); this.tweens.add({ targets: s, scaleY: S, delay: i * 60, duration: 300, ease: "Back.easeOut" }); });
+                if (!this.reducedMotion) this.signals.forEach((s, i) => { s.setScale(S, 0); this.tweens.add({ targets: s, scaleY: S, delay: i * 60, duration: 300, ease: "Back.easeOut" }); });   // reduced motion
                 break;
             case "lamps":
                 this.nightShift(5, true);
@@ -756,6 +772,7 @@ export class CityScene extends Phaser.Scene {
             const p = iso(tx, ty);
             const stake = this.add.image(p.x, p.y + TH / 2, "stake").setOrigin(0.5, 1).setScale(S, 0).setDepth(depthOf(tx, ty));
             this.worldLayer.add(stake);
+            if (this.reducedMotion) return stake.setScale(S);   // reduced motion: Pflöcke stehen gleich
             this.tweens.add({ targets: stake, scaleY: S, delay: i * 150, duration: 300, ease: "Back.easeOut" });
         });
     }
@@ -767,11 +784,13 @@ export class CityScene extends Phaser.Scene {
             const p = iso(tx, ty);
             const crate = this.add.image(p.x, p.y - 80, "crate").setScale(S).setDepth(depthOf(tx, ty));
             this.worldLayer.add(crate);
+            if (this.reducedMotion) { crate.y = p.y; continue; }   // reduced motion: Kisten stehen gleich am Boden
             this.tweens.add({ targets: crate, y: p.y, delay: i * 140, duration: 500, ease: "Bounce.easeOut" });
         }
     }
 
     coinBurst(x, y, texture = "coin") {
+        if (this.reducedMotion) return;     // reduced motion: Münzen zählt die Kopfzeile
         const p = iso(x, y);
         const burst = this.add.particles(p.x, p.y - 30, texture, {
             speed: { min: 80, max: 180 }, angle: { min: 220, max: 320 }, gravityY: 260, lifespan: 1200,
@@ -835,22 +854,45 @@ export class CityScene extends Phaser.Scene {
         });
     }
 
-    // Finale: Kameraflug über die eigene Stadt
+    // Finale: Kameraflug über die eigene Stadt. Gibt skip() zurück: springt ans Ende (Esc, Klick, Tippen).
     flyover(onDone) {
         const placed = this.state.buildings.filter(b => b.x != null);
         const stops = [1, 2, 3, 4].map(z => this.map.zones[z]).filter(Boolean);
         const uni = placed.find(b => b.code === "universitaet");
         const cam = this.cameras.main;
+        const timers = [];
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            timers.forEach(timer => timer.remove(false));
+            onDone?.();
+        };
+        // überspringen: laufende Fahrt anhalten, ganze Stadt zeigen
+        const skip = () => {
+            if (done) return;
+            cam.panEffect.reset();
+            cam.zoomEffect.reset();
+            this.fitCamera();
+            finish();
+        };
+        // reduced motion: kein Flug, nur ein kurzer ruhiger Überblick über die ganze Stadt
+        if (this.reducedMotion) {
+            this.fitCamera();
+            timers.push(this.time.delayedCall(1500, finish));
+            return { skip };
+        }
         let delay = 0;
         stops.forEach(zone => {
-            this.time.delayedCall(delay, () => this.focusTile(zone.cx, zone.cy, 0.9, 1800));
+            timers.push(this.time.delayedCall(delay, () => this.focusTile(zone.cx, zone.cy, 0.9, 1800)));
             delay += 2300;
         });
-        this.time.delayedCall(delay, () => {
+        timers.push(this.time.delayedCall(delay, () => {
             if (uni) this.focusTile(uni.x + 3, uni.y + 3, 1.2, 2000);
             else this.fitCamera();
-        });
-        this.time.delayedCall(delay + 2600, () => { cam.zoomTo(cam.zoom * 0.7, 1500); onDone?.(); });
+        }));
+        timers.push(this.time.delayedCall(delay + 2600, () => { cam.zoomTo(cam.zoom * 0.7, 1500); finish(); }));
+        return { skip };
     }
 
     // ------------------------------------------------------------------
@@ -975,7 +1017,7 @@ export class CityScene extends Phaser.Scene {
             const mx = view.width * 0.12, my = view.height * 0.12;
             if (c.x > view.x + mx && c.x < view.right - mx && c.y > view.y + my && c.y < view.bottom - my) return;
         }
-        cam.pan(c.x, c.y, 400, "Sine.easeInOut", true);
+        cam.pan(c.x, c.y, this.motion(400), "Sine.easeInOut", true);   // reduced motion
     }
 
     cancelPlacement(notify = true, reason = null) {
@@ -1062,7 +1104,7 @@ export class CityScene extends Phaser.Scene {
         const view = this.cameras.main.worldView;
         const mx = view.width * 0.18, my = view.height * 0.18;
         if (c.x < view.x + mx || c.x > view.right - mx || c.y < view.y + my || c.y > view.bottom - my) {
-            this.cameras.main.pan(c.x, c.y, 250, "Sine.easeOut");
+            this.cameras.main.pan(c.x, c.y, this.motion(250), "Sine.easeOut");   // reduced motion
         }
     }
 

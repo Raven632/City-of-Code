@@ -10,7 +10,7 @@ export default [
         week: 4,
         key: "level_11",
         npc: "elias",
-        title: { de: "Wohnungsnot", en: "Housing Shortage" },
+        title: { de: "Wohnungsnot", en: "Housing shortage" },
         concept: { de: "for-Schleife, range()", en: "for loop, range()" },
         unlock: [{ code: "wohnhaus", count: 9 }, { code: "wohnkomplex", count: 1 }],
         hook: {
@@ -59,7 +59,7 @@ export default [
         ],
         starter: {
             de: "# Mission 11: Wohnungsnot\n# Wohnhaus 1 steht schon. Elias braucht Pläne für Wohnhaus 2 bis 10.\n# So wären es neun fast gleiche Zeilen:\nprint(\"Wohnhaus 2 geplant\")\nprint(\"Wohnhaus 3 geplant\")\n# ...\n\n# 1) Ersetze die Zeilen oben durch eine for-Schleife mit range().\n#    Jede Zeile soll genau so aussehen:  Wohnhaus 2 geplant\n# 2) Plane danach (nicht eingerückt) einmal den Wohnkomplex:  Wohnkomplex geplant\n",
-            en: "# Mission 11: Housing Shortage\n# House 1 already exists. Elias needs plans for houses 2 to 10.\n# Done like this, it would take nine almost identical lines:\nprint(\"Wohnhaus 2 geplant\")\nprint(\"Wohnhaus 3 geplant\")\n# ...\n\n# 1) Replace the lines above with a for loop using range().\n#    Each line must look exactly like this:  Wohnhaus 2 geplant\n# 2) Afterwards (not indented), plan the residential complex once:  Wohnkomplex geplant\n"
+            en: "# Mission 11: Housing shortage\n# House 1 already exists. Elias needs plans for houses 2 to 10.\n# Done like this, it would take nine almost identical lines:\nprint(\"Wohnhaus 2 geplant\")\nprint(\"Wohnhaus 3 geplant\")\n# ...\n\n# 1) Replace the lines above with a for loop using range().\n#    Each line must look exactly like this:  Wohnhaus 2 geplant\n# 2) Afterwards (not indented), plan the residential complex once:  Wohnkomplex geplant\n"
         },
         inputs: null,
         hints: [
@@ -94,7 +94,7 @@ export default [
         week: 4,
         key: "level_12",
         npc: "jonas",
-        title: { de: "Holzversorgung", en: "Wood Supply" },
+        title: { de: "Holzversorgung", en: "Wood supply" },
         concept: { de: "Schleife + Akkumulator", en: "Loop + accumulator" },
         unlock: [{ code: "forstbetrieb", count: 1 }],
         hook: {
@@ -143,7 +143,7 @@ export default [
         ],
         starter: {
             de: "# Mission 12: Holzversorgung\n# Heute kommen 5 Lieferungen mit je 10 Holz. Das Lager ist am Anfang leer.\nholz = 0\n\n# Lass eine for-Schleife 5-mal laufen und zähle bei jeder Lieferung 10 Holz dazu.\n\n\n# Gib am Ende den Holzbestand aus.\nprint(holz)\n",
-            en: "# Mission 12: Wood Supply\n# Today 5 deliveries of 10 wood each arrive. The store is empty at the start.\nholz = 0\n\n# Let a for loop run 5 times and add 10 wood for every delivery.\n\n\n# Print the wood stock at the end.\nprint(holz)\n"
+            en: "# Mission 12: Wood supply\n# Today 5 deliveries of 10 wood each arrive. The store is empty at the start.\nholz = 0\n\n# Let a for loop run 5 times and add 10 wood for every delivery.\n\n\n# Print the wood stock at the end.\nprint(holz)\n"
         },
         inputs: null,
         hints: [
@@ -178,7 +178,7 @@ export default [
         week: 4,
         key: "level_13",
         npc: "karim",
-        title: { de: "Die Nachtschicht", en: "The Night Shift" },
+        title: { de: "Die Nachtschicht", en: "The night shift" },
         concept: { de: "while-Schleife", en: "while loop" },
         unlock: [{ code: "strassenmeisterei", count: 1 }],
         hook: {
@@ -227,7 +227,7 @@ export default [
         ],
         starter: {
             de: "# Mission 13: Die Nachtschicht\n# Noch leuchtet keine Lampe.\nlampen = 0\n\n# Solange weniger als 5 Lampen leuchten:\n#   1) eine Lampe mehr einschalten (Zähler lampen erhöhen)\n#   2) melden:  Lampe 1 aktiviert, Lampe 2 aktiviert, ...\n\n",
-            en: "# Mission 13: The Night Shift\n# No lamp is on yet.\nlampen = 0\n\n# As long as fewer than 5 lamps are on:\n#   1) switch on one more lamp (increase the counter lampen)\n#   2) report:  Lampe 1 aktiviert, Lampe 2 aktiviert, ...\n\n"
+            en: "# Mission 13: The night shift\n# No lamp is on yet.\nlampen = 0\n\n# As long as fewer than 5 lamps are on:\n#   1) switch on one more lamp (increase the counter lampen)\n#   2) report:  Lampe 1 aktiviert, Lampe 2 aktiviert, ...\n\n"
         },
         inputs: null,
         hints: [
@@ -262,7 +262,7 @@ export default [
         week: 4,
         key: "level_14",
         npc: "jonas",
-        title: { de: "Der Müllkreislauf", en: "The Waste Cycle" },
+        title: { de: "Der Müllkreislauf", en: "The waste cycle" },
         concept: { de: "Schleife + if", en: "Loop + if" },
         unlock: [{ code: "recyclingzentrum", count: 1 }],
         hook: {
@@ -311,7 +311,7 @@ export default [
         ],
         starter: {
             de: "# Mission 14: Der Müllkreislauf\n# 1) Leere mit einer for-Schleife die Behälter 1 bis 5. Für jeden Behälter erscheint:\n#    Behälter 1 geleert\n# 2) Prüfe in der Schleife mit if, ob es der letzte Behälter ist. Nur dann erscheint zusätzlich:\n#    Tour abgeschlossen\n\nfor behaelter in range(5):\n    print(behaelter)\n",
-            en: "# Mission 14: The Waste Cycle\n# 1) Use a for loop to empty containers 1 to 5. For every container this appears:\n#    Behälter 1 geleert\n# 2) Inside the loop, use if to check whether it is the last container. Only then this appears as well:\n#    Tour abgeschlossen\n\nfor behaelter in range(5):\n    print(behaelter)\n"
+            en: "# Mission 14: The waste cycle\n# 1) Use a for loop to empty containers 1 to 5. For every container this appears:\n#    Behälter 1 geleert\n# 2) Inside the loop, use if to check whether it is the last container. Only then this appears as well:\n#    Tour abgeschlossen\n\nfor behaelter in range(5):\n    print(behaelter)\n"
         },
         inputs: null,
         hints: [

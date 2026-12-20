@@ -8,12 +8,12 @@ export default [
         week: 2,
         key: "level_05",
         npc: "karim",
-        title: { de: "Energieversorgung", en: "Power Supply" },
+        title: { de: "Energieversorgung", en: "Power supply" },
         concept: { de: "input(), int(), Rechnen, f-String", en: "input(), int(), calculations, f-strings" },
         unlock: [{ code: "stromstation", count: 1 }],
         hook: {
-            de: "Hallo, ich bin Karim – Technik und Infrastruktur sind mein Revier. Die ersten Gebäude stehen, aber sobald es dunkel wird, sieht man nichts mehr. Ich will eine Stromstation anschließen, doch vorher muss das System wissen, wie viel Energie sie verbraucht. Die Betriebsstunden ändern sich jeden Tag – das Programm muss sie also selbst abfragen und damit rechnen.",
-            en: "Hi, I'm Karim – technology and infrastructure are my thing. The first buildings are up, but as soon as it gets dark you can't see a thing. I want to connect a power station, but first the system has to know how much energy it uses. The operating hours change every day – so the program has to ask for them and calculate with them itself."
+            de: "Hallo, ich bin Karim und kümmere mich um Technik und Leitungen. Zu jedem Gerät notiere ich die Wattzahl, die neue Stromstation hat {{leistung}} Watt. Bevor ich sie anschließe, muss das System wissen, wie viel Energie sie verbraucht. Die Betriebsstunden ändern sich jeden Tag, also soll das Programm sie abfragen und selbst rechnen.",
+            en: "Hi, I'm Karim and I look after technology and cables. I write down the wattage of every device, and the new power station has {{leistung}} watts. Before I connect it, the system has to know how much energy it uses. The operating hours change every day, so the program should ask for them and do the maths itself."
         },
         decision: {
             question: {
@@ -57,7 +57,7 @@ export default [
         ],
         starter: {
             de: "# Mission 5: Energieversorgung\n# Die Stromstation hat eine Leistung von {{leistung}} Watt.\n\n# 1) Frage die Betriebsstunden mit input() ab und wandle sie mit int() in eine Zahl um.\nstunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\n\n# 2) Berechne den Verbrauch: Stunden mal Leistung.\nverbrauch = 0\n\n# 3) Gib den Verbrauch mit einem f-String aus, z. B.: Verbrauch: {{verbrauch}} Wh\nprint(\"Verbrauch:\")\n",
-            en: "# Mission 5: Power Supply\n# The power station has a power of {{leistung}} watts.\n\n# 1) Ask for the operating hours with input() and convert them to a number with int().\nstunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\n\n# 2) Calculate the consumption: hours times power.\nverbrauch = 0\n\n# 3) Print the consumption with an f-string, e.g.: Verbrauch: {{verbrauch}} Wh\nprint(\"Verbrauch:\")\n"
+            en: "# Mission 5: Power supply\n# The power station has a power of {{leistung}} watts.\n\n# 1) Ask for the operating hours with input() and convert them to a number with int().\nstunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\n\n# 2) Calculate the consumption: hours times power.\nverbrauch = 0\n\n# 3) Print the consumption with an f-string, e.g.: Verbrauch: {{verbrauch}} Wh\nprint(\"Verbrauch:\")\n"
         },
         inputs: ["{{stunden}}"],
         hints: [
@@ -77,12 +77,12 @@ export default [
         ],
         solution: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n",
         payoff: {
-            de: "Die Stromstation summt los. In den Fenstern gehen die Lichter an, die Straßenlaternen flackern auf, und an der Station leuchten die Anzeigen. Die Stadt erwacht.",
-            en: "The power station hums to life. Lights come on in the windows, the street lamps flicker on and the displays at the station light up. The city is awakening."
+            de: "Die Stromstation läuft mit {{leistung}} Watt, ich habe es nachgemessen. In den Fenstern und an den Straßenlaternen ist jetzt Licht.",
+            en: "The power station runs at {{leistung}} watts, I measured it. There is light in the windows and in the street lamps now."
         },
         tease: {
-            de: "Mit dem Licht kommen die Menschen. Mira braucht dringend Hilfe – immer mehr Leute wollen sich in der Stadt anmelden …",
-            en: "With the light come the people. Mira urgently needs help – more and more people want to register in the city …"
+            de: "Seit es Strom gibt, wollen mehr Leute in die Stadt ziehen. Mira braucht ein Programm, mit dem sie sich anmelden können.",
+            en: "Since there is power, more people want to move to the city. Mira needs a program they can register with."
         },
         reaction: "power"
     },
@@ -92,7 +92,7 @@ export default [
         week: 2,
         key: "level_06",
         npc: "mira",
-        title: { de: "Bürgerregistrierung", en: "Citizen Registration" },
+        title: { de: "Bürgerregistrierung", en: "Citizen registration" },
         concept: { de: "mehrere Inputs, f-String", en: "multiple inputs, f-strings" },
         unlock: [{ code: "buergerbuero", count: 1 }],
         hook: {
@@ -141,7 +141,7 @@ export default [
         ],
         starter: {
             de: "# Mission 6: Bürgerregistrierung\n# 1) Frage den Vornamen und den Nachnamen mit zwei input()-Befehlen ab.\nvorname = input(\"Vorname: \")\n\n\n# 2) Begrüße die Person mit einem f-String, z. B.: Willkommen, Mia Schulz!\nprint(\"Willkommen!\")\n",
-            en: "# Mission 6: Citizen Registration\n# 1) Ask for the first name and the last name with two input() commands.\nvorname = input(\"Vorname: \")\n\n\n# 2) Greet the person with an f-string, e.g.: Willkommen, Mia Schulz!\nprint(\"Willkommen!\")\n"
+            en: "# Mission 6: Citizen registration\n# 1) Ask for the first name and the last name with two input() commands.\nvorname = input(\"Vorname: \")\n\n\n# 2) Greet the person with an f-string, e.g.: Willkommen, Mia Schulz!\nprint(\"Willkommen!\")\n"
         },
         inputs: ["Mia", "Schulz"],
         hints: [
@@ -176,7 +176,7 @@ export default [
         week: 2,
         key: "level_07",
         npc: "mira",
-        title: { de: "Das Stadtbudget", en: "The City Budget" },
+        title: { de: "Das Stadtbudget", en: "The city budget" },
         concept: { de: "float(), Berechnung", en: "float(), calculations" },
         unlock: [{ code: "bank", count: 1 }],
         hook: {
@@ -225,7 +225,7 @@ export default [
         ],
         starter: {
             de: "# Mission 7: Das Stadtbudget\n# 1) Frage das Stadtbudget und die Ausgaben ab\n#    und wandle beide Eingaben mit float() in Kommazahlen um.\nbudget = input(\"Stadtbudget: \")\nausgaben = input(\"Ausgaben: \")\n\n# 2) Berechne, wie viel Geld übrig bleibt.\nrest = 0\n\n# 3) Gib den Rest mit zwei Nachkommastellen aus, z. B.: Verbleibend: 1299.50 Euro\nprint(f\"Verbleibend: {rest} Euro\")\n",
-            en: "# Mission 7: The City Budget\n# 1) Ask for the city budget and the expenses\n#    and convert both inputs to decimal numbers with float().\nbudget = input(\"Stadtbudget: \")\nausgaben = input(\"Ausgaben: \")\n\n# 2) Calculate how much money is left.\nrest = 0\n\n# 3) Print what is left with two decimal places, e.g.: Verbleibend: 1299.50 Euro\nprint(f\"Verbleibend: {rest} Euro\")\n"
+            en: "# Mission 7: The city budget\n# 1) Ask for the city budget and the expenses\n#    and convert both inputs to decimal numbers with float().\nbudget = input(\"Stadtbudget: \")\nausgaben = input(\"Ausgaben: \")\n\n# 2) Calculate how much money is left.\nrest = 0\n\n# 3) Print what is left with two decimal places, e.g.: Verbleibend: 1299.50 Euro\nprint(f\"Verbleibend: {rest} Euro\")\n"
         },
         inputs: ["2500", "1200.50"],
         hints: [
@@ -260,7 +260,7 @@ export default [
         week: 3,
         key: "level_08",
         npc: "mira",
-        title: { de: "Das Rathaus", en: "The Town Hall" },
+        title: { de: "Das Rathaus", en: "The town hall" },
         concept: { de: "Vergleich, if/else", en: "comparisons, if/else" },
         unlock: [{ code: "rathaus", count: 1 }],
         hook: {
@@ -309,7 +309,7 @@ export default [
         ],
         starter: {
             de: "# Mission 8: Das Rathaus\n# Das Rathaus wird erst ab 10 Einwohnern gebaut.\neinwohner = int(input(\"Einwohnerzahl: \"))\n\n# Entscheide mit if/else:\n#   mindestens 10 Einwohner  ->  Rathaus bereit\n#   sonst                    ->  Noch nicht bereit\nprint(\"Rathaus bereit\")\n",
-            en: "# Mission 8: The Town Hall\n# The town hall is only built from 10 residents on.\neinwohner = int(input(\"Einwohnerzahl: \"))\n\n# Decide with if/else:\n#   at least 10 residents  ->  Rathaus bereit\n#   otherwise              ->  Noch nicht bereit\nprint(\"Rathaus bereit\")\n"
+            en: "# Mission 8: The town hall\n# The town hall is only built from 10 residents on.\neinwohner = int(input(\"Einwohnerzahl: \"))\n\n# Decide with if/else:\n#   at least 10 residents  ->  Rathaus bereit\n#   otherwise              ->  Noch nicht bereit\nprint(\"Rathaus bereit\")\n"
         },
         inputs: ["12"],
         hints: [
@@ -344,7 +344,7 @@ export default [
         week: 3,
         key: "level_09",
         npc: "nele",
-        title: { de: "Feueralarm", en: "Fire Alarm" },
+        title: { de: "Feueralarm", en: "Fire alarm" },
         concept: { de: "and, not", en: "and, not" },
         unlock: [{ code: "feuerwehr", count: 2 }],
         hook: {
@@ -393,7 +393,7 @@ export default [
         ],
         starter: {
             de: "# Mission 9: Feueralarm\n# Ein Einsatz darf nur starten, wenn es brennt UND die Zufahrt NICHT blockiert ist.\nfeuer = True\nzufahrt_blockiert = False\n\n# Verbinde beide Bedingungen mit and und not:\nif feuer:\n    print(\"Einsatz starten\")\nelse:\n    print(\"Einsatz nicht möglich\")\n",
-            en: "# Mission 9: Fire Alarm\n# A mission may only start if there is a fire AND the access road is NOT blocked.\nfeuer = True\nzufahrt_blockiert = False\n\n# Connect both conditions with and and not:\nif feuer:\n    print(\"Einsatz starten\")\nelse:\n    print(\"Einsatz nicht möglich\")\n"
+            en: "# Mission 9: Fire alarm\n# A mission may only start if there is a fire AND the access road is NOT blocked.\nfeuer = True\nzufahrt_blockiert = False\n\n# Connect both conditions with and and not:\nif feuer:\n    print(\"Einsatz starten\")\nelse:\n    print(\"Einsatz nicht möglich\")\n"
         },
         inputs: null,
         hints: [
@@ -428,7 +428,7 @@ export default [
         week: 3,
         key: "level_10",
         npc: "karim",
-        title: { de: "Verkehrssteuerung", en: "Traffic Control" },
+        title: { de: "Verkehrssteuerung", en: "Traffic control" },
         concept: { de: "if/elif/else, or", en: "if/elif/else, or" },
         unlock: [{ code: "verkehrszentrale", count: 1 }],
         hook: {
@@ -477,7 +477,7 @@ export default [
         ],
         starter: {
             de: "# Mission 10: Verkehrssteuerung\n# Die Verkehrszentrale schaltet die Signale an den Kreuzungen.\nsignal = \"grün\"\nstoerung = False\n\n# Regeln:\n#   signal ist \"rot\" ODER es gibt eine Störung  ->  Stopp\n#   signal ist \"gelb\"                          ->  Achtung\n#   sonst                                      ->  Weg frei\nif signal == \"rot\":\n    print(\"Stopp\")\n",
-            en: "# Mission 10: Traffic Control\n# The traffic control centre switches the signals at the crossings.\nsignal = \"grün\"\nstoerung = False\n\n# Rules:\n#   signal is \"rot\" OR there is a fault  ->  Stopp\n#   signal is \"gelb\"                     ->  Achtung\n#   otherwise                            ->  Weg frei\nif signal == \"rot\":\n    print(\"Stopp\")\n"
+            en: "# Mission 10: Traffic control\n# The traffic control centre switches the signals at the crossings.\nsignal = \"grün\"\nstoerung = False\n\n# Rules:\n#   signal is \"rot\" OR there is a fault  ->  Stopp\n#   signal is \"gelb\"                     ->  Achtung\n#   otherwise                            ->  Weg frei\nif signal == \"rot\":\n    print(\"Stopp\")\n"
         },
         inputs: null,
         hints: [

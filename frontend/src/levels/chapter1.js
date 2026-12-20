@@ -8,12 +8,12 @@ export default [
         week: 1,
         key: "level_01",
         npc: "barbara",
-        title: { de: "Systemstart", en: "System Start" },
+        title: { de: "Systemstart", en: "System start" },
         concept: { de: "print(), Strings, Fehler", en: "print(), strings, errors" },
         unlock: [{ code: "bauamt", count: 1 }],
         hook: {
-            de: "Willkommen, Bürgermeisterin oder Bürgermeister. Dieses Gebiet sollte einmal eine moderne Stadt werden. Das Gelände ist vorbereitet, erste Wege sind angelegt – doch die eigentliche Stadt wurde nie fertiggestellt. Jetzt übernimmst du. Zuerst müssen wir das Stadtsystem starten.",
-            en: "Welcome, Mayor. This area was meant to become a modern city. The land is prepared and the first paths are laid out – but the city itself was never finished. Now it's your turn. First we have to start the city system."
+            de: "Willkommen, Bürgermeisterin oder Bürgermeister. Ich bin Barbara und führe den Stadtplan. Darauf ist bisher wenig abgehakt: Das Gelände ist vorbereitet, ein paar Wege sind angelegt, Gebäude gibt es noch keine. Zuerst muss das Stadtsystem laufen, danach trage ich das Bauamt als erstes Gebäude ein.",
+            en: "Welcome, Mayor. I'm Barbara and I keep the city plan. Not much on it is ticked off yet: the land is prepared and a few paths are laid out, but there are no buildings. First the city system has to run, then I can add the building authority as the first building."
         },
         decision: {
             question: {
@@ -41,8 +41,8 @@ export default [
         learn: {
             title: { de: "print() und Strings", en: "print() and strings" },
             text: {
-                de: "print() zeigt einen Wert im Terminal an. Texte (Strings) stehen in Anführungszeichen, Zahlen nicht. Eine Variable speichert einen Wert unter einem Namen. Schreibt man den Namen falsch, meldet Python einen NameError – Fehler sind Informationen, keine Strafe: Die Meldung sagt dir, in welcher Zeile du suchen musst.",
-                en: "print() shows a value in the terminal. Text (strings) goes inside quotation marks, numbers don't. A variable stores a value under a name. If you misspell the name, Python reports a NameError – errors are information, not punishment: the message tells you which line to look at."
+                de: "print() zeigt einen Wert im Terminal an. Texte (Strings) stehen in Anführungszeichen, Zahlen nicht. Eine Variable speichert einen Wert unter einem Namen. Schreibt man den Namen falsch, meldet Python einen NameError. Die Meldung nennt die Zeile, in der du suchen musst, und den Namen, den Python nicht kennt.",
+                en: "print() shows a value in the terminal. Text (strings) goes inside quotation marks, numbers don't. A variable stores a value under a name. If you misspell the name, Python reports a NameError. The message names the line to look at and the name Python does not know."
             },
             example: "print(\"Barbara\")\nprint(29)\n\nstadt = \"CITY OF CODE\"\nprint(stadt)"
         },
@@ -57,7 +57,7 @@ export default [
         ],
         starter: {
             de: "# Mission 1: Systemstart\n# 1) Gib einen Namen und ein Alter mit zwei print()-Befehlen aus.\n\n\n# 2) Barbara hat das Stadtsystem vorbereitet, aber eine Zeile enthält einen Fehler.\n#    Führe den Code aus, lies die Fehlermeldung und repariere die Zeile.\nstadt = \"CITY OF CODE\"\nprint(stdat)\n",
-            en: "# Mission 1: System Start\n# 1) Print a name and an age with two print() commands.\n\n\n# 2) Barbara prepared the city system, but one line contains an error.\n#    Run the code, read the error message and fix the line.\nstadt = \"CITY OF CODE\"\nprint(stdat)\n"
+            en: "# Mission 1: System start\n# 1) Print a name and an age with two print() commands.\n\n\n# 2) Barbara prepared the city system, but one line contains an error.\n#    Run the code, read the error message and fix the line.\nstadt = \"CITY OF CODE\"\nprint(stdat)\n"
         },
         inputs: null,
         hints: [
@@ -77,8 +77,8 @@ export default [
         ],
         solution: "print(\"Leon\")\nprint(17)\n\nstadt = \"CITY OF CODE\"\nprint(stadt)\n",
         payoff: {
-            de: "Das Bauamt steht. Vermessungsmarkierungen erscheinen – ab jetzt kann geplant und gebaut werden.",
-            en: "The building authority is up. Survey markers appear – from now on we can plan and build."
+            de: "Das Bauamt steht, ich habe es im Stadtplan abgehakt. Auf dem Gelände sind jetzt Vermessungsmarkierungen zu sehen: Dort kann gebaut werden.",
+            en: "The building authority is up and ticked off on my city plan. Survey markers now show on the land: that is where we can build."
         },
         tease: {
             de: "Eine Stadt braucht einen Namen. Wie soll deine heißen?",
@@ -92,12 +92,12 @@ export default [
         week: 1,
         key: "level_02",
         npc: "barbara",
-        title: { de: "Der Name der Stadt", en: "The Name of the City" },
+        title: { de: "Der Name der Stadt", en: "The name of the city" },
         concept: { de: "Variablen, Strings", en: "Variables, strings" },
         unlock: [{ code: "ortsschild", count: 1 }],
         hook: {
-            de: "Das Bauamt läuft – aber auf jedem Formular steht noch »Stadt ohne Namen«. Bevor wir ein Ortsschild aufstellen und die ersten Menschen begrüßen, braucht die Stadt einen Namen. Und das System soll ihn sich merken, damit wir ihn nicht überall neu eintippen müssen.",
-            en: "The building authority is running – but every form still says \"City without a name\". Before we put up a town sign and welcome the first people, the city needs a name. And the system should remember it, so we don't have to type it in again everywhere."
+            de: "Das Bauamt läuft, aber oben auf meinem Stadtplan und auf jedem Formular steht noch »Stadt ohne Namen«. Bevor wir am Stadteingang ein Ortsschild aufstellen, braucht die Stadt einen Namen. Das System soll ihn sich merken, damit niemand ihn überall neu eintippen muss.",
+            en: "The building authority is running, but the top of my city plan and every form still say \"City without a name\". Before we put up a town sign at the entrance, the city needs a name. The system should remember it, so nobody has to type it in again everywhere."
         },
         decision: {
             question: {
@@ -141,7 +141,7 @@ export default [
         ],
         starter: {
             de: "# Mission 2: Der Name der Stadt\n# 1) Lege die Variable stadtname an und speichere darin den Namen deiner Stadt.\n#    Ein Name ist ein Text – er steht in Anführungszeichen.\n\n\n# 2) Gib den Inhalt der Variable mit print() aus.\n\n",
-            en: "# Mission 2: The Name of the City\n# 1) Create the variable stadtname and store your city's name in it.\n#    A name is text – it goes inside quotation marks.\n\n\n# 2) Print the content of the variable with print().\n\n"
+            en: "# Mission 2: The name of the city\n# 1) Create the variable stadtname and store your city's name in it.\n#    A name is text – it goes inside quotation marks.\n\n\n# 2) Print the content of the variable with print().\n\n"
         },
         inputs: null,
         hints: [
@@ -161,12 +161,12 @@ export default [
         ],
         solution: "stadtname = \"Nova City\"\nprint(stadtname)\n",
         payoff: {
-            de: "Das Ortsschild steht am Stadteingang – mit deinem Stadtnamen darauf. Ab jetzt weiß jeder, der ankommt, wo er ist.",
-            en: "The town sign stands at the city entrance – with your city's name on it. From now on everyone who arrives knows where they are."
+            de: "Das Ortsschild steht am Stadteingang, mit deinem Stadtnamen darauf. Den Namen habe ich auch oben in den Stadtplan geschrieben.",
+            en: "The town sign stands at the city entrance with your city's name on it. I have also written the name at the top of the city plan."
         },
         tease: {
-            de: "Eine Stadt mit Namen, aber ohne Menschen? Mira hat schon die ersten Familien auf ihrer Liste.",
-            en: "A city with a name but without people? Mira already has the first families on her list."
+            de: "Noch wohnt niemand in der Stadt. Mira hat die ersten Familien schon auf ihrer Liste.",
+            en: "Nobody lives in the city yet. Mira already has the first families on her list."
         },
         reaction: "sign"
     },
@@ -176,12 +176,12 @@ export default [
         week: 1,
         key: "level_03",
         npc: "mira",
-        title: { de: "Die ersten Bewohner", en: "The First Residents" },
+        title: { de: "Die ersten Bewohner", en: "The first residents" },
         concept: { de: "Zahlen, Addition", en: "Numbers, addition" },
         unlock: [{ code: "wohnhaus", count: 1 }],
         hook: {
-            de: "Hallo, ich bin Mira – ich kümmere mich um die Bürgerinnen und Bürger. Die ersten Familien möchten einziehen: {{erwachsene}} Erwachsene und {{kinder}} Kinder. Bevor ihr Wohnhaus fertig wird, muss das Einwohnerregister wissen, wie viele Menschen in der Stadt leben. Und das Register soll selbst rechnen – nicht ich im Kopf.",
-            en: "Hi, I'm Mira – I take care of the citizens. The first families want to move in: {{erwachsene}} adults and {{kinder}} children. Before their house is finished, the resident register has to know how many people live in the city. And the register should do the maths itself – not me in my head."
+            de: "Hallo, ich bin Mira und führe das Einwohnerregister. Die ersten Familien möchten einziehen: {{erwachsene}} Erwachsene und {{kinder}} Kinder. Bevor ihr Wohnhaus fertig wird, muss im Register stehen, wie viele Menschen in der Stadt leben. Beim Kopfrechnen vertue ich mich schnell, deshalb soll das Register selbst rechnen.",
+            en: "Hi, I'm Mira and I keep the resident register. The first families want to move in: {{erwachsene}} adults and {{kinder}} children. Before their house is finished, the register has to show how many people live in the city. I often miscount in my head, so the register should do the maths itself."
         },
         decision: {
             question: {
@@ -225,7 +225,7 @@ export default [
         ],
         starter: {
             de: "# Mission 3: Die ersten Bewohner\n# Die ersten Familien ziehen ein: {{erwachsene}} Erwachsene und {{kinder}} Kinder.\n# 1) Speichere die Anzahl in den Variablen erwachsene und kinder.\n\n\n# 2) Lass Python die Einwohner in der Variable einwohner zusammenzählen.\n\n\n# 3) Gib die Einwohnerzahl aus.\n\n",
-            en: "# Mission 3: The First Residents\n# The first families move in: {{erwachsene}} adults and {{kinder}} children.\n# 1) Store the numbers in the variables erwachsene (adults) and kinder (children).\n\n\n# 2) Let Python add up the residents in the variable einwohner.\n\n\n# 3) Print the number of residents.\n\n"
+            en: "# Mission 3: The first residents\n# The first families move in: {{erwachsene}} adults and {{kinder}} children.\n# 1) Store the numbers in the variables erwachsene (adults) and kinder (children).\n\n\n# 2) Let Python add up the residents in the variable einwohner.\n\n\n# 3) Print the number of residents.\n\n"
         },
         inputs: null,
         hints: [
@@ -245,12 +245,12 @@ export default [
         ],
         solution: "erwachsene = {{erwachsene}}\nkinder = {{kinder}}\neinwohner = erwachsene + kinder\nprint(einwohner)\n",
         payoff: {
-            de: "Das erste Wohnhaus ist bezogen. Die ersten Bewohnerinnen und Bewohner erscheinen und spazieren über die Wege deiner Stadt.",
-            en: "The first house is occupied. The first residents appear and stroll along the paths of your city."
+            de: "Das erste Wohnhaus ist bezogen, im Register stehen jetzt {{einwohner}} Menschen. Auf den Wegen deiner Stadt sind die ersten Leute unterwegs.",
+            en: "The first house is occupied and the register now lists {{einwohner}} people. The first residents are out on the paths of your city."
         },
         tease: {
-            de: "Mehr Menschen brauchen mehr Häuser – und Häuser brauchen Material. Elias wartet schon am Depot.",
-            en: "More people need more houses – and houses need materials. Elias is already waiting at the depot."
+            de: "Für weitere Häuser fehlt noch Baumaterial. Elias zählt am Depot schon die Holzstapel.",
+            en: "More houses need building materials first. Elias is already counting the wood piles at the depot."
         },
         reaction: "citizens"
     },
@@ -260,12 +260,12 @@ export default [
         week: 1,
         key: "level_04",
         npc: "elias",
-        title: { de: "Das Materialdepot", en: "The Material Depot" },
+        title: { de: "Das Materialdepot", en: "The material depot" },
         concept: { de: "Zuweisung, +=", en: "Assignment, +=" },
         unlock: [{ code: "lagerhaus", count: 1 }],
         hook: {
-            de: "Hi, ich bin Elias – ich plane und baue. Für die nächsten Gebäude brauchen wir ein Materialdepot. Im Depot liegen {{holz}} Einheiten Holz, und gerade sind {{lieferung}} weitere angekommen. Der Bestand im System muss stimmen, sonst planen wir mit falschen Zahlen.",
-            en: "Hi, I'm Elias – I plan and build. For the next buildings we need a material depot. There are {{holz}} units of wood in the depot, and {{lieferung}} more have just arrived. The stock in the system has to be right, otherwise we plan with the wrong numbers."
+            de: "Hi, ich bin Elias, ich plane und baue. Für die nächsten Gebäude brauchen wir ein Materialdepot. Im Depot liegen {{holz}} Einheiten Holz, laut Lieferschein sind gerade {{lieferung}} weitere angekommen. Ich baue nur mit den Zahlen aus dem System, also muss der Bestand dort stimmen.",
+            en: "Hi, I'm Elias, I plan and build. For the next buildings we need a material depot. There are {{holz}} units of wood in the depot, and the delivery note says {{lieferung}} more have just arrived. I only build with the numbers from the system, so the stock there has to be right."
         },
         decision: {
             question: {
@@ -309,7 +309,7 @@ export default [
         ],
         starter: {
             de: "# Mission 4: Das Materialdepot\n# Im Depot liegen {{holz}} Einheiten Holz. Eine Lieferung bringt {{lieferung}} dazu.\n# 1) Speichere den Startbestand in der Variable holz.\n\n\n# 2) Erhöhe holz mit += um die Lieferung.\n\n\n# 3) Gib den neuen Bestand aus.\n\n",
-            en: "# Mission 4: The Material Depot\n# There are {{holz}} units of wood in the depot. A delivery adds {{lieferung}}.\n# 1) Store the starting stock in the variable holz (wood).\n\n\n# 2) Increase holz by the delivery with +=.\n\n\n# 3) Print the new stock.\n\n"
+            en: "# Mission 4: The material depot\n# There are {{holz}} units of wood in the depot. A delivery adds {{lieferung}}.\n# 1) Store the starting stock in the variable holz (wood).\n\n\n# 2) Increase holz by the delivery with +=.\n\n\n# 3) Print the new stock.\n\n"
         },
         inputs: null,
         hints: [
@@ -329,12 +329,12 @@ export default [
         ],
         solution: "holz = {{holz}}\nlieferung = {{lieferung}}\nholz += lieferung\nprint(holz)\n",
         payoff: {
-            de: "Das Lagerhaus füllt sich: Holzstapel, Kisten und Baumaterial liegen bereit. Jetzt kann die Stadt richtig wachsen.",
-            en: "The warehouse fills up: wood piles, crates and building materials are ready. Now the city can really grow."
+            de: "Das Lagerhaus steht, {{bestand}} Einheiten Holz sind im System eingebucht. Das reicht für die nächsten Gebäude.",
+            en: "The warehouse is up and {{bestand}} units of wood are booked into the system. That is enough for the next buildings."
         },
         tease: {
-            de: "Die Gründung ist geschafft. Doch sobald es dunkel wird, liegt die Stadt im Finstern. Karim tüftelt schon an der Stromversorgung.",
-            en: "The founding is done. But as soon as it gets dark, the city lies in darkness. Karim is already working on the power supply."
+            de: "Kapitel I ist geschafft. Nachts ist es in der Stadt noch dunkel, weil es keinen Strom gibt. Karim plant schon die Stromstation.",
+            en: "Chapter I is done. At night the city is still dark because there is no power. Karim is already planning the power station."
         },
         reaction: "materials"
     }

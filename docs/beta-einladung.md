@@ -21,7 +21,7 @@ wir möchten Ihnen City of Code zeigen, unser Lernspiel für den Informatikunter
    - `lehrkraft.demo` – Lehrerbereich mit der „Demo-Klasse“ (14 Schülerinnen und Schüler mit unterschiedlichem Stand)
    - `schueler.demo` – neues Schülerkonto, beginnt bei Mission 1
    - `stadt.demo` – alle 5 Missionen gelöst, fertige Stadt
-2. Mit einem eigenen Konto: Auf der Startseite „Registrieren“ wählen und den Zugangscode ‹Zugangscode› eingeben (Groß- und Kleinschreibung zählt). Als Lehrkraft können Sie eine Klasse anlegen. Schülerinnen und Schüler brauchen ebenfalls den Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei der Registrierung zusätzlich den Klassencode Ihrer Klasse ein; nachträglich lässt er sich nicht eintragen.
+2. Mit einem eigenen Konto: Auf der Startseite „Registrieren“ wählen und den Zugangscode ‹Zugangscode› eingeben (Groß- und Kleinschreibung zählt). Als Lehrkraft können Sie eine Klasse anlegen. Schülerinnen und Schüler brauchen ebenfalls den Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei der Registrierung zusätzlich den Klassencode Ihrer Klasse ein. Wer schon ein Konto hat, trägt den Klassencode im Spiel über das Menü oben rechts ein.
 
 Benutzernamen bitte klein schreiben. Lehrer- und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel in einem privaten Fenster. Am besten geht es mit einem aktuellen Browser auf einem Computer oder Laptop.
 

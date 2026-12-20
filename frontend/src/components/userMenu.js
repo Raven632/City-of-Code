@@ -1,9 +1,10 @@
 // Menü oben rechts für angemeldete Konten (Spiel und Lehrerbereich):
 // Name mit Pfeil, darunter Sprache, "Zur Startseite" und "Abmelden".
+// Im Spiel zusätzlich "Klasse beitreten" (joinClass), sichtbar nur für Schüler*innen ohne Klasse.
 import { t, getLanguage, setLanguage } from "../core/language.js";
 import { ICONS } from "./icons.js";
 
-export function userMenuHTML() {
+export function userMenuHTML({ joinClass = false } = {}) {
     const language = getLanguage();
     // bis der Name geladen ist, steht "Konto" auf dem Knopf (auch für Screenreader)
     return `
@@ -19,6 +20,7 @@ export function userMenuHTML() {
                         <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
                     </div>
                 </div>
+                ${joinClass ? `<button type="button" class="user-menu-item" data-join-class hidden>${t("ui_join_class")}</button>` : ""}
                 <button type="button" class="user-menu-item" data-home>${t("ui_to_start")}</button>
                 <button type="button" class="user-menu-item" data-logout>${t("ui_logout")}</button>
             </div>
@@ -33,9 +35,9 @@ export function closeUserMenu() {
     });
 }
 
-// onHome / onLogout kommen von der Seite (Router, Abmelden).
+// onHome / onLogout / onJoinClass kommen von der Seite (Router, Abmelden, Dialog im Spiel).
 // Die Listener am Dokument entfernen sich selbst, sobald das Menü nicht mehr auf der Seite ist.
-export function bindUserMenu(container, { onHome, onLogout }) {
+export function bindUserMenu(container, { onHome, onLogout, onJoinClass }) {
     const root = container.querySelector(".user-menu");
     const button = root.querySelector("[data-usermenu]");
     const panel = root.querySelector("[data-menu]");
@@ -89,11 +91,26 @@ export function bindUserMenu(container, { onHome, onLogout }) {
         setOpen(false);
         onLogout();
     });
+    const joinButton = root.querySelector("[data-join-class]");
+    joinButton?.addEventListener("click", () => {
+        setOpen(false);
+        onJoinClass?.();
+    });
 
     return {
         setName(name) {
             root.querySelector("[data-user]").textContent = name || t("ui_account");
+            // Anfangsbuchstabe für schmale Bildschirme (theme.css)
+            const initial = [...(name || "").trim()][0];
+            if (initial) button.dataset.initial = initial.toUpperCase();
+            else delete button.dataset.initial;
         },
+        // nur ohne Klasse anbieten (state.user.class_id ist null)
+        setJoinClass(visible) {
+            if (joinButton) joinButton.hidden = !visible;
+        },
+        // nach einem Dialog aus dem Menü: Fokus zurück auf den Menüknopf
+        focus: () => button.focus(),
         close: () => setOpen(false)
     };
 }

@@ -3,6 +3,7 @@
 // per CSS auf die Containergröße gestellt. Phaser rechnet Zeigerpositionen über displayScale selbst um.
 import Phaser from "phaser";
 import { CityScene, TABLE_COLOR } from "./CityScene.js";
+import { reducedMotion } from "../core/motion.js";
 
 const pixelRatio = () => Math.min(2, Math.max(1, window.devicePixelRatio || 1));
 
@@ -13,6 +14,8 @@ export function createCityGame(parent) {
 
     const scene = new CityScene();
     scene.dpr = dpr;
+    // Bewegung reduzieren: Kamerafahrten und große Effekte fallen weg (CityScene, "// reduced motion")
+    scene.reducedMotion = reducedMotion;
     const game = new Phaser.Game({
         type: Phaser.AUTO,
         parent,

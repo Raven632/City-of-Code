@@ -11,6 +11,19 @@ export default {
     ui_logout: "Abmelden",
     ui_session_expired: "Sitzung abgelaufen, bitte neu anmelden.",
 
+    // Klasse nachträglich beitreten (Kontomenü im Spiel, nur ohne Klasse)
+    ui_join_class: "Klasse beitreten",
+    ui_join_class_text: "Mit dem Code deiner Lehrkraft erscheinst du in ihrer Klassenübersicht.",
+    ui_join_class_code: "Klassencode",
+    ui_join_class_submit: "Beitreten",
+    ui_join_class_cancel: "Abbrechen",
+    ui_join_class_done: "Du bist jetzt in der Klasse „{name}“",
+    ui_join_class_err_missing: "Bitte den Klassencode eingeben.",
+    ui_join_class_err_wrong: "Diesen Klassencode gibt es nicht. Vergleiche ihn mit dem Code deiner Lehrkraft.",
+    ui_join_class_err_already: "Du bist schon in einer Klasse. Ein Wechsel ist im Prototyp nicht möglich.",
+    ui_join_class_err_busy: "Zu viele Versuche. Bitte eine Minute warten.",
+    ui_join_class_err_other: "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+
     // Startseite
     ui_start_kicker: "Python-Lernspiel für den Informatikunterricht",
     ui_start_title_1: "Python lernen.",
@@ -65,7 +78,7 @@ export default {
     ui_auth_role_teacher: "Lehrkraft",
     ui_auth_class_code: "Klassencode (optional)",
     ui_auth_class_code_placeholder: "z. B. AB12CD",
-    ui_auth_class_code_hint: "Mit dem Code deiner Lehrkraft landest du direkt in ihrer Klasse. Nachträglich lässt er sich nicht eintragen.",
+    ui_auth_class_code_hint: "Mit dem Code deiner Lehrkraft landest du direkt in ihrer Klasse. Du kannst ihn auch später im Menü unter deinem Namen eintragen.",
     ui_auth_access_code: "Zugangscode",
     ui_auth_access_code_hint_student: "Den Zugangscode bekommst du von deiner Lehrkraft oder vom City-of-Code-Team.",
     ui_auth_access_code_hint_teacher: "Den Zugangscode bekommen Sie vom City-of-Code-Team.",
@@ -93,7 +106,7 @@ export default {
     ui_teacher_class_code: "Klassencode",
     ui_teacher_copy: "Kopieren",
     ui_teacher_copied: "Kopiert",
-    ui_teacher_code_hint: "Schüler registrieren sich mit dem Zugangscode und diesem Klassencode und erscheinen danach in der Tabelle.",
+    ui_teacher_code_hint: "Schüler registrieren sich mit dem Zugangscode und diesem Klassencode und erscheinen danach in der Tabelle. Wer schon ein Konto hat, trägt den Klassencode im Spiel über das Menü oben rechts ein.",
     ui_teacher_stat_students: "Schüler in der Klasse",
     ui_teacher_stat_progress: "Fortschritt im Schnitt",
     ui_teacher_stat_activity: "Letzte Aktivität",

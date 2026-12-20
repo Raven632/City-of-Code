@@ -182,16 +182,16 @@ const MISSIONS = [
 
 // Englische Fassung von Titel, Gebäude und Python-Thema (Titel wie in levels/, Gebäude wie in game/buildings.js)
 const MISSIONS_EN = {
-    1: ["System Start", "Building Authority", "print(), strings, errors"], 2: ["The Name of the City", "Town Sign", "variables, strings"],
-    3: ["The First Residents", "House", "numbers, addition"], 4: ["The Material Depot", "Warehouse", "assignment, +="],
-    5: ["Power Supply", "Power Station", "input(), int(), f-strings"], 6: ["Citizen Registration", "Citizens' Office", "multiple inputs"],
-    7: ["The City Budget", "Bank", "float(), calculations"], 8: ["The Town Hall", "Town Hall", "comparisons, if/else"],
-    9: ["Fire Alarm", "Fire Station", "and, not"], 10: ["Traffic Control", "Traffic Control", "if/elif/else, or"],
-    11: ["Housing Shortage", "Apartment Complex", "for, range()"], 12: ["Wood Supply", "Forestry", "loop + sum"],
-    13: ["The Night Shift", "Road Depot", "while"], 14: ["The Waste Cycle", "Recycling Center", "loop + if"],
-    15: ["The Production Routine", "Factory", "def"], 16: ["The Green Heart", "City Park", "parameters"],
-    17: ["The Emergency Center", "Emergency Center", "return"], 18: ["Running the Hospital", "Hospital", "lists, len()"],
-    19: ["The Education Center", "School", "dictionary + function"], 20: ["The System Check", "University", "everything together"]
+    1: ["System start", "Building authority", "print(), strings, errors"], 2: ["The name of the city", "Town sign", "variables, strings"],
+    3: ["The first residents", "House", "numbers, addition"], 4: ["The material depot", "Warehouse", "assignment, +="],
+    5: ["Power supply", "Power station", "input(), int(), f-strings"], 6: ["Citizen registration", "Citizens' office", "multiple inputs"],
+    7: ["The city budget", "Bank", "float(), calculations"], 8: ["The town hall", "Town hall", "comparisons, if/else"],
+    9: ["Fire alarm", "Fire station", "and, not"], 10: ["Traffic control", "Traffic control", "if/elif/else, or"],
+    11: ["Housing shortage", "Apartment complex", "for, range()"], 12: ["Wood supply", "Forestry", "loop + sum"],
+    13: ["The night shift", "Road depot", "while"], 14: ["The waste cycle", "Recycling center", "loop + if"],
+    15: ["The production routine", "Factory", "def"], 16: ["The green heart", "City park", "parameters"],
+    17: ["The emergency center", "Emergency center", "return"], 18: ["Running the Hospital", "Hospital", "lists, len()"],
+    19: ["The education center", "School", "dictionary + function"], 20: ["The system check", "University", "everything together"]
 };
 
 // Die Skyline wird im Maßstab 1:1 zur tatsächlichen Breite gezeichnet (1 SVG-Einheit = 1 CSS-Pixel), damit

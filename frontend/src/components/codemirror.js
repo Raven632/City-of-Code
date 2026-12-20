@@ -47,7 +47,9 @@ const highlight = HighlightStyle.define([
     { tag: tags.invalid, color: "#c96a6a" }
 ]);
 
-export function createCodeMirror(parent, doc = "", { onChange, onRun } = {}) {
+// label / describedBy: Name und Beschreibung des Eingabefelds für Screenreader (z. B. der Hinweis,
+// wie man mit der Tastatur aus dem Editor kommt: Tab rückt ein, Esc und dann Tab verlässt ihn)
+export function createCodeMirror(parent, doc = "", { onChange, onRun, label, describedBy } = {}) {
     const state = EditorState.create({
         doc,
         extensions: [
@@ -60,6 +62,10 @@ export function createCodeMirror(parent, doc = "", { onChange, onRun } = {}) {
             // Standardbelegung von CodeMirror vorher eine Leerzeile ein und die Zeilennummern verrutschen.
             ...(onRun ? [Prec.highest(keymap.of([{ key: "Mod-Enter", preventDefault: true, run: () => { onRun(); return true; } }]))] : []),
             EditorView.lineWrapping,
+            ...(label || describedBy ? [EditorView.contentAttributes.of({
+                ...(label ? { "aria-label": label } : {}),
+                ...(describedBy ? { "aria-describedby": describedBy } : {})
+            })] : []),
             theme,
             EditorView.updateListener.of(update => {
                 if (update.docChanged && onChange) onChange(update.state.doc.toString());

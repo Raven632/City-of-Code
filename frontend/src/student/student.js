@@ -4,12 +4,13 @@ import "../styles/game.css";
 import { createCodeMirror } from "../components/codemirror.js";
 import { brandHTML } from "../components/logo.js";
 import { userMenuHTML, bindUserMenu, closeUserMenu } from "../components/userMenu.js";
+import { openJoinClass } from "./joinClass.js";
 import { ICONS } from "../components/icons.js";
 import { columnChart } from "../components/charts.js";
 import { t, tr, getLanguage } from "../core/language.js";
 import { api, logout } from "../core/api.js";
 import { router } from "../core/router.js";
-import { LEVELS, PLAYABLE_CHAPTERS, PROTOTYPE_LAST_LEVEL, getLevel } from "../levels/levels.js";
+import { CHAPTERS, LEVELS, PLAYABLE_CHAPTERS, PROTOTYPE_LAST_LEVEL, getLevel } from "../levels/levels.js";
 import { personalize } from "../levels/params.js";
 import { createRunner } from "../python/runner.js";
 import { createCityGame } from "../game/cityGame.js";
@@ -21,6 +22,9 @@ import { sound } from "../game/sound.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 const pad = n => String(n).padStart(2, "0");
+// Python-Themen einer Mission ("input(), int(), Rechnen, f-String"): Zeilenumbruch nur zwischen den Themen,
+// sonst bricht "f-String" auf dem Handy am Bindestrich um
+const conceptHTML = text => String(text ?? "").split(", ").map(part => `<span class="g-nowrap">${esc(part)}</span>`).join(", ");
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Inline-Code in Lerntexten: `print()` -> <code>
@@ -75,7 +79,7 @@ export function showStudent(app) {
                 <div class="g-actions">
                     <span class="g-coins" title="${t("g_coins")}">${ICONS.coin}<b data-hud-coins>0</b></span>
                     <button type="button" class="btn btn-ghost btn-sm btn-icon" data-sound></button>
-                    ${userMenuHTML()}
+                    ${userMenuHTML({ joinClass: true })}
                 </div>
             </header>
 
@@ -207,6 +211,8 @@ export function showStudent(app) {
         if (before && state.user.coins > before.user.coins) countUp(coins, before.user.coins, state.user.coins);
         else coins.textContent = state.user.coins;
         userMenu.setName(state.user.username);
+        // ohne Klasse registriert: "Klasse beitreten" im Menü anbieten
+        userMenu.setJoinClass(state.user.class_id === null);
 
         if (!first && before) {
             const newZones = (state.unlocked_zones || []).filter(z => !(before.unlocked_zones || []).includes(z));
@@ -251,13 +257,26 @@ export function showStudent(app) {
         sound.click();
     });
 
-    // Menü oben rechts: Sprache, Startseite, Abmelden. Das Logo führt ebenfalls zur Startseite.
+    // Menü oben rechts: Sprache, Klasse beitreten (ohne Klasse), Startseite, Abmelden.
+    // Das Logo führt ebenfalls zur Startseite.
     const userMenu = bindUserMenu(root, {
         onHome: () => router.show("start"),
         onLogout: () => {
             logout();
             router.show("start");
-        }
+        },
+        onJoinClass: () => openJoinClass({
+            modal,
+            onJoined: result => {
+                if (ui.disposed) return;
+                if (ui.state) ui.state.user.class_id = result.class_id;
+                userMenu.setJoinClass(false);
+                toast(t("ui_join_class_done").replace("{name}", () => result.class_name), "success", 5000);
+            },
+            onAlready: () => userMenu.setJoinClass(false),
+            onSessionLost: sessionLost,
+            onClosed: () => userMenu.focus()
+        })
     });
     $("[data-brand]").addEventListener("click", () => router.show("start"));
 
@@ -379,6 +398,7 @@ export function showStudent(app) {
 
             <div class="w-editor">
                 <div class="g-editor" data-editor></div>
+                <p class="w-keyhint" id="w-keyhint" data-keyhint hidden>${t("g_editor_keys")}</p>
                 <div class="m-hint" data-hint-box hidden></div>
             </div>
 
@@ -405,8 +425,11 @@ export function showStudent(app) {
         const draft = localStorage.getItem(draftKey);
         editor = createCodeMirror(panel.querySelector("[data-editor]"), draft ?? tr(level.starter), {
             onChange: code => localStorage.setItem(draftKey, code),
-            onRun: () => runCode()   // Strg+Enter
+            onRun: () => runCode(),   // Strg+Enter
+            label: `main.py, ${t("g_editor_label")}`,
+            describedBy: "w-keyhint"
         });
+        bindEditorKeyHint();
 
         renderGoals(null, true);
         renderPythonStatus(panel.querySelector("[data-python]"));
@@ -433,6 +456,25 @@ export function showStudent(app) {
     }
     $("[data-restore]").addEventListener("click", () => setWindowOpen(true));
 
+    // Tab rückt im Editor ein. Wer mit der Tastatur hineinkommt (oder dort Esc drückt), sieht einen Rahmen
+    // und den Hinweis "Esc, dann Tab: Editor verlassen" (CodeMirror: Esc gibt Tab für 2 Sekunden frei)
+    let keyboardUsed = false;
+    const onAnyKey = () => { keyboardUsed = true; };
+    const onAnyPointer = () => { keyboardUsed = false; };
+    window.addEventListener("keydown", onAnyKey, true);
+    window.addEventListener("pointerdown", onAnyPointer, true);
+    function bindEditorKeyHint() {
+        const box = panel.querySelector(".w-editor");
+        const hint = panel.querySelector("[data-keyhint]");
+        const show = on => {
+            box.classList.toggle("is-kbd", on);
+            hint.hidden = !on;
+        };
+        editor.contentDOM.addEventListener("focus", () => show(keyboardUsed));
+        editor.contentDOM.addEventListener("blur", () => show(false));
+        editor.contentDOM.addEventListener("keydown", event => { if (event.key === "Escape") show(true); });
+    }
+
     // Startcode wiederherstellen, mit "Rückgängig" statt Rückfrage
     function resetCode() {
         const level = ui.level;
@@ -447,6 +489,7 @@ export function showStudent(app) {
             box.querySelector("[data-undo]").addEventListener("click", () => {
                 editor.setCode(before);
                 box.hidden = true;
+                editor.focus();
             });
         });
     }
@@ -460,8 +503,14 @@ export function showStudent(app) {
         const box = panel.querySelector("[data-hint-box]");
         box.innerHTML = html;
         box.hidden = false;
-        box.querySelector("[data-hint-close]")?.addEventListener("click", () => { box.hidden = true; });
+        box.querySelector("[data-hint-close]")?.addEventListener("click", () => {
+            box.hidden = true;
+            panel.querySelector("[data-hint]")?.focus();
+        });
         bind?.(box);
+        // Tastatur: gleich in das Fenster (sonst läge der Editor dazwischen, in dem Tab einrückt);
+        // Schließen bringt den Fokus zurück zum Hinweis-Knopf
+        box.querySelector(".m-hint-actions .btn:last-child")?.focus();
         return box;
     }
 
@@ -486,7 +535,7 @@ export function showStudent(app) {
         let step = Math.min(startAt, steps.length - 1);
         let answered = isDecided(level);
 
-        const { el, close } = modal("");
+        const { el, close } = modal("", { onEscape: () => close() });
         el.classList.add("b-modal");
 
         const render = () => {
@@ -502,9 +551,9 @@ export function showStudent(app) {
                 body = `
                     <p class="b-text">${rich(tr(level.decision.question))}</p>
                     <div class="b-options">
-                        ${level.decision.options.map((o, i) => `<button type="button" class="b-option" data-option="${i}"><span>${"ABC"[i]}</span>${rich(tr(o.text))}</button>`).join("")}
+                        ${level.decision.options.map((o, i) => `<button type="button" class="b-option" data-option="${i}"><span>${"ABC"[i]}</span>${rich(tr(o.text))}<i class="b-mark" aria-hidden="true"></i></button>`).join("")}
                     </div>
-                    <p class="b-feedback" data-feedback>${answered ? "" : t("g_decision_hint")}</p>`;
+                    <p class="b-feedback" data-feedback aria-live="polite">${answered ? "" : t("g_decision_hint")}</p>`;
             } else {
                 body = `
                     <p class="b-text">${rich(tr(level.learn.text))}</p>
@@ -541,7 +590,12 @@ export function showStudent(app) {
                 const feedback = el.querySelector("[data-feedback]");
                 feedback.innerHTML = rich(tr(option.feedback));
                 feedback.className = `b-feedback ${option.correct ? "ok" : "bad"}`;
-                el.querySelectorAll("[data-option]").forEach(b => b.classList.remove("wrong"));
+                el.querySelectorAll("[data-option]").forEach(b => {
+                    b.classList.remove("wrong");
+                    b.querySelector(".b-mark").innerHTML = "";
+                });
+                // nicht nur Farbe: Kreuz oder Haken am Ende der Antwort
+                button.querySelector(".b-mark").innerHTML = option.correct ? ICONS.check : ICONS.cross;
                 if (!option.correct) {
                     button.classList.add("wrong");
                     sound.error();
@@ -552,8 +606,11 @@ export function showStudent(app) {
                 answered = true;
                 localStorage.setItem(storageKey("decision", level.number), "1");
                 el.querySelector("[data-next]").disabled = false;
+                // Tastatur: gleich weiter zum nächsten Schritt
+                el.querySelector("[data-next]").focus();
             }));
-            el.querySelector("[data-next]").focus();
+            // Fokus auf "Weiter"; bei der Frage, solange noch keine Antwort stimmt, auf die erste Antwort
+            (el.querySelector("[data-next]:not(:disabled)") || el.querySelector("[data-option]"))?.focus();
         };
         render();
     }
@@ -569,7 +626,12 @@ export function showStudent(app) {
             const v = goals ? goals[i] : solved ? true : null;
             return v === true ? "ok" : v === false ? "bad" : "open";
         };
-        box.innerHTML = level.goals.map((goal, i) => `<li class="${stateOf(i)}"><span class="g-check">${stateOf(i) === "ok" ? ICONS.check : ""}</span><span>${rich(tr(goal))}</span></li>`).join("");
+        // nicht nur Farbe: Haken (erfüllt), Kreuz (nicht erfüllt), leerer Kreis (offen), dazu Text für Screenreader
+        const marks = { ok: ICONS.check, bad: ICONS.cross, open: "" };
+        box.innerHTML = level.goals.map((goal, i) => {
+            const state = stateOf(i);
+            return `<li class="${state}"><span class="g-check">${marks[state]}</span><span><span class="sr-only">${t(`g_goal_${state}`)}: </span>${rich(tr(goal))}</span></li>`;
+        }).join("");
     }
 
     // Ziele nacheinander abhaken (Belohnung nach einem Lauf)
@@ -619,6 +681,7 @@ export function showStudent(app) {
                     </div>`, inner => inner.querySelector("[data-copy-solution]").addEventListener("click", () => {
                     editor.setCode(level.solution);
                     inner.hidden = true;
+                    editor.focus();
                 }));
             }));
         }
@@ -702,12 +765,15 @@ export function showStudent(app) {
 
         if (result.goals) await revealGoals(result.goals);
 
+        // ruhige Zusammenfassung unter der Ausgabe: erfüllte Ziele, dazu die versteckten Tests, wenn sie liefen
+        const summary = runSummary(result);
+        if (summary) termLine(summary, "g-run-summary");
+
         if (result.passed) {
-            termLine(t("g_all_goals"), "ok");
             if (result.message) showFeedback(result.message, "ok");
             await handlePass(level, result);
         } else {
-            if (!result.error && !result.timeout) termLine(t("g_not_yet"), "warn");
+            if (!summary && !result.error && !result.timeout) termLine(t("g_not_yet"), "warn");
             if (result.message) showFeedback(result.message, "bad");
             sound.error();
             // Versuche nur zählen, solange die Mission noch nicht gelöst ist
@@ -716,6 +782,21 @@ export function showStudent(app) {
             }
         }
         finishRun();
+    }
+
+    // "Ziele erfüllt: 3 von 3 · Versteckte Tests bestanden" (hidden_tests = Anzahl der versteckten Testläufe, siehe engine.py).
+    // Bei einem Fehlversuch mit Zielen ist das Ergebnis der versteckten Tests nicht bekannt (passed = alle Ziele),
+    // deshalb erscheint es dann nicht. Ohne Ziele (goals === null) ist ein versteckter Test gescheitert.
+    function runSummary(result) {
+        const parts = [];
+        if (Array.isArray(result.goals) && result.goals.length) {
+            parts.push(t("g_goals_summary").replace("{n}", result.goals.filter(Boolean).length).replace("{total}", result.goals.length));
+        }
+        if (result.hidden_tests > 0 && (result.passed || !Array.isArray(result.goals))) {
+            const one = result.hidden_tests === 1;
+            parts.push(t(result.passed ? (one ? "g_hidden_passed_one" : "g_hidden_passed") : (one ? "g_hidden_open_one" : "g_hidden_open")));
+        }
+        return parts.join(" · ");
     }
 
     function finishRun() {
@@ -808,14 +889,49 @@ export function showStudent(app) {
         startPlacementFlow(level.number);
     }
 
-    function modal(html) {
+    // Dialog über dem Spiel. Tastatur: der Fokus kommt in den Dialog (Hauptknopf, sonst erster Knopf), der Rest
+    // der Seite ist solange inert (Tab bleibt im Dialog), nach dem Schließen geht der Fokus zurück.
+    // onEscape: Esc schließt (nur Dialoge, die man ohne Entscheidung schließen darf)
+    function modal(html, { onEscape = null } = {}) {
         // ein offenes Kontomenü läge sonst neben dem Dialog
         closeUserMenu();
+        const before = document.activeElement;
         modalRoot.innerHTML = `<div class="g-modal-backdrop"><div class="g-modal" role="dialog" aria-modal="true">${html}</div></div>`;
-        const close = () => {
-            modalRoot.innerHTML = "";
+        const el = modalRoot.querySelector(".g-modal");
+        const page = [root.querySelector(".g-hud"), root.querySelector(".g-main")];
+        page.forEach(part => { part.inert = true; });
+        // Tab am letzten Element springt zum ersten (Shift+Tab umgekehrt), auch wenn der Fokus gerade draußen liegt
+        const keepFocusInside = event => {
+            const items = [...el.querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
+                .filter(item => !item.disabled && item.offsetParent !== null);
+            if (!items.length) return;
+            const first = items[0];
+            const last = items[items.length - 1];
+            const active = document.activeElement;
+            if (el.contains(active) && active !== (event.shiftKey ? first : last)) return;
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
         };
-        return { el: modalRoot.querySelector(".g-modal"), close };
+        const onKey = event => {
+            if (!el.isConnected) return document.removeEventListener("keydown", onKey);
+            if (event.key === "Tab") return keepFocusInside(event);
+            if (event.key !== "Escape" || !onEscape) return;
+            event.preventDefault();
+            event.stopPropagation();
+            onEscape();
+        };
+        document.addEventListener("keydown", onKey);
+        const close = () => {
+            document.removeEventListener("keydown", onKey);
+            // nur den eigenen Dialog schließen, nicht einen, der ihn inzwischen ersetzt hat
+            if (!el.isConnected) return;
+            modalRoot.innerHTML = "";
+            page.forEach(part => { part.inert = false; });
+            if (before && before !== document.body && before.isConnected) before.focus();
+        };
+        // ohne Scrollen: ein langer Dialog (Finale am Handy) beginnt oben beim Titel, nicht beim Knopf
+        (el.querySelector(".btn-primary:not(:disabled)") || el.querySelector("button:not(:disabled), input"))?.focus({ preventScroll: true });
+        return { el, close };
     }
 
     function confirmCityName(name) {
@@ -948,7 +1064,7 @@ export function showStudent(app) {
         releaseEditorFocus();
         showBanner(`
             <b>${t("g_build_mode")}</b>
-            <span>${esc(label)} ${t("g_place")} <span class="g-dim">${size.width} × ${size.height}</span></span>
+            <span>${t("g_place").replace("{name}", () => esc(label))} <span class="g-dim">${size.width} × ${size.height}</span></span>
             <span class="g-banner-actions">
                 <button type="button" class="btn btn-small" data-auto>${t("g_auto_place")}</button>
                 <button type="button" class="btn btn-small btn-ghost" data-cancel>${t("g_cancel")}</button>
@@ -1049,7 +1165,8 @@ export function showStudent(app) {
     function completeLevel(levelNumber) {
         ui.placingLevel = null;
         hideBanner();
-        const level = getLevel(levelNumber);
+        // mit den eigenen Zahlen der Person, damit {{…}} in Abschluss- und Teasertext ersetzt sind
+        const level = personalize(getLevel(levelNumber), ui.state?.user.id);
         // Abschluss nur einmal zeigen (z. B. bei doppeltem Klick)
         if (!level || ui.completed.has(levelNumber)) return;
         ui.completed.add(levelNumber);
@@ -1071,7 +1188,7 @@ export function showStudent(app) {
                 <div class="g-modal-actions">
                     <button type="button" class="btn" data-stay>${t("g_back_to_city")}</button>
                     ${next ? `<button type="button" class="btn btn-primary" data-next>${t("g_next_mission")}</button>` : ""}
-                </div>`);
+                </div>`, { onEscape: () => close() });
             el.querySelector("[data-stay]").addEventListener("click", close);
             el.querySelector("[data-next]")?.addEventListener("click", () => {
                 close();
@@ -1080,24 +1197,75 @@ export function showStudent(app) {
         }, 1600);
     }
 
-    // Ende des Prototyps nach Mission 5
+    // Ende des Prototyps nach Mission 5: Flug über die Stadt, dann die eigenen Zahlen,
+    // je Gebäude das Python-Thema der Mission (aus den Leveldaten) und was im fertigen Spiel folgt
+    // Den Flug überspringt Esc, ein Klick oder Tippen auf die Karte oder der Knopf in der Leiste.
+    // level: die personalisierte Mission 5, damit Karims Abschlusssatz mit der eigenen Wattzahl erscheint
     function prototypeFinale(level) {
-        scene.flyover(() => {
+        const city = (ui.state.user.city_name || "").trim();
+        showBanner(`<b>${city ? t("g_flyover").replace("{city}", () => esc(city)) : t("g_flyover_neutral")}</b>
+            <span class="g-banner-actions">
+                <button type="button" class="btn btn-small" data-skip>${t("g_skip")}<span class="kbd">Esc</span></button>
+            </span>`);
+        const world = $(".g-world");
+        const onSkipKey = event => {
+            if (ui.disposed) return window.removeEventListener("keydown", onSkipKey, true);
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            event.stopPropagation();
+            flight.skip();
+        };
+        // Klick auf die Karte: nur überspringen, nicht zusätzlich die Karte ziehen
+        const onSkipPointer = event => {
+            if (banner.contains(event.target)) return;
+            event.stopPropagation();
+            flight.skip();
+        };
+        const flight = scene.flyover(() => {
+            window.removeEventListener("keydown", onSkipKey, true);
+            world.removeEventListener("pointerdown", onSkipPointer, true);
+            hideBanner();
+            if (ui.disposed) return;
             const totals = prototypeTotals();
+            const planned = CHAPTERS[CHAPTERS.length - 1].levels[1];
+            const title = city ? t("g_proto_title").replace("{city}", () => esc(city)) : t("g_proto_title_neutral");
+            const barbara = NPCS.barbara;
+            const npc = NPCS[level?.npc];
+            const learned = LEVELS.map(l => `<tr><td>${l.unlock.map(u => esc(tr(BUILDINGS[u.code]?.name) || u.code)).join(", ")}</td>
+                <td>${conceptHTML(tr(l.concept))}</td></tr>`).join("");
             const { el, close } = modal(`
                 <span class="g-label">${t("g_proto_label")}</span>
-                <h2>${t("g_proto_title")}</h2>
-                <p class="g-dim">${rich(tr(level.payoff))}</p>
-                <dl class="g-facts">
-                    <dt>${t("g_finale_missions")}</dt><dd>${totals.completed} / ${totals.total}</dd>
-                    <dt>${t("g_objects_short")}</dt><dd>${totals.placed} / ${totals.objects}</dd>
+                <h2>${title}</h2>
+                ${npc && level.payoff ? `<div class="g-npc g-npc-modal">
+                    ${avatar(npc)}
+                    <div><div class="g-npc-name">${npc.name}</div><p>${rich(tr(level.payoff))}</p></div>
+                </div>` : ""}
+                <div class="g-npc g-npc-modal">
+                    ${avatar(barbara)}
+                    <div><div class="g-npc-name">${barbara.name}</div><p>${t("g_proto_barbara").replace("{n}", totals.placed)}</p></div>
+                </div>
+                <dl class="g-facts g-finale-facts">
+                    <dt>${t("g_finale_missions")}</dt><dd>${totals.completed} ${t("g_of")} ${planned}</dd>
+                    <dt>${t("g_proto_placed")}</dt><dd>${totals.placed}</dd>
                     <dt>${t("g_coins")}</dt><dd>${ui.state.user.coins}</dd>
                 </dl>
+                <h3 class="g-finale-head">${t("g_proto_learned")}</h3>
+                <table class="g-table g-finale-table">
+                    <thead><tr><th>${t("g_proto_building")}</th><th>${t("g_proto_python")}</th></tr></thead>
+                    <tbody>${learned}</tbody>
+                </table>
                 <p>${t("g_proto_text")}</p>
-                <div class="g-modal-actions"><button type="button" class="btn btn-primary" data-close>${t("g_back_to_city")}</button></div>`);
+                <div class="g-modal-actions"><button type="button" class="btn btn-primary" data-close>${t("g_back_to_city")}</button></div>`,
+                { onEscape: () => close() });
+            el.classList.add("g-finale");
             el.querySelector("[data-close]").addEventListener("click", close);
             sound.unlock();
         });
+        window.addEventListener("keydown", onSkipKey, true);
+        world.addEventListener("pointerdown", onSkipPointer, true);
+        const skipButton = banner.querySelector("[data-skip]");
+        skipButton.addEventListener("click", () => flight.skip());
+        skipButton.focus();
     }
 
     // ------------------------------------------------------------------
@@ -1246,7 +1414,7 @@ export function showStudent(app) {
                 return `<tr class="${l.status} ${openable ? "is-open" : ""}" ${openable ? `tabindex="0" data-open-level="${l.number}"` : ""}>
                     <td class="g-mono">${pad(l.number)}</td>
                     <td>${esc(level ? tr(level.title) : l.title)}</td>
-                    <td class="g-dim">${esc(level ? tr(level.concept) : "")}</td>
+                    <td class="g-dim">${level ? conceptHTML(tr(level.concept)) : ""}</td>
                     <td><span class="g-status ${l.status}">${t(`g_status_${l.status}`)}</span></td>
                     <td class="g-num">${l.attempts || 0}</td>
                 </tr>`;
@@ -1305,7 +1473,11 @@ export function showStudent(app) {
                 if (levelStatus(n) === "placement_pending") startPlacementFlow(n);
             };
             row.addEventListener("click", go);
-            row.addEventListener("keydown", event => { if (event.key === "Enter") go(); });
+            row.addEventListener("keydown", event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                go();
+            });
         });
     }
 
@@ -1350,6 +1522,8 @@ export function showStudent(app) {
     return () => {
         ui.disposed = true;
         window.removeEventListener("keydown", onKey);
+        window.removeEventListener("keydown", onAnyKey, true);
+        window.removeEventListener("pointerdown", onAnyPointer, true);
         clearTimeout(toastEl.timer);
         editor?.destroy();
         runner.dispose();

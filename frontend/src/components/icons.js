@@ -21,5 +21,6 @@ export const ICONS = {
     minus: svg('<path d="M3 8h10"/>'),
     fit: svg('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>'),
     check: svg('<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>'),
+    cross: svg('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'),
     coin: svg('<circle cx="8" cy="8" r="5.5"/><path d="M8 5.2v5.6M6.3 6.6c0-.8.8-1.3 1.7-1.3s1.7.4 1.7 1.2c0 1.6-3.4 1-3.4 2.7 0 .8.8 1.3 1.7 1.3s1.7-.5 1.7-1.3"/>')
 };

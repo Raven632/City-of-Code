@@ -385,6 +385,90 @@ def test_student_without_class_code(client, app, teacher, school_class):
         assert User.query.filter_by(username="Mia").one().class_id is None
 
 
+def join_class(client, token, class_code):
+    return client.post("/api/student/class", json={"class_code": class_code}, headers=auth(token))
+
+
+def test_join_class_later(client, app, teacher, school_class):
+    # ohne Klassencode registriert, schon gespielt, dann mit dem Code der Lehrkraft beitreten
+    token = register(client, "Mia").get_json()["access_token"]
+    play_level(client, token, 1, *CHAPTER_1[0][1:])
+    assert get_state(client, token)["user"]["class_id"] is None
+    with app.app_context():
+        db.session.query(User).filter_by(username="Mia").update({"last_active_at": None})
+        db.session.commit()
+
+    # klein geschrieben und mit Leerzeichen wie bei der Registrierung
+    response = join_class(client, token, f"  {school_class['class_code'].lower()} ")
+    assert response.status_code == 200
+    assert response.get_json() == {"class_id": school_class["id"], "class_name": "HBFI 12"}
+    assert get_state(client, token)["user"]["class_id"] == school_class["id"]
+    assert client.get("/api/auth/me", headers=auth(token)).get_json()["class_id"] == school_class["id"]
+    with app.app_context():
+        assert User.query.filter_by(username="Mia").one().last_active_at is not None
+
+    # die Lehrkraft sieht Mia mit ihrem bisherigen Fortschritt in Liste und CSV
+    classes = client.get("/api/teacher/classes", headers=auth(teacher)).get_json()
+    assert classes[0]["student_count"] == 1
+    rows = client.get(f"/api/teacher/classes/{school_class['id']}/students", headers=auth(teacher)).get_json()
+    assert [(row["name"], row["completed"], row["objects_placed"]) for row in rows] == [("Mia", 1, 1)]
+    response = client.get(f"/api/teacher/classes/{school_class['id']}/export.csv", headers=auth(teacher))
+    lines = response.get_data().decode("utf-8-sig").splitlines()
+    assert len(lines) == 2
+    assert lines[1].startswith("Mia;1/4;0/6;0/4;0/6;2;5;")
+
+
+def test_join_class_wrong_or_missing_code(client, app, school_class):
+    token = register(client, "Mia").get_json()["access_token"]
+    for code in ("FALSCH", school_class["class_code"] + "X"):
+        response = join_class(client, token, code)
+        assert response.status_code == 404, code
+        assert response.get_json() == {"error": "Klassencode ungültig", "code": "class_code_wrong"}
+    # ein Klassencode, der kein Text ist, ist ein falscher Code
+    for code in ([school_class["class_code"]], {"a": 1}, 12, True, "\ud800"):
+        response = client.post("/api/student/class", data=json.dumps({"class_code": code}),
+                               content_type="application/json", headers=auth(token))
+        assert response.status_code == 404, code
+        assert response.get_json()["code"] == "class_code_wrong"
+    # kein Code: eigene Meldung
+    for code in (None, "", "   "):
+        response = join_class(client, token, code)
+        assert response.status_code == 400, code
+        assert response.get_json()["code"] == "class_code_missing"
+    for body in ("[1,2,3]", '"hello"', "null", "kein json"):
+        response = client.post("/api/student/class", data=body, content_type="application/json", headers=auth(token))
+        assert response.status_code == 400, body
+    with app.app_context():
+        assert User.query.filter_by(username="Mia").one().class_id is None
+
+
+def test_join_class_only_once(client, app, student, school_class):
+    # schon in einer Klasse (bei der Registrierung): kein Wechsel, auch nicht mit falschem Code
+    other_teacher = register(client, "herr_meier", role="teacher").get_json()["access_token"]
+    other = client.post("/api/teacher/classes", json={"name": "BFI 11"}, headers=auth(other_teacher)).get_json()
+    for code in (other["class_code"], school_class["class_code"], "FALSCH"):
+        response = join_class(client, student, code)
+        assert response.status_code == 409, code
+        assert response.get_json()["code"] == "already_in_class"
+    # nachträglich beigetreten: ebenfalls kein Wechsel
+    token = register(client, "Mia").get_json()["access_token"]
+    assert join_class(client, token, school_class["class_code"]).status_code == 200
+    assert join_class(client, token, other["class_code"]).status_code == 409
+    with app.app_context():
+        assert User.query.filter_by(username="Khalil").one().class_id == school_class["id"]
+        assert User.query.filter_by(username="Mia").one().class_id == school_class["id"]
+    assert client.get(f"/api/teacher/classes/{other['id']}/students", headers=auth(other_teacher)).get_json() == []
+
+
+def test_join_class_is_for_students_only(client, app, teacher, school_class):
+    response = join_class(client, teacher, school_class["class_code"])
+    assert response.status_code == 403
+    assert response.get_json() == {"error": "Kein Zugriff"}
+    assert client.post("/api/student/class", json={"class_code": school_class["class_code"]}).status_code == 401
+    with app.app_context():
+        assert User.query.filter_by(username="frau_schmidt").one().class_id is None
+
+
 def test_student_with_wrong_class_code_gets_404(client, app, school_class):
     # ein Tippfehler im Klassencode wird gemeldet, nicht stillschweigend übergangen
     for class_code in ("FALSCH", school_class["class_code"] + "X"):
@@ -901,8 +985,8 @@ def test_demo_message_with_access_code(app, client):
     text = demo.teacher_message("probe-1234", result, app.config["ACCESS_CODE"])
     assert f"Zugangscode:  {TEST_ACCESS_CODE}" in text
     assert "‹Zugangscode›" not in text and "ACCESS_CODE fehlt" not in text
-    # Schüler erfahren, dass der Klassencode nur bei der Registrierung geht
-    assert "nachträglich" in text and "freiwillig" not in text
+    # der Klassencode geht bei der Registrierung oder später über das Menü im Spiel
+    assert "Menü oben rechts" in text and "nachträglich" not in text and "freiwillig" not in text
     for name in (demo.TEACHER, demo.PLAYER, demo.CITY, "probe-1234", "https://cityofcode.de"):
         assert name in text
     # die Demo-Schüler sind in der Demo-Klasse

@@ -11,6 +11,7 @@
 }
 .g-dim { color: var(--muted); }
 .g-mono { font-variant-numeric: tabular-nums; }
+.g-nowrap { white-space: nowrap; }
 .g-label { margin: 0; font-size: 13px; font-weight: 500; color: var(--text-2); }
 
 /* ---------- Kopfzeile ---------- */
@@ -28,6 +29,8 @@
 }
 .g-tabs button:hover { color: var(--text); }
 .g-tabs button[aria-selected="true"] { color: var(--text); }
+/* Fokusrahmen innen: die Reiterleiste kann auf dem Handy scrollen und würde ihn abschneiden */
+.g-tabs button:focus-visible { outline-offset: -2px; border-radius: 6px; }
 .g-tabs button[aria-selected="true"]::after {
     content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--text);
 }
@@ -40,6 +43,29 @@
 .g-coins b { color: var(--text); font-weight: 600; font-size: 14px; }
 .g-coins.gain { background: var(--warn-soft); }
 .g-actions [data-sound].btn-icon svg { width: 18px; height: 18px; }
+
+/* Handy: Logo ohne Schriftzug (bleibt für Screenreader), engere Reiter,
+   damit Münzen, Ton und Kontomenü auf den Bildschirm passen */
+@media (max-width: 640px) {
+    .g-hud { gap: 8px; padding: 0 8px 0 12px; }
+    .g-hud .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .g-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .g-tabs button { flex-shrink: 0; padding: 0 7px; font-size: 13.5px; }
+    .g-tabs button[aria-selected="true"]::after { left: 7px; right: 7px; }
+    .g-actions { flex-shrink: 0; gap: 2px; }
+    .g-coins { padding: 0 6px; margin-right: 0; }
+}
+/* Schmale Handys (360–420 px): "Fortschritt" und dreistellige Münzen passen sonst nicht neben die Reiter */
+@media (max-width: 420px) {
+    .g-hud { gap: 4px; padding: 0 4px 0 8px; }
+    .g-tabs { gap: 0; }
+    .g-tabs button { padding: 0 5px; font-size: 13px; }
+    .g-tabs button[aria-selected="true"]::after { left: 5px; right: 5px; }
+    .g-actions { gap: 0; }
+    .g-coins { gap: 3px; padding: 0 4px; }
+    .g-coins svg { width: 14px; height: 14px; }
+    .g-hud .user-menu-button[data-initial] { padding: 0 4px; }
+}
 
 
 /* ---------- Welt ---------- */
@@ -87,7 +113,7 @@
 }
 .g-check svg { width: 12px; height: 12px; stroke-width: 2.4; }
 .gc-goals li.ok .g-check { background: var(--ok); border-color: var(--ok); animation: pop .25s ease-out; }
-.gc-goals li.bad .g-check { border-color: var(--bad); }
+.gc-goals li.bad .g-check { border-color: var(--bad); color: #e09a9a; }
 @keyframes pop { 50% { transform: scale(1.25); } }
 .gc-brief { margin-top: 12px; width: 100%; }
 
@@ -108,6 +134,17 @@
 .w-editor { position: relative; flex: 1 1 auto; min-height: 200px; display: flex; flex-direction: column; }
 .g-editor { flex: 1; min-height: 0; }
 .g-editor .cm-editor { height: 100%; }
+/* mit der Tastatur im Editor: Rahmen und Hinweis, wie man wieder herauskommt (student.js, bindEditorKeyHint) */
+.w-editor.is-kbd::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    border: 2px solid var(--accent);
+}
+.w-keyhint {
+    position: absolute; z-index: 2; bottom: 8px; right: 10px;
+    padding: 3px 8px; border-radius: 4px; pointer-events: none;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    font-size: 12px; color: var(--text-2);
+}
 
 .m-hint {
     position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2;
@@ -130,7 +167,7 @@
     width: 90px; height: 32px; padding: 0 10px; border-radius: 6px;
     background: var(--bg); border: 1px solid var(--border-strong); color: var(--text); font: 13px var(--mono);
 }
-.m-inputs input:focus { outline: none; border-color: var(--accent); }
+.m-inputs input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 .w-run { padding: 10px 14px; border-top: 1px solid var(--border); }
 .w-run .btn { width: 100%; }
@@ -146,6 +183,8 @@
 .g-terminal .cmd { color: var(--muted); }
 .g-terminal .ok { color: #8cc3a0; margin-top: 6px; }
 .g-terminal .warn { color: var(--warn); margin-top: 6px; }
+/* Zusammenfassung nach einem Lauf: "Ziele erfüllt: 3 von 3 · Versteckte Tests bestanden", ruhig in Grau */
+.g-terminal .g-run-summary { color: var(--muted); margin-top: 6px; font-family: var(--font); font-size: 13px; }
 .g-feedback-line { margin-top: 6px; font-family: var(--font); font-size: 13.5px; line-height: 1.5; white-space: normal; color: var(--text); }
 .g-feedback-line.bad { color: #e6c98d; }
 .g-feedback-line.ok { color: #9fd0b2; }
@@ -179,6 +218,8 @@
 }
 .g-zoom button:last-child { border-right: 0; }
 .g-zoom button:hover { background: rgba(255, 255, 255, .06); color: var(--text); }
+/* die Leiste schneidet überstehende Rahmen ab (overflow: hidden) */
+.g-zoom button:focus-visible { outline-offset: -2px; }
 
 /* Hinweisleiste beim Bauen */
 .g-banner {
@@ -232,7 +273,8 @@
 }
 
 .g-toast {
-    position: absolute; z-index: 7; left: 50%; bottom: 60px; transform: translate(-50%, 8px);
+    /* z-index über der Fortschrittsseite (10), damit Meldungen aus dem Menü auch dort sichtbar sind */
+    position: absolute; z-index: 11; left: 50%; bottom: 60px; transform: translate(-50%, 8px);
     max-width: min(520px, calc(100% - 40px));
     padding: 9px 14px; border-radius: 8px;
     background: var(--surface-2); border: 1px solid var(--border-strong);
@@ -244,6 +286,13 @@
 .g-root[data-tab="city"] .g-goalcard,
 .g-root[data-tab="city"] .g-window,
 .g-root[data-tab="city"] .g-window-pill { display: none; }
+/* Tab "Fortschritt" liegt über der Karte: was darunter liegt, bekommt keinen Tastaturfokus
+   (sonst landet Tab unsichtbar im Editor). visibility statt display, damit Editor und Karte ihre Größe behalten */
+.g-root[data-tab="progress"] .g-goalcard,
+.g-root[data-tab="progress"] .g-window,
+.g-root[data-tab="progress"] .g-window-pill,
+.g-root[data-tab="progress"] .g-banner,
+.g-root[data-tab="progress"] .g-maptools { visibility: hidden; }
 
 /* ---------- Dialoge ---------- */
 
@@ -278,6 +327,23 @@
 .g-npc-modal { margin-top: 12px; }
 .g-tease { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .g-tease b { display: block; font-size: 15px; margin-top: 4px; }
+/* Ende des Prototyps: eigene Zahlen, Gebäude und Python-Thema je Mission */
+.g-modal.g-finale { width: min(520px, 100%); }
+.g-finale .g-finale-facts { margin-top: 16px; }
+.g-finale .g-finale-facts dd { font-variant-numeric: tabular-nums; }
+.g-finale .g-finale-head { margin: 20px 0 4px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.g-finale .g-finale-table td { padding: 6px 8px; }
+.g-finale .g-finale-table td:first-child { white-space: nowrap; }
+.g-finale .g-finale-table td:last-child { color: var(--text-2); }
+
+/* Klasse beitreten (Kontomenü): Klassencode wie bei der Registrierung in Großbuchstaben */
+.g-join .g-join-field { margin-top: 16px; }
+.g-join .field > span { color: var(--text-2); font-weight: 600; }
+.g-join input { height: 40px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.g-join input::placeholder { color: var(--muted); font-family: var(--font); text-transform: none; letter-spacing: 0; }
+.g-join input[aria-invalid="true"] { border-color: var(--bad); }
+.g-join .g-join-error { margin-top: 8px; font-size: 13.5px; line-height: 1.45; color: #eab0b0; }
+.g-join .g-join-error:empty { margin-top: 0; }
 
 /* Auftrag (Briefing) vor der Mission */
 .g-modal.b-modal { width: min(560px, 100%); padding: 22px 26px 20px; }
@@ -308,6 +374,12 @@
 .b-option:hover { border-color: #465062; background: var(--surface-2); }
 .b-option.right { border-color: var(--ok); background: var(--ok-soft); }
 .b-option.wrong { border-color: var(--bad); background: var(--bad-soft); animation: shake .3s; }
+/* Haken oder Kreuz am Ende der gewählten Antwort, damit nicht nur die Farbe zeigt, ob sie stimmt */
+.b-mark { margin-left: auto; flex-shrink: 0; display: grid; place-items: center; width: 18px; font-style: normal; }
+.b-mark:empty { display: none; }
+.b-mark svg { width: 16px; height: 16px; stroke-width: 2; }
+.b-option.right .b-mark { color: #8cc3a0; }
+.b-option.wrong .b-mark { color: #e09a9a; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .g-modal .b-feedback { min-height: 22px; margin-top: 12px; font-size: 14px; color: var(--text-2); }
 .g-modal .b-feedback.ok { color: #9fd0b2; }
@@ -346,7 +418,7 @@
 .g-table tr.locked td { color: var(--muted); }
 .g-table tr.is-open { cursor: pointer; }
 .g-table tr.is-open:hover td, .g-table tr.is-open:focus-visible td { background: rgba(255, 255, 255, .04); }
-.g-table tr.is-open:focus-visible { outline: none; }
+.g-table tr.is-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .g-status { font-size: 13px; color: var(--text-2); }
 .g-status.completed { color: var(--ok); }
 .g-status.placement_pending { color: var(--warn); }
@@ -362,4 +434,16 @@
 @media (max-height: 760px) {
     .w-out { height: 130px; }
     .w-editor { min-height: 160px; }
+}
+
+/* ---------- Bewegung reduzieren (Systemeinstellung) ----------
+   Kein Hüpfen, Wackeln oder Hereingleiten. Farb- und Deckkraftwechsel bleiben, sie bewegen nichts.
+   Die Stadt selbst liest dieselbe Einstellung über core/motion.js. */
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-goals li.ok .g-check, .b-option.wrong, .m-hint { animation: none; }
+    .g-toast, .g-toast.show { transform: translate(-50%, 0); transition: opacity .25s; }
+    /* Ladeanzeige: ruhiges Pulsieren statt Drehen */
+    .g-spinner { animation: spinner-fade 1.2s ease-in-out infinite alternate; }
+    @keyframes spinner-fade { from { opacity: .35; } }
 }

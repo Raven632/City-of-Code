@@ -168,8 +168,15 @@ def _apply_overrides(tree, overrides):
     return tree, remaining
 
 
+# Zaehlt alle Ausfuehrungen. Context.hidden_runs zieht davon den Stand vor dem Validator ab: so zaehlen auch
+# versteckte Tests, die ein Validator selbst ueber engine.execute() startet (z. B. mit Messpunkten in Level 4 und 5).
+EXECUTIONS = 0
+
+
 def execute(tree, inputs=None, overrides=None, lang="de"):
     """Fuehrt einen bereits geparsten Schuelercode aus und liefert ein Result."""
+    global EXECUTIONS
+    EXECUTIONS += 1
     result = Result()
     queue = [str(value) for value in (inputs or [])]
 
@@ -422,6 +429,8 @@ class Context:
         self.inputs = list(inputs or [])
         self.lang = lang
         self.nodes = list(ast.walk(tree))
+        self._executions_before = EXECUTIONS  # versteckte Tests zaehlen (siehe hidden_runs)
+        self._calls = 0
 
     # --- Sprache ---
     def t(self, de, en=None):
@@ -497,6 +506,7 @@ class Context:
 
     def call(self, name, *args):
         """Ruft eine Funktion des Schuelers auf. Liefert (rueckgabewert, ausgabezeilen)."""
+        self._calls += 1
         func = self.run.ns.get(name)
         if not callable(func):
             raise TestCrash({"type": "NameError", "title": self.t("Funktion fehlt", "Function missing"),
@@ -516,6 +526,11 @@ class Context:
         if lines and lines[-1] == "":
             lines.pop()
         return value, lines
+
+    @property
+    def hidden_runs(self):
+        """Wie viele versteckte Tests der Validator bisher gestartet hat (erneute Ausfuehrungen und call())."""
+        return EXECUTIONS - self._executions_before + self._calls
 
     # --- Ergebnis ---
     def result(self, goals, message=None, data=None, board=None):
@@ -545,8 +560,9 @@ def run_level(code, key, inputs_json="[]", lang="de", params_json="{}"):
         params = {}
     if not isinstance(params, dict):
         params = {}
+    # hidden_tests: Anzahl der versteckten Testlaeufe des Validators (0 = keine), fuer die Zusammenfassung im Terminal
     response = {"passed": False, "goals": None, "message": None, "data": {}, "board": None,
-                "terminal": "", "lines": [], "error": None}
+                "terminal": "", "lines": [], "error": None, "hidden_tests": 0}
 
     def finish():
         response["ms"] = round((time.perf_counter() - started) * 1000)
@@ -579,6 +595,7 @@ def run_level(code, key, inputs_json="[]", lang="de", params_json="{}"):
         verdict = validator(ctx)
     except TestCrash as crash:
         error = crash.error
+        response["hidden_tests"] = ctx.hidden_runs
         response["message"] = _t(lang, "Bei einem versteckten Test ist dein Programm abgestürzt: ",
                                  "Your program crashed in a hidden test: ") + f"{error['title']}. {error['text']}"
         response["error"] = None
@@ -586,8 +603,13 @@ def run_level(code, key, inputs_json="[]", lang="de", params_json="{}"):
 
     goals = verdict.get("goals") or []
     response["goals"] = goals
+    response["hidden_tests"] = ctx.hidden_runs
     response["message"] = verdict.get("message")
     response["data"] = verdict.get("data") or {}
     response["board"] = verdict.get("board")
     response["passed"] = bool(goals) and all(goals)
+    if not response["passed"] and not response["message"]:
+        # Programm laeuft ohne Fehler, der Validator nennt aber keinen Grund: allgemeine Rueckmeldung
+        response["message"] = _t(lang, "Dein Programm läuft ohne Fehler, das Ergebnis passt aber noch nicht zur Mission.",
+                                 "Your program runs without errors, but the result does not match the mission yet.")
     return finish()

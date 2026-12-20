@@ -4,6 +4,7 @@ from sqlalchemy import func
 
 from models import db, User, Level, LevelProgress, LevelUnlock, BuildingType, BuildingInstance, utcnow
 from citymap import get_city_map, MapUnavailable
+from api.auth import find_class, error_response
 
 bp = Blueprint("student", __name__)
 
@@ -101,7 +102,9 @@ def build_state(user):
         return types[code].width * types[code].height
 
     return {
-        "user": {"id": user.id, "username": user.username, "city_name": user.city_name, "coins": user.coin_balance},
+        # class_id None: ohne Klasse registriert, das Frontend bietet dann "Klasse beitreten" an
+        "user": {"id": user.id, "username": user.username, "city_name": user.city_name, "coins": user.coin_balance,
+                 "class_id": user.class_id},
         "levels": [{
             "number": level.number,
             "title": level.title,
@@ -203,6 +206,39 @@ def city():
         "completedMissions": completed,
         "totalMissions": total,
     }), 200
+
+
+@bp.post("/class")
+@jwt_required()
+def join_class():
+    """Nachträglich einer Klasse beitreten, wenn bei der Registrierung kein Klassencode angegeben wurde.
+
+    Wechseln geht nicht (V1): die Liste einer Lehrkraft soll sich nicht ohne ihr Wissen ändern.
+    """
+    user, error = current_student()
+    if error:
+        return error
+
+    # zuerst: wer schon in einer Klasse ist, kann hier keine Klassencodes ausprobieren
+    if user.class_id is not None:
+        return error_response("Du bist schon in einer Klasse", "already_in_class", 409)
+
+    data = request.get_json(silent=True)
+    # wie bei der Registrierung: getrimmt, Groß-/Kleinschreibung egal, nur Text
+    school_class, error = find_class(data.get("class_code") if isinstance(data, dict) else None)
+    if error:
+        return error
+    if not school_class:
+        return error_response("Bitte den Klassencode eingeben", "class_code_missing", 400)
+
+    # nur eintragen, wenn noch keine Klasse gesetzt ist (zwei Anfragen gleichzeitig)
+    joined = User.query.filter(User.id == user.id, User.class_id.is_(None)).update(
+        {"class_id": school_class.id}, synchronize_session=False)
+    db.session.commit()
+    if not joined:
+        return error_response("Du bist schon in einer Klasse", "already_in_class", 409)
+
+    return jsonify({"class_id": school_class.id, "class_name": school_class.name}), 200
 
 
 @bp.get("/state")
