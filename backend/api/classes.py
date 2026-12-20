@@ -158,6 +158,37 @@ def list_students(class_id):
     return jsonify(student_rows(school_class)), 200
 
 
+@bp.delete("/classes/<int:class_id>")
+@jwt_required()
+def delete_class(class_id):
+    """Klasse löschen. Die Schülerkonten bleiben mit Fortschritt und Stadt bestehen, nur ohne Klasse.
+
+    {"class_code": ...} im Body ist Pflicht: SQLite vergibt die ID einer gelöschten Klasse neu. Ein Tab mit
+    veralteter Liste würde sonst die neue Klasse mit derselben ID löschen; so bekommt er 404.
+    """
+    teacher, error = current_teacher()
+    if error:
+        return error
+
+    data = request.get_json(silent=True)
+    code = str(data.get("class_code") or "").strip().upper() if isinstance(data, dict) else ""
+    if not code:
+        return jsonify({"error": "Klassencode fehlt"}), 400
+    school_class = own_class(teacher, class_id)
+    if not school_class or school_class.class_code != code:
+        return jsonify({"error": "Klasse nicht gefunden"}), 404
+
+    # eine Transaktion: erst alle Konten lösen (auch fremde Rollen), dann die Klasse löschen
+    unlinked = (User.query.filter_by(class_id=school_class.id)
+                .update({User.class_id: None}, synchronize_session=False))
+    db.session.delete(school_class)
+    db.session.commit()
+
+    # Der Code ist danach frei. Wiederverwendet wird er nur, wenn generate_class_code ihn zufällig
+    # neu zieht: 32^6 ≈ 1,07 Mrd. Möglichkeiten, also praktisch nie.
+    return jsonify({"id": class_id, "unlinked_students": unlinked}), 200
+
+
 @bp.get("/classes/<int:class_id>/export.csv")
 @jwt_required()
 def export_csv(class_id):
