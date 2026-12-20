@@ -15,7 +15,7 @@ export async function api(path, { method = "GET", body } = {}) {
     if (!response.ok) {
         const error = new Error(data.error || data.msg || `HTTP ${response.status}`);
         error.status = response.status;
-        // festes Kürzel für übersetzbare Fehler (z. B. teacher_code_wrong), falls der Server eins schickt
+        // festes Kürzel für übersetzbare Fehler (z. B. access_code_wrong), falls der Server eins schickt
         if (typeof data.code === "string") error.code = data.code;
         throw error;
     }

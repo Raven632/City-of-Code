@@ -98,10 +98,14 @@ Gelb (gültig, aber ungünstig) wird nur im Frontend angezeigt und blockiert nic
 Bestehend: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
 `POST|GET /api/teacher/classes`, `GET /api/teacher/classes/<id>/students`.
 
-`POST /api/auth/register` mit `{name, password, role, class_code?, teacher_code?}`: Schüler brauchen
-`class_code` (Groß- und Kleinschreibung egal), Lehrkräfte `teacher_code` = `TEACHER_CODE` des Servers.
-Der Code der Rolle wird vor dem Namen geprüft. Fehler der Lehrkraft-Prüfung haben zusätzlich ein
-Kürzel `code`: `teacher_code_missing` (400), `teacher_code_wrong` (403), `teacher_registration_closed` (403).
+`POST /api/auth/register` mit `{name, password, role, access_code, class_code?}`: Im Prototyp brauchen
+beide Rollen `access_code` = `ACCESS_CODE` des Servers (Groß- und Kleinschreibung zählt).
+Er wird zuerst geprüft, vor Klassencode und Namen. Schüler
+können zusätzlich `class_code` angeben (Groß- und Kleinschreibung egal): gültig = Klasse, leer oder
+fehlend = Konto ohne Klasse (`class_id` null), falsch = 404 „Klassencode ungültig“. Lehrkräfte treten
+keiner Klasse bei. Die Antwort (201) enthält `class_id`. Fehler mit Kürzel `code`:
+`access_code_missing` (400), `access_code_wrong` (403), `registration_closed` (403, kein Code auf dem
+Server), `class_code_wrong` (404).
 
 ### Schüler (`/api/student`, nur Rolle `student`, sonst 403 `{"error": "Kein Zugriff"}`)
 

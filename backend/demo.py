@@ -16,8 +16,11 @@ Auf dem Server (im Projektordner, nach dem Aktualisieren des Backends):
 Lokal im Ordner backend: python demo.py (gleiche Optionen).
 Nur die Demo-Konten werden angefasst (die Demo-Lehrkraft und Konten mit Demo-Namen in ihrer Klasse).
 Gehört ein Demo-Name schon einem anderen Konto, bricht das Skript ab, ohne etwas zu ändern.
-Die Demo-Lehrkraft registriert sich mit TEACHER_CODE. Ist er nicht gesetzt, gilt nur für diesen Lauf
-ein zufälliger Code; für alle anderen bleibt die Registrierung für Lehrkräfte geschlossen.
+Die Demo-Konten registrieren sich mit ACCESS_CODE (wie alle anderen auch). Ist er nicht gesetzt, gilt nur
+für diesen Lauf und nur in dieser App-Instanz ein zufälliger Code; für alle anderen bleibt die
+Registrierung geschlossen.
+
+Am Ende steht ein fertiger Text für die Lehrkraft (Adresse, Zugangscode, Demo-Konten, Passwort).
 """
 import os
 import random
@@ -119,21 +122,11 @@ class Api:
             raise RuntimeError(f"{method} {path}: {response.status_code} {response.get_json()}")
         return response.get_json()
 
-    def register(self, name, password, role, class_code=None, teacher_code=None):
-        body = {"name": name, "password": password, "role": role,
-                "class_code": class_code, "teacher_code": teacher_code}
+    def register(self, name, password, role, class_code=None):
+        """Registrieren mit dem Zugangscode dieser App-Instanz (ACCESS_CODE)."""
+        body = {"name": name, "password": password, "role": role, "class_code": class_code,
+                "access_code": self.app.config.get("ACCESS_CODE")}
         return self.call("POST", "/auth/register", body=body)["access_token"]
-
-    def register_teacher(self, name, password):
-        """Lehrkraft mit TEACHER_CODE registrieren. Ohne Code gilt für diese eine Registrierung
-        ein zufälliger Code, nur in dieser App-Instanz; danach ist alles wieder wie vorher."""
-        before = self.app.config.get("TEACHER_CODE")
-        code = before or secrets.token_urlsafe(24)
-        self.app.config["TEACHER_CODE"] = code
-        try:
-            return self.register(name, password, "teacher", teacher_code=code)
-        finally:
-            self.app.config["TEACHER_CODE"] = before
 
 
 def place_all(app, api, token, rng):
@@ -218,8 +211,18 @@ def build_demo(app, password, reset=False, seed=7):
 
 
 def create_demo(app, password, rng):
-    api = Api(app)
-    teacher_token = api.register_teacher(TEACHER, password)
+    """Ohne ACCESS_CODE gilt für diesen Lauf ein zufälliger Code, nur in dieser App-Instanz;
+    danach ist alles wieder wie vorher (Registrierung für alle anderen geschlossen)."""
+    before = app.config.get("ACCESS_CODE")
+    app.config["ACCESS_CODE"] = before or secrets.token_hex(16)
+    try:
+        return fill_demo(app, Api(app), password, rng)
+    finally:
+        app.config["ACCESS_CODE"] = before
+
+
+def fill_demo(app, api, password, rng):
+    teacher_token = api.register(TEACHER, password, "teacher")
     school_class = api.call("POST", "/teacher/classes", teacher_token, {"name": CLASS_NAME})
     code = school_class["class_code"]
 
@@ -256,22 +259,53 @@ def main():
         sys.exit("Die Demo-Konten gibt es schon. Neu anlegen (alter Demo-Fortschritt geht verloren):\n"
                  "  docker compose exec backend python demo.py --reset   (lokal: python demo.py --reset)")
 
-    print(f"""
-City of Code – Zugang zum Ausprobieren
-======================================
-Adresse:        {SITE}
+    print(teacher_message(password, result, app.config.get("ACCESS_CODE")))
 
-Lehrkraft:      {TEACHER}  /  {password}
-                Klasse "{CLASS_NAME}" mit {result["students"]} Schülerinnen und Schülern ({len(CLASSMATES)} mit Beispiel-Fortschritt)
 
-Selbst spielen: {PLAYER}  /  {password}
-                neues Schülerkonto, beginnt bei Mission 1
+def teacher_message(password, result, access_code):
+    """Fertiger Text für die Lehrkraft. Ohne ACCESS_CODE steht dort ein Platzhalter."""
+    note = ""
+    if not access_code:
+        note = ("Hinweis für das Team: ACCESS_CODE fehlt oder erfüllt die Regel nicht (mindestens 10 Zeichen,\n"
+                "nur Buchstaben, Ziffern, Bindestriche), die Registrierung ist geschlossen.\n"
+                "Vor dem Senden ACCESS_CODE in .env setzen, das Backend neu starten und ‹Zugangscode› ersetzen.\n\n")
+    code = access_code or "‹Zugangscode›"
+    line = "-" * 72
+    return f"""
+{note}Text für die Lehrkraft (zwischen den Linien kopieren):
+{line}
+Betreff: City of Code – Zugang zum Prototyp
 
-Fertige Stadt:  {CITY}  /  {password}
-                alle 5 Missionen gelöst, alle Gebäude gesetzt
+Guten Tag,
 
-Klassencode:    {result["class_code"]}   (damit können sich weitere Schüler registrieren)
-""")
+hier ist der Zugang zu City of Code, unserem Python-Lernspiel. Es ist ein
+Prototyp mit den ersten 5 Missionen.
+
+Adresse:      {SITE}
+Zugangscode:  {code}
+              (für eigene Konten; Groß- und Kleinschreibung zählt)
+
+Demo-Konten, Passwort für alle drei: {password}
+  {TEACHER:<15} Lehrkraft mit der Klasse „{CLASS_NAME}“ ({result["students"]} Schülerinnen
+                  und Schüler, {len(CLASSMATES)} davon mit Beispiel-Fortschritt)
+  {PLAYER:<15} neues Schülerkonto, beginnt bei Mission 1
+  {CITY:<15} alle 5 Missionen gelöst, fertige Stadt
+
+Sie können auch ein eigenes Konto anlegen: „Registrieren“, Rolle Lehrkraft,
+mit dem Zugangscode. Schülerinnen und Schüler brauchen ebenfalls den
+Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei
+der Registrierung zusätzlich den Klassencode Ihrer Klasse ein; nachträglich
+lässt er sich nicht eintragen.
+
+Ein kurzes Video mit einem Rundgang ist angehängt.
+
+Über eine Rückmeldung freuen wir uns, eine Antwort auf diese Nachricht genügt.
+
+Viele Grüße
+Ihr City-of-Code-Team
+{line}
+Klassencode der Demo-Klasse: {result["class_code"]}
+"""
 
 
 if __name__ == "__main__":

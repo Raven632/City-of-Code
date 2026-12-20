@@ -15,7 +15,7 @@ von August 2026 bis zur Abgabe am 22.03.2027.
 Spielbarer Prototyp mit den ersten **5 Missionen** (Kapitel I komplett und Mission 5 aus Kapitel II).
 Fertig sind:
 
-- Flask-API mit Registrierung per Klassencode, Anmeldung (JWT), Spielstand, Freischalten und
+- Flask-API mit Registrierung per Zugangscode (Klassencode freiwillig), Anmeldung (JWT), Spielstand, Freischalten und
   Platzieren von Gebäuden, Lehrer-Übersicht mit CSV-Export; SQLite im WAL-Modus
 - eine persistente Stadtkarte im Tiled-Format (`frontend/public/maps/city.tmj`) mit vier Bezirken;
   Phaser 3 zeichnet sie in 2.5D, gesperrte Bezirke sind abgedunkelt
@@ -37,11 +37,12 @@ ein oder mehrere Gebäude frei, und die stellt man selbst auf die Karte. Das nä
 sobald alles aus dem aktuellen platziert ist. Coins gibt es nur für Dekoration, ein Level kann man
 sich also nicht kaufen.
 
-Schülerinnen und Schüler registrieren sich mit einem Klassencode von ihrer Lehrkraft und landen
-automatisch in der richtigen Klasse. Lehrkräfte bekommen eine Übersicht, wie weit die Klasse ist.
-Lehrkräfte registrieren sich nur mit einem gemeinsamen Code von unserem Team (`TEACHER_CODE` auf dem
-Server; ist er leer, ist die Registrierung für Lehrkräfte geschlossen). Lokal das Backend z. B. mit
-`$env:TEACHER_CODE="dev-code-123"` (PowerShell) starten und diesen Code eingeben.
+Im Prototyp registrieren sich alle (Lehrkräfte und Schüler) mit einem gemeinsamen Zugangscode von
+unserem Team (`ACCESS_CODE` auf dem Server; ist er leer, ist die Registrierung geschlossen, vorhandene
+Konten melden sich weiter an). Schülerinnen und Schüler können zusätzlich den Klassencode ihrer
+Lehrkraft eingeben und landen dann automatisch in der richtigen Klasse; ohne Klassencode spielen sie
+ohne Klasse. Lehrkräfte bekommen eine Übersicht, wie weit die Klasse ist. Lokal das Backend z. B. mit
+`$env:ACCESS_CODE="dev-code-123"` (PowerShell) starten und diesen Code eingeben.
 
 ## Wie es aufgebaut wird
 

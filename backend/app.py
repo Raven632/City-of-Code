@@ -55,19 +55,24 @@ def load_jwt_secret(instance_path):
     return key
 
 
-# Code für Lehrkräfte: mindestens 10 Zeichen, nur Buchstaben, Ziffern und Bindestriche.
-# Ein kurzer Code ließe sich trotz Rate-Limit erraten.
-TEACHER_CODE_PATTERN = re.compile(r"[A-Za-z0-9-]{10,}")
+# Zugangscode für die Registrierung (Prototyp): mindestens 10 Zeichen, nur Buchstaben,
+# Ziffern und Bindestriche. Ein kurzer Code ließe sich trotz Rate-Limit erraten.
+ACCESS_CODE_PATTERN = re.compile(r"[A-Za-z0-9-]{10,}")
 
 
-def load_teacher_code(app):
-    """TEACHER_CODE aus der Umgebung, getrimmt. Ein zu schwacher Code wird nicht benutzt
-    (Warnung im Log), dann bleibt die Registrierung für Lehrkräfte geschlossen."""
-    code = os.environ.get("TEACHER_CODE", "").strip()
-    if code and not TEACHER_CODE_PATTERN.fullmatch(code):
+def load_access_code(app):
+    """ACCESS_CODE aus der Umgebung, getrimmt. Ein zu schwacher Code wird nicht benutzt
+    (Warnung im Log), dann bleibt die Registrierung für alle geschlossen."""
+    name = "ACCESS_CODE"
+    code = os.environ.get("ACCESS_CODE", "").strip()
+    if not code:
+        # älterer Name, steht vielleicht noch in einer vorhandenen .env
+        name = "TEACHER_CODE"
+        code = os.environ.get("TEACHER_CODE", "").strip()
+    if code and not ACCESS_CODE_PATTERN.fullmatch(code):
         app.logger.warning(
-            "TEACHER_CODE wird ignoriert: mindestens 10 Zeichen, nur Buchstaben, Ziffern und "
-            "Bindestriche (z. B. openssl rand -hex 6). Registrierung für Lehrkräfte bleibt geschlossen."
+            "%s wird ignoriert: mindestens 10 Zeichen, nur Buchstaben, Ziffern und "
+            "Bindestriche (z. B. openssl rand -hex 6). Die Registrierung bleibt geschlossen.", name
         )
         return ""
     return code
@@ -80,8 +85,9 @@ def create_app():
     # Standard wären 15 Minuten; ein Schultag soll ohne erneutes Anmelden gehen
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
     app.config["CITY_MAP_PATH"] = os.environ.get("CITY_MAP_PATH", DEFAULT_MAP_PATH)
-    # Lehrkräfte registrieren sich nur mit diesem Code vom Team; leer = Registrierung für Lehrkräfte geschlossen
-    app.config["TEACHER_CODE"] = load_teacher_code(app)
+    # Prototyp: alle (Lehrkräfte und Schüler) registrieren sich nur mit diesem Code vom Team;
+    # leer = Registrierung für alle geschlossen, vorhandene Konten melden sich weiter an
+    app.config["ACCESS_CODE"] = load_access_code(app)
     # keine riesigen Anfragen (Code eines Levels passt locker hinein)
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     # Umlaute (Bürgerbüro) direkt ausgeben statt ü

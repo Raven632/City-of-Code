@@ -57,29 +57,53 @@ def error_response(message, code, status):
     return jsonify({"error": message, "code": code}), status
 
 
-def check_teacher_code(given):
-    """None, wenn der Code stimmt; sonst die Fehlerantwort.
+def check_access_code(given):
+    """None, wenn der Zugangscode stimmt; sonst die Fehlerantwort.
 
-    Der Code kommt aus TEACHER_CODE (app.py). Ohne Code auf dem Server ist die Registrierung
-    für Lehrkräfte geschlossen. Vergleich in konstanter Zeit (hmac.compare_digest).
+    Prototyp: alle (Lehrkräfte und Schüler) registrieren sich mit einem gemeinsamen Code vom
+    Team (ACCESS_CODE, app.py). Ohne Code auf dem Server ist die Registrierung für alle
+    geschlossen; vorhandene Konten melden sich weiter an. Vergleich in konstanter Zeit.
     """
-    expected = current_app.config.get("TEACHER_CODE") or ""
+    expected = current_app.config.get("ACCESS_CODE") or ""
     if not expected:
-        return error_response("Die Registrierung für Lehrkräfte ist zurzeit geschlossen. "
-                              "Bitte wenden Sie sich an das City-of-Code-Team.",
-                              "teacher_registration_closed", 403)
+        return error_response("Die Registrierung ist zurzeit geschlossen. "
+                              "Vorhandene Konten können sich weiter anmelden.",
+                              "registration_closed", 403)
     given = ("" if given is None else str(given)).strip()
     if not given:
-        return error_response("Bitte geben Sie den Code für Lehrkräfte ein.", "teacher_code_missing", 400)
+        return error_response("Bitte den Zugangscode eingeben.", "access_code_missing", 400)
     # surrogatepass: auch Eingaben mit einzelnen Surrogaten lassen sich vergleichen (und passen nie)
     if not hmac.compare_digest(given.encode("utf-8", "surrogatepass"), expected.encode("utf-8", "surrogatepass")):
-        return error_response("Der Code für Lehrkräfte stimmt nicht.", "teacher_code_wrong", 403)
+        return error_response("Der Zugangscode stimmt nicht. Groß- und Kleinschreibung zählt.",
+                              "access_code_wrong", 403)
     return None
+
+
+def find_class(value):
+    """(Klasse, None) für einen gültigen Klassencode, (None, None) ohne Code,
+    sonst (None, Fehlerantwort). Kleinschreibung und Leerzeichen am Rand zählen nicht."""
+    if value is None:
+        return None, None
+    # ein Wert, der kein Text ist, ist ein falscher Code (nicht "kein Code")
+    code = clean_text(value) if isinstance(value, str) else None
+    if code == "":
+        return None, None
+    school_class = SchoolClass.query.filter_by(class_code=code.upper()).first() if code else None
+    if not school_class:
+        return None, error_response("Klassencode ungültig", "class_code_wrong", 404)
+    return school_class, None
 
 
 @bp.post("/auth/register")
 def register():
     data = request_data()
+
+    # Zuerst der Zugangscode (für beide Rollen), erst danach Klassencode und Namensprüfung:
+    # ohne Code lässt sich nicht herausfinden, welche Namen oder Klassencodes es gibt.
+    error = check_access_code(data.get("access_code"))
+    if error:
+        return error
+
     name = clean_text(data.get("name"))
     password = data.get("password") if isinstance(data.get("password"), str) else ""
     role = data.get("role")
@@ -103,19 +127,14 @@ def register():
     if role not in ("student", "teacher"):
         return jsonify({"error": "role muss student oder teacher sein"}), 400
 
-    # Erst der Code der Rolle, dann die Namensprüfung: ohne gültigen Code lässt sich
-    # nicht herausfinden, welche Namen vergeben sind.
+    # Schüler: Klassencode ist freiwillig. Ohne Code ein Konto ohne Klasse (class_id NULL),
+    # ein falscher Code ist ein Fehler (kein Tippfehler wird stillschweigend übergangen).
     school_class = None
-    if role == "teacher":
-        error = check_teacher_code(data.get("teacher_code"))
+    if role == "student":
+        # TODO 4 (Kleinschreibung und Leerzeichen am Rand zählen nicht)
+        school_class, error = find_class(data.get("class_code"))
         if error:
             return error
-    else:
-        # TODO 4 (Kleinschreibung und Leerzeichen am Rand zählen nicht)
-        class_code = (clean_text(data.get("class_code")) or "").upper()
-        school_class = SchoolClass.query.filter_by(class_code=class_code).first() if class_code else None
-        if not school_class:
-            return jsonify({"error": "Klassencode ungültig"}), 404
 
     # TODO 3: если User с таким username уже есть -> 409
 
@@ -134,7 +153,8 @@ def register():
 
     token = create_access_token(identity=str(user.id), additional_claims={"role": user.role, "name": user.username})
 
-    return jsonify({"id": user.id, "username": user.username, "role": user.role, "access_token": token}), 201
+    return jsonify({"id": user.id, "username": user.username, "role": user.role, "class_id": user.class_id,
+                    "access_token": token}), 201
 
 @bp.post("/auth/login")
 def login():

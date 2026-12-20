@@ -1,5 +1,5 @@
 import { EditorView, basicSetup } from "codemirror";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Prec } from "@codemirror/state";
 import { indentUnit, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { keymap } from "@codemirror/view";
@@ -47,7 +47,7 @@ const highlight = HighlightStyle.define([
     { tag: tags.invalid, color: "#c96a6a" }
 ]);
 
-export function createCodeMirror(parent, doc = "", { onChange } = {}) {
+export function createCodeMirror(parent, doc = "", { onChange, onRun } = {}) {
     const state = EditorState.create({
         doc,
         extensions: [
@@ -56,6 +56,9 @@ export function createCodeMirror(parent, doc = "", { onChange } = {}) {
             syntaxHighlighting(highlight),
             indentUnit.of("    "),
             keymap.of([indentWithTab]),
+            // Strg+Enter (Mac: Cmd+Enter) führt aus. Höchste Priorität, sonst fügt die
+            // Standardbelegung von CodeMirror vorher eine Leerzeile ein und die Zeilennummern verrutschen.
+            ...(onRun ? [Prec.highest(keymap.of([{ key: "Mod-Enter", preventDefault: true, run: () => { onRun(); return true; } }]))] : []),
             EditorView.lineWrapping,
             theme,
             EditorView.updateListener.of(update => {

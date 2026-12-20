@@ -36,7 +36,7 @@ Das Backend ist der Teil, den man nicht sieht: Es **speichert alles und entschei
 
 - **REST-API mit Flask** (Python). Die Webseite fragt den Server über Adressen wie `/api/student/state` und bekommt JSON zurück.
 - **Konten und Anmeldung:**
-  - Registrierung als Schüler (mit Klassencode) oder Lehrkraft
+  - Registrierung als Schüler oder Lehrkraft mit dem Zugangscode vom Team (Prototyp); Klassencode für Schüler freiwillig
   - Login gibt ein **JWT-Token** zurück, das 8 Stunden gilt
   - Passwörter werden nur als Hash gespeichert, nie im Klartext
 - **Rollen und Zugriff:**
@@ -70,7 +70,7 @@ Teile von Code, Tests und Texten sind mit Hilfe eines KI-Assistenten (Claude) en
 | Was | Wo | Zeigt die Arbeit von |
 |---|---|---|
 | Startseite mit Lernweg (20 Gebäude, Maus drüber zeigt Mission und Python-Thema) | cityofcode.de | Vladyslav, Leon |
-| Registrierung als Schüler mit **Klassencode** → landet automatisch in der Klasse | „Registrieren“ | Khalil, Vladyslav |
+| Registrierung mit **Zugangscode**; Schüler mit **Klassencode** → landet automatisch in der Klasse | „Registrieren“ | Khalil, Vladyslav |
 | **Briefing** vor der Mission: Geschichte, kurze Frage, was man lernt | Spiel, Mission 1 | Leon, Vladyslav |
 | Code schreiben und **„Ausführen“**, Ziele werden abgehakt | Spiel | Vladyslav, Leon |
 | **Verständliche Fehlermeldung** (Mission 1 hat absichtlich einen Tippfehler) mit „Zur Zeile …“ | Spiel | Vladyslav |

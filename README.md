@@ -36,10 +36,11 @@ unlocks one or more buildings, and you place them on the map yourself. The next 
 everything from the current one is placed. Coins are only for decorations, so you can't buy your way
 past a level.
 
-Students sign up with a class code they get from their teacher and land in the right class.
-Teachers will get an overview of how far everyone in the class has got. Teachers can only sign up with
-a shared code from our team (`TEACHER_CODE` on the server; if it is empty, teacher sign-up is closed).
-Locally: start the backend with e.g. `$env:TEACHER_CODE="dev-code-123"` (PowerShell) and use that code.
+While this is a prototype, everyone (teachers and students) signs up with a shared access code from
+our team (`ACCESS_CODE` on the server; if it is empty, sign-up is closed and existing accounts can still
+log in). Students can also enter the class code from their teacher and land in the right class; without
+one they play without a class. Teachers get an overview of how far everyone in the class has got.
+Locally: start the backend with e.g. `$env:ACCESS_CODE="dev-code-123"` (PowerShell) and use that code.
 
 ## How it's going to work
 

@@ -7,9 +7,10 @@ import "../styles/auth.css";
 
 // Kürzel aus der Antwort des Servers -> Text in der eingestellten Sprache
 const AUTH_ERRORS = {
-    teacher_code_missing: "ui_auth_err_teacher_code_missing",
-    teacher_code_wrong: "ui_auth_err_teacher_code_wrong",
-    teacher_registration_closed: "ui_auth_err_teacher_registration_closed"
+    access_code_missing: "ui_auth_err_access_code_missing",
+    access_code_wrong: "ui_auth_err_access_code_wrong",
+    registration_closed: "ui_auth_err_registration_closed",
+    class_code_wrong: "ui_auth_err_class_code_wrong"
 };
 
 function enter(result) {
@@ -43,7 +44,7 @@ export function showRegistration(app) {
                     <p class="au-sub" data-sub></p>
 
                     <form class="au-form">
-                        <!-- Rolle zuerst: sie bestimmt, ob ein Klassencode gebraucht wird -->
+                        <!-- Rolle zuerst: sie bestimmt den Hinweis zum Zugangscode und ob es ein Klassencode-Feld gibt -->
                         <fieldset class="au-role" data-register-only>
                             <legend>${t("ui_auth_role")}</legend>
                             <div class="au-segment">
@@ -68,26 +69,28 @@ export function showRegistration(app) {
                             <input name="password" type="password" required>
                         </label>
 
+                        <!-- Prototyp: jede Registrierung braucht den gemeinsamen Zugangscode vom Team
+                             (Groß- und Kleinschreibung zählt). Er ist geheim, deshalb verdeckt (per CSS, kein
+                             type=password: sonst speichert der Passwortmanager ihn als Passwort des Kontos);
+                             "Anzeigen" schaltet um. -->
+                        <div class="au-code au-code-access" data-access-code>
+                            <div class="field">
+                                <label class="au-label" for="au-access-code">${t("ui_auth_access_code")}</label>
+                                <div class="au-secret">
+                                    <input id="au-access-code" name="accessCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-access-code-hint">
+                                    <button type="button" class="link au-reveal" data-reveal aria-controls="au-access-code" aria-pressed="false">${t("ui_auth_code_show")}</button>
+                                </div>
+                            </div>
+                            <p class="au-hint" id="au-access-code-hint" data-access-hint></p>
+                        </div>
+
+                        <!-- Schüler: Klassencode freiwillig; ohne Code spielt man ohne Klasse -->
                         <div class="au-code" data-class-code>
                             <label class="field">
                                 <span>${t("ui_auth_class_code")}</span>
                                 <input name="classCode" autocomplete="off" spellcheck="false" placeholder="${t("ui_auth_class_code_placeholder")}" aria-describedby="au-code-hint">
                             </label>
                             <p class="au-hint" id="au-code-hint">${t("ui_auth_class_code_hint")}</p>
-                        </div>
-
-                        <!-- Lehrkräfte statt Klassencode: gemeinsamer Code vom Team (Groß- und Kleinschreibung zählt).
-                             Er ist geheim, deshalb verdeckt (per CSS, kein type=password: sonst speichert der
-                             Passwortmanager ihn als Passwort des Kontos); "Anzeigen" schaltet um. -->
-                        <div class="au-code au-code-teacher" data-teacher-code hidden>
-                            <div class="field">
-                                <label class="au-label" for="au-teacher-code">${t("ui_auth_teacher_code")}</label>
-                                <div class="au-secret">
-                                    <input id="au-teacher-code" name="teacherCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-teacher-code-hint">
-                                    <button type="button" class="link au-reveal" data-reveal aria-controls="au-teacher-code" aria-pressed="false">${t("ui_auth_code_show")}</button>
-                                </div>
-                            </div>
-                            <p class="au-hint" id="au-teacher-code-hint">${t("ui_auth_teacher_code_hint")}</p>
                         </div>
 
                         <button type="submit" class="btn btn-primary btn-lg au-submit" data-submit></button>
@@ -135,7 +138,8 @@ export function showRegistration(app) {
     const form = app.querySelector(".au-form");
     const status = app.querySelector(".au-status");
     const classCodeField = app.querySelector("[data-class-code]");
-    const teacherCodeField = app.querySelector("[data-teacher-code]");
+    const accessCodeField = app.querySelector("[data-access-code]");
+    const accessHint = app.querySelector("[data-access-hint]");
     let mode = sessionStorage.getItem("authTab") === "login" ? "login" : "register";
 
     // "Als Lehrkraft registrieren" auf der Startseite wählt die Rolle schon vor
@@ -159,15 +163,14 @@ export function showRegistration(app) {
         sessionStorage.setItem("authTab", mode);
     }
 
-    // Bei der Registrierung braucht jede Rolle ihren Code: Schüler den Klassencode, Lehrkräfte den Code vom Team
+    // Registrierung: beide Rollen brauchen den Zugangscode, Schüler können zusätzlich einen Klassencode angeben
     function updateRole() {
         const register = mode === "register";
-        const needsClassCode = register && form.role.value === "student";
-        const needsTeacherCode = register && form.role.value === "teacher";
-        classCodeField.hidden = !needsClassCode;
-        form.classCode.required = needsClassCode;
-        teacherCodeField.hidden = !needsTeacherCode;
-        form.teacherCode.required = needsTeacherCode;
+        const student = form.role.value === "student";
+        accessCodeField.hidden = !register;
+        form.accessCode.required = register;
+        accessHint.textContent = t(student ? "ui_auth_access_code_hint_student" : "ui_auth_access_code_hint_teacher");
+        classCodeField.hidden = !(register && student);
         updateVisual();
     }
 
@@ -182,10 +185,10 @@ export function showRegistration(app) {
         });
     });
 
-    // Code für Lehrkräfte anzeigen oder wieder verdecken
+    // Zugangscode anzeigen oder wieder verdecken
     const reveal = app.querySelector("[data-reveal]");
     reveal.addEventListener("click", () => {
-        const shown = form.teacherCode.classList.toggle("is-masked") === false;
+        const shown = form.accessCode.classList.toggle("is-masked") === false;
         reveal.setAttribute("aria-pressed", String(shown));
         reveal.textContent = t(shown ? "ui_auth_code_hide" : "ui_auth_code_show");
     });
@@ -221,20 +224,20 @@ export function showRegistration(app) {
                 }));
             } else {
                 const role = data.get("role");
-                enter(await api("/auth/register", {
-                    method: "POST",
-                    body: {
-                        name: data.get("name"),
-                        password: data.get("password"),
-                        role,
-                        class_code: role === "student" ? data.get("classCode").trim().toUpperCase() : null,
-                        teacher_code: role === "teacher" ? data.get("teacherCode").trim() : null
-                    }
-                }));
+                const classCode = data.get("classCode").trim().toUpperCase();
+                const body = {
+                    name: data.get("name"),
+                    password: data.get("password"),
+                    role,
+                    access_code: data.get("accessCode").trim()
+                };
+                // Klassencode nur mitschicken, wenn ein Schüler einen eingetragen hat
+                if (role === "student" && classCode) body.class_code = classCode;
+                enter(await api("/auth/register", { method: "POST", body }));
             }
         } catch (error) {
-            // Fehlertext des Servers, z. B. "Klassencode ungültig" (A01). Fehler mit Kürzel (Code für
-            // Lehrkräfte) gibt es übersetzt, sonst der Text des Servers.
+            // Fehler mit Kürzel (Zugangscode, Klassencode) gibt es übersetzt, sonst der Text des Servers
+            // (z. B. "Benutzername bereits vergeben").
             status.className = "au-status error";
             status.textContent = (error.code && AUTH_ERRORS[error.code] && t(AUTH_ERRORS[error.code])) || error.message;
         } finally {

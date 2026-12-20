@@ -39,6 +39,8 @@
     color: var(--text-2); font-size: 18px; line-height: 1.6;
 }
 .ui-start .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+/* Prototyp-Hinweis unter den Knöpfen: leise, wie die Fußzeile */
+.ui-start .lp-access { margin-top: 16px; color: var(--muted); font-size: 13px; }
 
 /* ---------- Einstieg: Text links, Stadtmodell rechts ---------- */
 

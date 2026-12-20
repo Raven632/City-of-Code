@@ -404,10 +404,11 @@ export function showStudent(app) {
         const draftKey = storageKey(Object.keys(level.params || {}).length ? "draft2" : "draft", level.number);
         const draft = localStorage.getItem(draftKey);
         editor = createCodeMirror(panel.querySelector("[data-editor]"), draft ?? tr(level.starter), {
-            onChange: code => localStorage.setItem(draftKey, code)
+            onChange: code => localStorage.setItem(draftKey, code),
+            onRun: () => runCode()   // Strg+Enter
         });
 
-        renderGoals();
+        renderGoals(null, true);
         renderPythonStatus(panel.querySelector("[data-python]"));
 
         goalCard.querySelectorAll("[data-nav]").forEach(button => button.addEventListener("click", () => {
@@ -421,14 +422,6 @@ export function showStudent(app) {
         panel.querySelectorAll("[data-input]").forEach(input => input.addEventListener("input", () => {
             localStorage.setItem(inputsKey, JSON.stringify(readInputs()));
         }));
-
-        // Strg+Enter führt aus
-        panel.querySelector("[data-editor]").addEventListener("keydown", event => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                runCode();
-            }
-        });
     }
 
     // Codefenster einklappen, damit die ganze Stadt sichtbar ist
@@ -566,11 +559,14 @@ export function showStudent(app) {
     }
 
     // goals: null = noch nicht geprüft, sonst Array von true/false/null (null = noch offen)
-    function renderGoals(goals = null) {
+    // solvedView: beim Öffnen einer schon gelösten Mission alle Ziele abgehakt zeigen
+    // (sonst sähe z. B. das Demo-Konto mit allen fünf Missionen leere Kreise)
+    function renderGoals(goals = null, solvedView = false) {
         const level = ui.level;
         const box = goalCard.querySelector("[data-goals]");
+        const solved = solvedView && ["completed", "placement_pending"].includes(levelStatus(level.number));
         const stateOf = i => {
-            const v = goals ? goals[i] : null;
+            const v = goals ? goals[i] : solved ? true : null;
             return v === true ? "ok" : v === false ? "bad" : "open";
         };
         box.innerHTML = level.goals.map((goal, i) => `<li class="${stateOf(i)}"><span class="g-check">${stateOf(i) === "ok" ? ICONS.check : ""}</span><span>${rich(tr(goal))}</span></li>`).join("");
