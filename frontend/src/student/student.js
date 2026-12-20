@@ -10,10 +10,12 @@ import { t, tr, getLanguage } from "../core/language.js";
 import { api, logout } from "../core/api.js";
 import { router } from "../core/router.js";
 import { LEVELS, PLAYABLE_CHAPTERS, PROTOTYPE_LAST_LEVEL, getLevel } from "../levels/levels.js";
+import { personalize } from "../levels/params.js";
 import { createRunner } from "../python/runner.js";
 import { createCityGame } from "../game/cityGame.js";
 import { loadCityMap, findPlacement, occupiedCells } from "../game/cityMap.js";
 import { BUILDINGS } from "../game/buildings.js";
+import { describeReason } from "../game/placementRules.js";
 import { NPCS } from "../game/npcs.js";
 import { sound } from "../game/sound.js";
 
@@ -42,6 +44,7 @@ export function showStudent(app) {
         hintIndex: 0,
         placingLevel: null,
         editMode: false,
+        moves: [],              // Verschiebungen im Bearbeiten-Modus (für Rückgängig), neueste zuletzt
         completed: new Set(),   // Missionen, deren Abschluss schon gezeigt wurde
         disposed: false
     };
@@ -128,6 +131,10 @@ export function showStudent(app) {
     city.scene.on("placement-hint", result => updatePlacementHint(result));
     city.scene.on("pick-building", building => {
         if (ui.editMode) moveBuilding(building);
+    });
+    // Bearbeiten: Gebäude mit gedrückter Taste (oder Finger) an einen neuen Platz ziehen
+    city.scene.on("drag-building", (building, grab) => {
+        if (ui.editMode) moveBuilding(building, { drag: true, grab });
     });
 
     Promise.all([city.ready, loadCityMap().catch(error => ({ error })), api("/student/state")])
@@ -305,7 +312,8 @@ export function showStudent(app) {
 
     // Mission öffnen. Beim ersten Öffnen einer offenen Mission kommt zuerst der Auftrag (Briefing).
     function openLevel(number, { briefing = "auto" } = {}) {
-        const level = getLevel(number);
+        // [Missionen] eigene Zahlen dieser Person in Texte, Startcode, Hinweise und Musterlösung (levels/params.js)
+        const level = personalize(getLevel(number), ui.state?.user.id);
         if (!level) return;
         ui.level = level;
         ui.hintIndex = -1;
@@ -342,7 +350,10 @@ export function showStudent(app) {
         const prev = LEVELS[index - 1];
         const next = LEVELS[index + 1];
         const open = l => l && levelStatus(l.number) !== "locked";
-        const savedInputs = JSON.parse(localStorage.getItem(storageKey("inputs", level.number)) || "null");
+        // [Missionen] wie beim Entwurf: Missionen mit eigenen Zahlen speichern die Eingaben unter "inputs2",
+        // damit alte Eingaben mit festen Zahlen (z. B. 8 Stunden) nicht mehr erscheinen
+        const inputsKey = storageKey(Object.keys(level.params || {}).length ? "inputs2" : "inputs", level.number);
+        const savedInputs = JSON.parse(localStorage.getItem(inputsKey) || "null");
         const inputs = level.inputs ? (Array.isArray(savedInputs) && savedInputs.length === level.inputs.length ? savedInputs : level.inputs) : null;
 
         goalCard.innerHTML = `
@@ -388,10 +399,12 @@ export function showStudent(app) {
         `;
 
         // Editor mit gespeichertem Entwurf (Code bleibt im Browser)
+        // [Missionen] Missionen mit eigenen Zahlen speichern unter "draft2", damit alte Entwürfe mit festen Zahlen nicht stören
         editor?.destroy();
-        const draft = localStorage.getItem(storageKey("draft", level.number));
+        const draftKey = storageKey(Object.keys(level.params || {}).length ? "draft2" : "draft", level.number);
+        const draft = localStorage.getItem(draftKey);
         editor = createCodeMirror(panel.querySelector("[data-editor]"), draft ?? tr(level.starter), {
-            onChange: code => localStorage.setItem(storageKey("draft", level.number), code)
+            onChange: code => localStorage.setItem(draftKey, code)
         });
 
         renderGoals();
@@ -406,7 +419,7 @@ export function showStudent(app) {
         panel.querySelector("[data-reset]").addEventListener("click", resetCode);
         panel.querySelector("[data-minimize]").addEventListener("click", () => setWindowOpen(false));
         panel.querySelectorAll("[data-input]").forEach(input => input.addEventListener("input", () => {
-            localStorage.setItem(storageKey("inputs", level.number), JSON.stringify(readInputs()));
+            localStorage.setItem(inputsKey, JSON.stringify(readInputs()));
         }));
 
         // Strg+Enter führt aus
@@ -658,7 +671,8 @@ export function showStudent(app) {
 
         let result;
         try {
-            result = await runner.run({ code, key: level.key, inputs, lang });
+            // [Missionen] level.params: eigene Zahlen für den Validator
+            result = await runner.run({ code, key: level.key, inputs, lang, params: level.params });
         } catch (error) {
             result = { error: { title: t("g_python_failed"), text: error.message }, terminal: "" };
         }
@@ -734,7 +748,7 @@ export function showStudent(app) {
         if (error.detail) {
             const toggle = document.createElement("button");
             toggle.type = "button";
-            toggle.className = "g-link";
+            toggle.className = "link";
             toggle.textContent = t("g_details_show");
             const pre = document.createElement("pre");
             pre.textContent = error.detail;
@@ -773,7 +787,9 @@ export function showStudent(app) {
         if (level.number === 2 && result.data?.city_name) {
             const accepted = await confirmCityName(result.data.city_name);
             if (!accepted) {
-                showFeedback(t("g_change_name_hint"), "bad");
+                // Zeile mit der Variable, die das Programm als Stadtnamen ausgibt (meist stadtname)
+                const variable = /^[\p{L}_][\p{L}\p{N}_]*$/u.test(result.data.city_var || "") ? result.data.city_var : "stadtname";
+                showFeedback(t("g_change_name_hint").replace("{var}", "`" + variable + "`"), "bad");
                 renderGoals();
                 return;
             }
@@ -865,8 +881,34 @@ export function showStudent(app) {
         return need;
     }
 
-    function legendHTML(withWarn = true) {
-        return `<span class="g-legend"><i class="ok"></i>${t("g_legend_ok")}<i class="bad"></i>${t("g_legend_bad")}${withWarn ? `<i class="warn"></i>${t("g_legend_warn")}` : ""}</span>`;
+    function legendHTML() {
+        return `<span class="g-legend"><i class="ok"></i>${t("g_legend_ok")}<i class="warn"></i>${t("g_legend_warn")}<i class="bad"></i>${t("g_legend_bad")}</span>`;
+    }
+
+    // Bewertung des Platzes unter dem Ghost (füllt updatePlacementHint) und die Bedienung
+    const coarsePointer = () => window.matchMedia?.("(pointer: coarse)").matches;
+    // mode: "place" (neues Gebäude), "move" (Klick legt ab) oder "drag" (Loslassen legt ab)
+    function spotHTML(mode = "place") {
+        const touch = coarsePointer();
+        const key = touch ? (mode === "place" ? "g_place_touch" : "g_move_touch")
+            : ({ place: "g_place_keys", move: "g_move_keys", drag: "g_drag_keys" })[mode];
+        return `<div class="g-spot" data-spot aria-live="polite"></div>
+            <div class="g-banner-foot">${legendHTML()}<span class="g-banner-keys${touch ? " is-touch" : ""}">${t(key)}</span></div>`;
+    }
+
+    // kurze Rückmeldung nach dem Platzieren: Standort und der wichtigste Grund
+    function placedToast(name, rating) {
+        if (!rating?.ok) return;
+        const reasons = rating.reasons || [];
+        const main = rating.level === "poor" ? reasons.find(r => r.w < 0) : reasons.find(r => r.w > 0);
+        let text = t("g_placed_spot").replace("{name}", name).replace("{rating}", t(`g_spot_${rating.level}`));
+        if (main) text += ` – ${describeReason(main, t, buildingLabel)}`;
+        toast(text, rating.level === "poor" ? "warn" : "info", 4500);
+    }
+
+    // Fokus aus dem (dann verborgenen) Codefenster nehmen, damit Pfeile und Enter nicht im Editor landen
+    function releaseEditorFocus() {
+        if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
     }
 
     function startPlacementFlow(levelNumber) {
@@ -878,7 +920,12 @@ export function showStudent(app) {
         }
         setEditMode(false, { keepBanner: true });
         setTab("city");
+        // gleich die neue Breite der Ansicht melden (setTab macht das erst später), damit focusZone
+        // den Bezirk wirklich in die Mitte stellt
+        updateViewInset();
         ui.placingLevel = levelNumber;
+        const chapter = getLevel(levelNumber)?.chapter || 1;
+        const zone = ui.state.unlocked_zones.includes(chapter) ? chapter : Math.max(...ui.state.unlocked_zones);
         const next = pending[0];
         const size = ui.state.catalog[next.code];
         const sameType = ui.state.buildings.filter(b => b.level === levelNumber && b.code === next.code);
@@ -900,27 +947,31 @@ export function showStudent(app) {
         // Kamera einmal pro Mission auf den passenden offenen Bezirk richten
         if (ui.focusedFor !== levelNumber) {
             ui.focusedFor = levelNumber;
-            const chapter = getLevel(levelNumber)?.chapter || 1;
-            scene.focusZone(ui.state.unlocked_zones.includes(chapter) ? chapter : Math.max(...ui.state.unlocked_zones), 700);
+            scene.focusZone(zone, 700);
         }
+        releaseEditorFocus();
         showBanner(`
             <b>${t("g_build_mode")}</b>
             <span>${esc(label)} ${t("g_place")} <span class="g-dim">${size.width} × ${size.height}</span></span>
-            ${legendHTML()}
-            <span class="g-banner-reason" data-reason></span>
-            <button type="button" class="btn btn-small" data-auto>${t("g_auto_place")}</button>
-            <button type="button" class="btn btn-small btn-ghost" data-cancel>${t("g_cancel")}</button>`);
+            <span class="g-banner-actions">
+                <button type="button" class="btn btn-small" data-auto>${t("g_auto_place")}</button>
+                <button type="button" class="btn btn-small btn-ghost" data-cancel>${t("g_cancel")}</button>
+            </span>
+            ${spotHTML()}`, "placing");
 
         let busy = false;
         const place = async (x, y) => {
             if (busy) return false;
             busy = true;
+            // Bewertung des Platzes, auf dem der Ghost gerade steht (auch bei "Automatisch platzieren")
+            const rating = scene.placing?.valid;
             try {
                 const state = await api(`/student/buildings/${next.id}/position`, { method: "PUT", body: { x, y } });
                 if (ui.disposed) return true;
                 applyState(state, { animate: true });
                 sound.build();
                 scene.floatText(x + size.width / 2, y + size.height / 2, name);
+                placedToast(name, rating);
                 later(() => startPlacementFlow(levelNumber), 450);
                 return true;
             } catch (error) {
@@ -936,7 +987,7 @@ export function showStudent(app) {
         };
 
         scene.startPlacement({
-            building: next, ...item,
+            building: next, ...item, preferZone: zone,
             confirm: place,
             cancel: () => {
                 ui.placingLevel = null;
@@ -946,37 +997,57 @@ export function showStudent(app) {
             }
         });
 
+        // bester bewerteter Platz nahe der Kameramitte, im Bezirk des Kapitels, wenn er offen ist
         banner.querySelector("[data-auto]").addEventListener("click", async event => {
             if (busy) return;
-            event.currentTarget.disabled = true;
-            const zone = ui.map.zones[Math.max(...ui.state.unlocked_zones)];
-            const spot = findPlacement(ui.map, item, ui.state.unlocked_zones, occupied, zone ? { x: zone.cx, y: zone.cy } : null);
-            if (!spot) return toast(t("g_no_space"), "warn");
-            scene.cancelPlacement(false);
-            await place(spot.x, spot.y);
+            const button = event.currentTarget;
+            button.disabled = true;
+            const spot = await scene.autoPlace(zone);
+            if (!spot) {
+                button.disabled = false;
+                toast(t("g_no_space"), "warn");
+            } else if (button.isConnected) {
+                button.disabled = false;
+            }
         });
         banner.querySelector("[data-cancel]").addEventListener("click", () => scene.cancelPlacement());
     }
 
+    // Standort unter dem Ghost: "Standort: gut" mit den Gründen (+ / −), bei Rot der Grund
+    const buildingLabel = code => tr(BUILDINGS[code]?.name || code);
     function updatePlacementHint(result) {
-        const reason = banner.querySelector("[data-reason]");
-        if (!reason) return;
+        const spot = banner.querySelector("[data-spot]");
+        if (!spot) return;
         if (!result) {
-            reason.textContent = "";
+            spot.className = "g-spot";
+            spot.innerHTML = "";
             return;
         }
-        reason.className = `g-banner-reason ${result.ok ? (result.warn ? "warn" : "ok") : "bad"}`;
-        reason.textContent = result.reason || (result.ok ? t("g_legend_ok") : "");
+        if (!result.ok) {
+            spot.className = "g-spot bad";
+            spot.innerHTML = `<span class="g-spot-label">${t("g_spot_bad")}</span><span class="g-spot-why">${esc(result.reason)}</span>`;
+            return;
+        }
+        // höchstens drei Gründe (die Leiste hat dafür feste Höhe, siehe .g-spot in game.css)
+        const items = result.reasons.slice(0, 3).map(r => {
+            const pro = r.w > 0;
+            return `<li class="${pro ? "pro" : "con"}"><span class="g-spot-sign" aria-hidden="true">${pro ? "+" : "−"}</span>${esc(describeReason(r, t, buildingLabel))}</li>`;
+        }).join("");
+        spot.className = `g-spot ${result.level}`;
+        spot.innerHTML = `<span class="g-spot-label">${t("g_spot")}: ${t(`g_spot_${result.level}`)}</span>
+            <ul>${items || `<li class="neutral">${t("g_spot_neutral")}</li>`}</ul>`;
     }
 
-    function showBanner(html) {
+    function showBanner(html, mode = "") {
         banner.innerHTML = html;
         banner.hidden = false;
+        banner.classList.toggle("is-placing", mode === "placing");
     }
 
     function hideBanner() {
         banner.hidden = true;
         banner.innerHTML = "";
+        banner.classList.remove("is-placing");
     }
 
     function completeLevel(levelNumber) {
@@ -1037,11 +1108,19 @@ export function showStudent(app) {
     // Stadt bearbeiten: Gebäude kostenlos verschieben (§9)
     // ------------------------------------------------------------------
 
-    function editBanner() {
+    // note: { text, kind } – z. B. warum ein gezogenes Gebäude zurück an seinen Platz gesprungen ist
+    function editBanner(note = null) {
+        const last = ui.moves[ui.moves.length - 1];
         showBanner(`<b>${t("g_edit_city")}</b><span>${t("g_edit_banner")}</span>
-            ${ui.placingLevel ? `<button type="button" class="btn btn-small btn-primary" data-resume>${t("g_resume_place")}</button>` : ""}
-            <button type="button" class="btn btn-small" data-edit-done>${t("g_edit_done")}</button>`);
+            <span class="g-banner-actions">
+                ${ui.placingLevel ? `<button type="button" class="btn btn-small btn-primary" data-resume>${t("g_resume_place")}</button>` : ""}
+                <button type="button" class="btn btn-small" data-undo-move ${last ? "" : "disabled"}
+                    title="${esc(last ? `${t("g_undo_move_of")} ${buildingLabel(last.code)} (${t("g_key_ctrl")}+Z)` : t("g_undo_none"))}">${ICONS.undo}<span>${t("g_undo")}</span></button>
+                <button type="button" class="btn btn-small" data-edit-done>${t("g_edit_done")}</button>
+            </span>
+            ${note ? `<span class="g-edit-note ${note.kind || "bad"}" role="status">${esc(note.text)}</span>` : ""}`, "placing");
         banner.querySelector("[data-edit-done]").addEventListener("click", () => setEditMode(false));
+        banner.querySelector("[data-undo-move]").addEventListener("click", () => undoMove());
         const level = ui.placingLevel;
         banner.querySelector("[data-resume]")?.addEventListener("click", () => {
             setEditMode(false, { keepBanner: true });
@@ -1050,6 +1129,7 @@ export function showStudent(app) {
     }
 
     function setEditMode(on, { keepBanner = false } = {}) {
+        if (!on) ui.moves = [];
         ui.editMode = on;
         const button = $("[data-edit]");
         button.classList.toggle("active", on);
@@ -1058,6 +1138,7 @@ export function showStudent(app) {
         scene?.setEditMode(on);
         if (on) {
             setTab("city");
+            releaseEditorFocus();
             editBanner();
         } else if (!keepBanner && ui.placingLevel) {
             // Bearbeiten beendet: das wartende Gebäude wieder zum Platzieren anbieten
@@ -1067,20 +1148,36 @@ export function showStudent(app) {
         }
     }
 
-    function moveBuilding(building) {
+    // Gebäude verschieben: per Klick (Ghost folgt dem Zeiger, Klick legt ab) oder per Ziehen (drag).
+    // Der Server prüft jede neue Position; Rückgängig setzt über denselben Weg die alte Position.
+    function moveBuilding(building, { drag = false, grab = null } = {}) {
         const size = ui.state.catalog[building.code];
-        const name = tr(BUILDINGS[building.code]?.name || building.code);
+        const name = buildingLabel(building.code);
+        const from = { x: building.x, y: building.y };
         scene.setFutureNeed(0);
-        showBanner(`<b>${t("g_edit_city")}</b><span>${esc(name)}</span>
-            ${legendHTML(false)}
-            <span class="g-banner-reason" data-reason></span>
-            <button type="button" class="btn btn-small btn-ghost" data-cancel>${t("g_cancel")}</button>`);
+        showBanner(`<b>${t("g_edit_city")}</b><span>${t(drag ? "g_drag_hint" : "g_move_hint").replace("{name}", esc(name))}</span>
+            <span class="g-banner-actions">
+                <button type="button" class="btn btn-small btn-ghost" data-cancel>${t("g_cancel")}</button>
+            </span>
+            ${spotHTML(drag ? "drag" : "move")}`, "placing");
         banner.querySelector("[data-cancel]").addEventListener("click", () => scene.cancelPlacement());
+        let failure = null;
         scene.startPlacement({
-            building, w: size.width, h: size.height, requiresAccess: size.requires_access,
+            building, w: size.width, h: size.height, requiresAccess: size.requires_access, drag, grab,
             confirm: async (x, y) => {
+                failure = null;
+                // am alten Platz abgelegt: nichts zu tun
+                if (x === from.x && y === from.y) {
+                    if (ui.editMode) editBanner();
+                    return true;
+                }
                 try {
                     const state = await api(`/student/buildings/${building.id}/position`, { method: "PUT", body: { x, y } });
+                    if (ui.disposed) return true;
+                    if (ui.editMode && from.x != null) {
+                        ui.moves.push({ id: building.id, code: building.code, from, to: { x, y } });
+                        if (ui.moves.length > 20) ui.moves.shift();
+                    }
                     applyState(state, { animate: true });
                     sound.build();
                     toast(t("g_moved"), "success");
@@ -1092,12 +1189,47 @@ export function showStudent(app) {
                         sessionLost();
                         return false;
                     }
-                    toast(error.message, "error", 4000);
+                    failure = error.message;
+                    sound.error();
+                    if (!drag) toast(error.message, "error", 4000);
                     return false;
                 }
             },
-            cancel: () => { if (ui.editMode) editBanner(); }
+            // abgebrochen oder ungültig abgelegt (reason = Grund für das Zurückspringen)
+            cancel: reason => {
+                if (!ui.editMode) return;
+                const why = reason || failure;
+                editBanner(why ? { text: `${t("g_snap_back")}: ${why}`, kind: "bad" } : null);
+                if (why) sound.error();
+            }
         });
+    }
+
+    // Letzte Verschiebung zurücknehmen (Knopf oder Strg+Z), der Server prüft die alte Position erneut
+    let undoing = false;
+    async function undoMove() {
+        if (undoing || !ui.editMode) return;
+        const move = ui.moves[ui.moves.length - 1];
+        if (!move) return;
+        if (scene?.placing) scene.cancelPlacement(false);
+        undoing = true;
+        try {
+            const state = await api(`/student/buildings/${move.id}/position`, { method: "PUT", body: move.from });
+            if (ui.disposed) return;
+            ui.moves.pop();
+            applyState(state, { animate: true });
+            sound.build();
+            toast(t("g_undone"), "success");
+            if (ui.editMode) editBanner();
+        } catch (error) {
+            if (isAuthError(error)) return sessionLost();
+            // alter Platz ist inzwischen belegt o. ä.: Eintrag verwerfen, Grund zeigen
+            ui.moves.pop();
+            if (ui.editMode) editBanner({ text: `${t("g_undo_failed")}: ${error.message}`, kind: "bad" });
+            sound.error();
+        } finally {
+            undoing = false;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1181,11 +1313,40 @@ export function showStudent(app) {
         });
     }
 
-    // Esc bricht Platzierung ab (auch wenn der Fokus im DOM liegt)
+    // Tastatur beim Platzieren: Pfeiltasten bewegen den Ghost, Enter platziert, Esc bricht ab.
+    // Im Bearbeiten-Modus nimmt Strg+Z die letzte Verschiebung zurück.
+    // Editor, Eingabefelder und offene Dialoge behalten ihre Tasten; was hier behandelt wird, geht nicht weiter.
+    const STEPS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     const onKey = event => {
-        if (event.key !== "Escape" || !scene?.placing) return;
-        if (event.target.closest?.(".cm-editor, input, textarea")) return;
-        scene.cancelPlacement();
+        if (!scene || event.defaultPrevented || event.altKey) return;
+        const target = event.target;
+        if (target?.closest?.(".cm-editor, input, textarea, select, [contenteditable]")) return;
+        if (modalRoot.firstElementChild) return;
+        const handled = () => {
+            event.preventDefault();
+            event.stopPropagation();
+        };
+        if (scene.placing) {
+            if (event.ctrlKey || event.metaKey) return;
+            const step = STEPS[event.key];
+            if (step) {
+                handled();
+                scene.nudgeGhost(step[0], step[1]);
+            } else if (event.key === "Enter") {
+                // Enter auf einem Knopf der Leiste löst den Knopf aus, nicht das Platzieren
+                if (target?.closest?.("button, a, [role=tab], [tabindex]")) return;
+                handled();
+                scene.confirmPlacement();
+            } else if (event.key === "Escape") {
+                handled();
+                scene.cancelPlacement();
+            }
+            return;
+        }
+        if (ui.editMode && (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "z") {
+            handled();
+            undoMove();
+        }
     };
     window.addEventListener("keydown", onKey);
 

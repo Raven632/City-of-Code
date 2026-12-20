@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 import sqlite3
 from datetime import timedelta
@@ -54,6 +55,24 @@ def load_jwt_secret(instance_path):
     return key
 
 
+# Code für Lehrkräfte: mindestens 10 Zeichen, nur Buchstaben, Ziffern und Bindestriche.
+# Ein kurzer Code ließe sich trotz Rate-Limit erraten.
+TEACHER_CODE_PATTERN = re.compile(r"[A-Za-z0-9-]{10,}")
+
+
+def load_teacher_code(app):
+    """TEACHER_CODE aus der Umgebung, getrimmt. Ein zu schwacher Code wird nicht benutzt
+    (Warnung im Log), dann bleibt die Registrierung für Lehrkräfte geschlossen."""
+    code = os.environ.get("TEACHER_CODE", "").strip()
+    if code and not TEACHER_CODE_PATTERN.fullmatch(code):
+        app.logger.warning(
+            "TEACHER_CODE wird ignoriert: mindestens 10 Zeichen, nur Buchstaben, Ziffern und "
+            "Bindestriche (z. B. openssl rand -hex 6). Registrierung für Lehrkräfte bleibt geschlossen."
+        )
+        return ""
+    return code
+
+
 def create_app():
     app = Flask(__name__)
     # relativer SQLite-Pfad landet im instance-Ordner (Flask-SQLAlchemy)
@@ -61,6 +80,8 @@ def create_app():
     # Standard wären 15 Minuten; ein Schultag soll ohne erneutes Anmelden gehen
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
     app.config["CITY_MAP_PATH"] = os.environ.get("CITY_MAP_PATH", DEFAULT_MAP_PATH)
+    # Lehrkräfte registrieren sich nur mit diesem Code vom Team; leer = Registrierung für Lehrkräfte geschlossen
+    app.config["TEACHER_CODE"] = load_teacher_code(app)
     # keine riesigen Anfragen (Code eines Levels passt locker hinein)
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     # Umlaute (Bürgerbüro) direkt ausgeben statt ü

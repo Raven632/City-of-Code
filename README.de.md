@@ -39,6 +39,9 @@ sich also nicht kaufen.
 
 Schülerinnen und Schüler registrieren sich mit einem Klassencode von ihrer Lehrkraft und landen
 automatisch in der richtigen Klasse. Lehrkräfte bekommen eine Übersicht, wie weit die Klasse ist.
+Lehrkräfte registrieren sich nur mit einem gemeinsamen Code von unserem Team (`TEACHER_CODE` auf dem
+Server; ist er leer, ist die Registrierung für Lehrkräfte geschlossen). Lokal das Backend z. B. mit
+`$env:TEACHER_CODE="dev-code-123"` (PowerShell) starten und diesen Code eingeben.
 
 ## Wie es aufgebaut wird
 

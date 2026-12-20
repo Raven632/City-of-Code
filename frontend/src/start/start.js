@@ -1,6 +1,6 @@
-// Startseite als kurze Produkterklärung: oben das Stadtmodell, dann das echte Spiel (Screenshot),
-// der Lernweg als Skyline, drei Gründe für den Unterricht, der Lehrerbereich und ein Abschluss.
-// Nur der Einstieg ist zentriert; alle anderen Abschnitte sind linksbündig.
+// Startseite als kurze Produkterklärung: oben Text und Stadtmodell nebeneinander, dann das echte Spiel
+// (Screenshot), der Lernweg als Skyline, drei Gründe für den Unterricht, der Lehrerbereich und ein Abschluss.
+// Alle Abschnitte sind linksbündig.
 import { t, getLanguage, setLanguage } from "../core/language.js";
 import { router } from "../core/router.js";
 import { homePage } from "../core/api.js";
@@ -44,12 +44,14 @@ export function showStart(app) {
 
             <main>
                 <section class="lp-hero">
-                    <div class="lp-wrap">
-                        <h1>${t("ui_lp_title")}</h1>
-                        <p class="lp-lead">${t("ui_lp_lead")}</p>
-                        <div class="lp-actions">${heroActions}</div>
+                    <div class="lp-wrap lp-hero-inner">
+                        <div class="lp-hero-text">
+                            <h1>${t("ui_lp_title")}</h1>
+                            <p class="lp-lead">${t("ui_lp_lead")}</p>
+                            <div class="lp-actions">${heroActions}</div>
+                        </div>
+                        <div class="lp-hero-model" data-model></div>
                     </div>
-                    <div class="lp-hero-model" data-model></div>
                 </section>
 
                 <section class="lp-section lp-game" aria-labelledby="lp-game-title">
@@ -83,7 +85,7 @@ export function showStart(app) {
                             <p class="lp-lead">${t("ui_lp_path_lead")}</p>
                         </div>
                         <div class="lp-skyline lp-reveal" data-skyline></div>
-                        <p class="lp-caption">${t("ui_lp_path_caption")}</p>
+                        <p class="lp-caption" data-skyline-caption>${t("ui_lp_path_caption")}</p>
                     </div>
                 </section>
 
@@ -133,21 +135,37 @@ export function showStart(app) {
         </div>
     `;
 
-    // Stadtmodell: Gebäude werden wie Bausteine aufgesetzt
+    // Beim Verlassen der Seite: Listener der Skyline und der Bildunterschrift entfernen
+    const teardown = new AbortController();
+
+    // Stadtmodell: Gebäude werden wie Bausteine aufgesetzt. Das Lagerhaus wird links oben beschriftet,
+    // im freien Raum über der Kante der Grundplatte (links unten läge der Text an der Hauswand)
     app.querySelector("[data-model]").append(createCityModel({
         variant: "city",
-        labels: [[6, t("ui_model_townhall"), 70, -70], [0, t("ui_model_office"), -70, -30], [8, t("ui_model_depot"), -60, 30]]
+        labels: [[6, t("ui_model_townhall"), 70, -70], [0, t("ui_model_office"), -70, -30], [8, t("ui_model_depot"), -36, -26]]
     }));
 
     app.querySelector("[data-skyline]").append(skylineTimeline({
         playable: 5,
         language,
+        signal: teardown.signal,
         labels: {
-            mission: t("g_mission"), week: t("ui_week"), chapter: t("ui_start_col_chapter"), building: t("ui_building"),
-            playable: t("ui_lp_path_playable"), planned: t("ui_lp_path_planned"), prototype: t("ui_lp_path_playable"),
+            mission: t("g_mission"), week: t("ui_week"), weekShort: t("ui_lp_path_week_short"),
+            chapter: t("ui_start_col_chapter"), building: t("ui_building"),
+            playable: t("ui_lp_path_playable"), planned: t("ui_lp_path_planned"),
+            prototype: t("ui_lp_path_playable"), prototypeShort: t("ui_lp_path_playable_short"),
             title: t("ui_lp_path_title")
         }
     }));
+
+    // Bildunterschrift: ohne Maus (Handy, Tablet) heißt es "Tippe auf ein Gebäude"
+    const caption = app.querySelector("[data-skyline-caption]");
+    const touchOnly = window.matchMedia("(hover: none)");
+    const updateCaption = () => {
+        caption.textContent = t(touchOnly.matches ? "ui_lp_path_caption_touch" : "ui_lp_path_caption");
+    };
+    updateCaption();
+    touchOnly.addEventListener?.("change", updateCaption, { signal: teardown.signal });
 
     // Abschnitte blenden beim Scrollen ruhig ein
     const observer = new IntersectionObserver(entries => {
@@ -185,5 +203,8 @@ export function showStart(app) {
         });
     });
 
-    return () => observer.disconnect();
+    return () => {
+        observer.disconnect();
+        teardown.abort();
+    };
 }

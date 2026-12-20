@@ -278,7 +278,7 @@ export default {
     student_computer: "Dein Computer",
 
     student_system_message: "Systemmeldung",
-    student_task_completed: "Aufgabe abgeschlossen!",
+    student_task_completed: "Aufgabe abgeschlossen",
     student_task_failed: "Aufgabe nicht bestanden.",
     student_waiting_for_task: "Warte auf die nächste Aufgabe...",
     student_no_active_task: "Zurzeit gibt es keine aktive Aufgabe.",

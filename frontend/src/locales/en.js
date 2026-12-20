@@ -279,7 +279,7 @@ export default {
     student_computer: "Your Computer",
 
     student_system_message: "System message",
-    student_task_completed: "Task completed!",
+    student_task_completed: "Task completed",
     student_task_failed: "Task failed.",
     student_waiting_for_task: "Waiting for the next task...",
     student_no_active_task: "There is no active task right now.",

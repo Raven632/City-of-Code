@@ -26,7 +26,7 @@ export default [
                 {
                     text: { de: "Eine for-Schleife mit range(9), die den Plan neunmal wiederholt", en: "A for loop with range(9) that repeats the plan nine times" },
                     correct: true,
-                    feedback: { de: "Richtig! Eine Schleife wiederholt Code – du schreibst ihn nur einmal, egal ob für 9 oder 900 Häuser.", en: "Right! A loop repeats code – you write it only once, whether for 9 or 900 houses." }
+                    feedback: { de: "Richtig: Eine Schleife wiederholt Code – du schreibst ihn nur einmal, egal ob für 9 oder 900 Häuser.", en: "Right: a loop repeats code – you write it only once, whether for 9 or 900 houses." }
                 },
                 {
                     text: { de: "Neun print()-Befehle untereinander schreiben", en: "Write nine print() commands one below the other" },
@@ -110,7 +110,7 @@ export default [
                 {
                     text: { de: "holz += 10 in der Schleife", en: "holz += 10 inside the loop" },
                     correct: true,
-                    feedback: { de: "Genau! += addiert zum bisherigen Wert dazu – so wächst der Bestand mit jedem Durchlauf.", en: "Exactly! += adds to the current value – so the stock grows with every pass." }
+                    feedback: { de: "Genau: += addiert zum bisherigen Wert dazu – so wächst der Bestand mit jedem Durchlauf.", en: "Exactly: += adds to the current value – so the stock grows with every pass." }
                 },
                 {
                     text: { de: "holz = 10 in der Schleife", en: "holz = 10 inside the loop" },
@@ -163,8 +163,8 @@ export default [
         ],
         solution: "holz = 0\nfor lieferung in range(5):\n    holz += 10\nprint(holz)\n",
         payoff: {
-            de: "Der Forstbetrieb arbeitet! Am Waldrand stapelt sich frisch geschlagenes Holz, im Sägewerk entstehen Bretter und Balken – und für jeden gefällten Baum wird ein neuer gepflanzt.",
-            en: "The forestry yard is working! Freshly cut logs pile up at the edge of the forest, the sawmill turns out planks and beams – and a new tree is planted for every one that is felled."
+            de: "Der Forstbetrieb arbeitet. Am Waldrand stapelt sich frisch geschlagenes Holz, im Sägewerk entstehen Bretter und Balken – und für jeden gefällten Baum wird ein neuer gepflanzt.",
+            en: "The forestry yard is working. Freshly cut logs pile up at the edge of the forest, the sawmill turns out planks and beams – and a new tree is planted for every one that is felled."
         },
         tease: {
             de: "Häuser, Holz, Bewohner – aber sobald die Sonne untergeht, liegt die Stadt im Dunkeln. Karim will die Laternen einschalten. Eine nach der anderen.",
@@ -182,8 +182,8 @@ export default [
         concept: { de: "while-Schleife", en: "while loop" },
         unlock: [{ code: "strassenmeisterei", count: 1 }],
         hook: {
-            de: "Karim, Technik und Infrastruktur. Schon mal nachts aus dem Fenster geschaut? Stockdunkel! Die Laternen sind installiert, aber niemand schaltet sie ein. Ich will ein Programm, das Lampe für Lampe aktiviert – und genau dann aufhört, wenn alle fünf Lampen der ersten Straße leuchten.",
-            en: "Karim, technology and infrastructure. Ever looked out of the window at night? Pitch black! The street lamps are installed, but nobody switches them on. I want a program that activates them lamp by lamp – and stops exactly when all five lamps on the first street are on."
+            de: "Karim, Technik und Infrastruktur. Schon mal nachts aus dem Fenster geschaut? Stockdunkel. Die Laternen sind installiert, aber niemand schaltet sie ein. Ich will ein Programm, das Lampe für Lampe aktiviert – und genau dann aufhört, wenn alle fünf Lampen der ersten Straße leuchten.",
+            en: "Karim, technology and infrastructure. Ever looked out of the window at night? Pitch black. The street lamps are installed, but nobody switches them on. I want a program that activates them lamp by lamp – and stops exactly when all five lamps on the first street are on."
         },
         decision: {
             question: {
@@ -194,7 +194,7 @@ export default [
                 {
                     text: { de: "while lampen < 5:", en: "while lampen < 5:" },
                     correct: true,
-                    feedback: { de: "Richtig! while wiederholt, solange die Bedingung wahr ist. Sobald lampen 5 erreicht, stoppt die Schleife.", en: "Right! while repeats as long as the condition is true. As soon as lampen reaches 5, the loop stops." }
+                    feedback: { de: "Richtig: while wiederholt, solange die Bedingung wahr ist. Sobald lampen 5 erreicht, stoppt die Schleife.", en: "Right: while repeats as long as the condition is true. As soon as lampen reaches 5, the loop stops." }
                 },
                 {
                     text: { de: "if lampen < 5:", en: "if lampen < 5:" },
@@ -266,8 +266,8 @@ export default [
         concept: { de: "Schleife + if", en: "Loop + if" },
         unlock: [{ code: "recyclingzentrum", count: 1 }],
         hook: {
-            de: "Jonas wieder. Unsere Stadt wächst – und mit ihr der Müll. Fünf Sammelbehälter stehen in den Vierteln, und unser Recycling-Team leert sie der Reihe nach. Nach dem letzten Behälter muss das Recyclingzentrum Bescheid wissen, dass die Tour abgeschlossen ist – aber wirklich erst nach dem letzten!",
-            en: "Jonas again. Our city is growing – and so is the waste. Five collection containers stand in the neighbourhoods, and our recycling team empties them one after another. After the last container, the recycling centre needs to know that the round is finished – but really only after the last one!"
+            de: "Jonas wieder. Unsere Stadt wächst – und mit ihr der Müll. Fünf Sammelbehälter stehen in den Vierteln, und unser Recycling-Team leert sie der Reihe nach. Nach dem letzten Behälter muss das Recyclingzentrum Bescheid wissen, dass die Tour abgeschlossen ist – aber wirklich erst nach dem letzten.",
+            en: "Jonas again. Our city is growing – and so is the waste. Five collection containers stand in the neighbourhoods, and our recycling team empties them one after another. After the last container, the recycling centre needs to know that the round is finished – but really only after the last one."
         },
         decision: {
             question: {
@@ -278,7 +278,7 @@ export default [
                 {
                     text: { de: "if behaelter == 5:", en: "if behaelter == 5:" },
                     correct: true,
-                    feedback: { de: "Richtig! Mit == wird verglichen. Nur beim fünften Behälter ist die Bedingung wahr.", en: "Right! == compares. The condition is only true for the fifth container." }
+                    feedback: { de: "Richtig: Mit == wird verglichen. Nur beim fünften Behälter ist die Bedingung wahr.", en: "Right: == compares. The condition is only true for the fifth container." }
                 },
                 {
                     text: { de: "if behaelter = 5:", en: "if behaelter = 5:" },
@@ -331,12 +331,12 @@ export default [
         ],
         solution: "for behaelter in range(1, 6):\n    print(f\"Behälter {behaelter} geleert\")\n    if behaelter == 5:\n        print(\"Tour abgeschlossen\")\n",
         payoff: {
-            de: "Das Recyclingzentrum läuft! In den Vierteln erscheinen neue Sammelbehälter, die Anlage springt an, und auf den Förderbändern wird sortiert: Papier, Glas, Kunststoff.",
-            en: "The recycling centre is running! New collection containers appear in the neighbourhoods, the plant starts up, and the conveyor belts sort everything: paper, glass, plastic."
+            de: "Das Recyclingzentrum läuft. In den Vierteln erscheinen neue Sammelbehälter, die Anlage springt an, und auf den Förderbändern wird sortiert: Papier, Glas, Kunststoff.",
+            en: "The recycling centre is running. New collection containers appear in the neighbourhoods, the plant starts up, and the conveyor belts sort everything: paper, glass, plastic."
         },
         tease: {
-            de: "Kapitel III ist geschafft – die Stadt ist gewachsen! Jetzt soll sie intelligent werden: Karim möchte Abläufe einmal festlegen und dann immer wieder starten. Willkommen bei den Funktionen.",
-            en: "Chapter III is done – the city has grown! Now it should become smart: Karim wants to define routines once and then start them again and again. Welcome to functions."
+            de: "Kapitel III ist geschafft – die Stadt ist gewachsen. Jetzt soll sie intelligent werden: Karim möchte Abläufe einmal festlegen und dann immer wieder starten. Willkommen bei den Funktionen.",
+            en: "Chapter III is done – the city has grown. Now it should become smart: Karim wants to define routines once and then start them again and again. Welcome to functions."
         },
         reaction: "recycling"
     }

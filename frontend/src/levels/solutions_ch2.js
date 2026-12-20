@@ -5,28 +5,33 @@
 export default {
     5: {
         correct: [
-            { code: "eingabe = input(\"Betriebsstunden: \")\nstunden = int(eingabe)\nleistung = 200\nprint(f\"Verbrauch: {stunden * leistung} Wh\")\n" },
-            { code: "stunden = int(input('Wie viele Stunden läuft die Station? '))\nverbrauch = stunden * 200\nprint(f'Verbrauch: {verbrauch} Wh')\n", inputs: ["5"] },
-            { code: "print(\"Stromstation wird geprüft ...\")\nstunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = leistung * stunden\nprint(f\"Verbrauch:   {verbrauch}   Wh\")\n", inputs: ["24"] },
-            { code: "# Stromstation – Verbrauch für Karim\r\n\r\nstunden = int(input(\"Wie lange läuft die Station heute? \"))\r\nleistung = 200\r\nverbrauch = stunden * leistung\r\n\r\nprint(f'Verbrauch: {verbrauch} Wh.')\r\n" },
-            { code: "eingabe = input(\"Betriebsstunden: \")\ntext = eingabe\nstunden = int(text)\nleistung = 200\nverbrauch = stunden * leistung\nmeldung = f\"Verbrauch: {verbrauch}\"\nprint(meldung + \" Wh\")\n" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(f\"Die Station läuft {stunden} Stunden mit {leistung} Watt.\")\nprint(\"Verbrauch:\", end=\" \")\nprint(f\"{verbrauch} Wh\")\n" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(\"Verbrauch: \" + f\"{verbrauch}\", end=\" Wh\\n\")\n" }
+            { code: "eingabe = input(\"Betriebsstunden: \")\nstunden = int(eingabe)\nleistung = {{leistung}}\nprint(f\"Verbrauch: {stunden * leistung} Wh\")\n" },
+            { code: "stunden = int(input('Wie viele Stunden läuft die Station? '))\nverbrauch = stunden * {{leistung}}\nprint(f'Verbrauch: {verbrauch} Wh')\n", inputs: ["5"] },
+            { code: "print(\"Stromstation wird geprüft ...\")\nstunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = leistung * stunden\nprint(f\"Verbrauch:   {verbrauch}   Wh\")\n", inputs: ["24"] },
+            { code: "# Stromstation – Verbrauch für Karim\r\n\r\nstunden = int(input(\"Wie lange läuft die Station heute? \"))\r\nleistung = {{leistung}}\r\nverbrauch = stunden * leistung\r\n\r\nprint(f'Verbrauch: {verbrauch} Wh.')\r\n" },
+            { code: "eingabe = input(\"Betriebsstunden: \")\ntext = eingabe\nstunden = int(text)\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nmeldung = f\"Verbrauch: {verbrauch}\"\nprint(meldung + \" Wh\")\n" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Die Station läuft {stunden} Stunden mit {leistung} Watt.\")\nprint(\"Verbrauch:\", end=\" \")\nprint(f\"{verbrauch} Wh\")\n" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(\"Verbrauch: \" + f\"{verbrauch}\", end=\" Wh\\n\")\n" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(\"Verbrauch:\", verbrauch, \"Wh\")\n", note: "f-String" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(\"Verbrauch: \" + str(verbrauch) + \" Wh\")\n", note: "f-String" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(\"Verbrauch: {} Wh\".format(verbrauch))\n", note: "f-String" },
+            { code: "h = int(input())\nw = {{leistung}}\nprint(f\"Verbrauch heute: {h * w} Wh\")\n" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = int(input(\"Leistung in Watt: \"))\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", inputs: ["{{stunden}}", "{{leistung}}"] }
         ],
         wrong: [
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nprint(\"Verbrauch: 1600 Wh\")\n", why: "Ergebnis fest eingetippt (versteckter Test mit anderer Eingabe)" },
-            { code: "stunden = input(\"Betriebsstunden: \")\nleistung = 200\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "input() nicht mit int() umgewandelt (Text wird wiederholt)" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(\"Verbrauch:\", verbrauch, \"Wh\")\n", why: "kein f-String" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(\"Verbrauch: {verbrauch} Wh\")\n", why: "f vor dem String vergessen" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden + leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "falsche Rechnung (+ statt *)" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(f\"{verbrauch} Wattstunden\")\n", why: "falsches Ausgabeformat" },
-            { code: "stunden = float(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "float() statt int()" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nprint(f\"Verbrauch: {stunden * leistng} Wh\")\n", why: "Absturz (NameError, Tippfehler)" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(f\"Die Station läuft {stunden} Stunden.\")\nprint(\"Verbrauch:\", verbrauch, \"Wh\")\n", why: "f-String nur in einer Zusatzzeile, Verbrauch mit Kommas" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nif False:\n    print(f\"Verbrauch: {verbrauch} Wh\")\nprint(\"Verbrauch: \" + str(verbrauch) + \" Wh\")\n", why: "f-String nur in einem Zweig, der nie läuft" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(\"Verbrauch: {} Wh\".format(verbrauch))\n", why: "format() statt f-String" },
-            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 1\nprint(f\"Verbrauch: {stunden} Wh\")\n", why: "keine Multiplikation (Leistung auf 1 gesetzt)" },
-            { code: "stunden = input(\"Betriebsstunden: \")\nleistung = 200\nverbrauch = int(stunden * leistung)\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "int() erst nach der Rechnung (Text wird wiederholt)" }
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nprint(\"Verbrauch: {{verbrauch}} Wh\")\n", why: "Ergebnis fest eingetippt (versteckter Test mit anderer Eingabe)", expect: "fest einzutippen" },
+            { code: "stunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "input() nicht mit int() umgewandelt (Text wird wiederholt)", expect: "int()" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(\"Verbrauch: {verbrauch} Wh\")\n", why: "f vor dem String vergessen", expect: "fehlt das f" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden + leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "falsche Rechnung (+ statt *)", expect: "müsste der Verbrauch" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"{verbrauch} Wattstunden\")\n", why: "Ausgabe ohne »Verbrauch«", expect: "so aussehen" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch}\")\n", why: "Einheit Wh fehlt", expect: "so aussehen" },
+            { code: "stunden = float(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "float() statt int()", expect: "float()" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nprint(f\"Verbrauch: {stunden * leistng} Wh\")\n", why: "Absturz (NameError, Tippfehler)", expect: "NameError" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 1\nprint(f\"Verbrauch: {stunden} Wh\")\n", why: "keine Multiplikation (Leistung auf 1 gesetzt)", expect: "Leistung von {{leistung}} Watt" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 123\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "Leistung eines anderen Auftrags", expect: "Leistung von {{leistung}} Watt" },
+            { code: "stunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\nverbrauch = int(stunden * leistung)\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "int() erst nach der Rechnung (Text wird wiederholt)", expect: "int(input" },
+            { code: "stunden = {{stunden}}\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n", why: "Stunden fest im Code statt input()", expect: "mit input() ab" },
+            { code: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nif stunden < 10:\n    print(f\"Verbrauch: {verbrauch} Wh\")\n", why: "Ausgabe nur bei wenigen Stunden (versteckter Test)", expect: "müsste der Verbrauch" }
         ]
     },
     6: {

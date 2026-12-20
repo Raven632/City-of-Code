@@ -12,8 +12,8 @@ export default [
         concept: { de: "print(), Strings, Fehler", en: "print(), strings, errors" },
         unlock: [{ code: "bauamt", count: 1 }],
         hook: {
-            de: "Willkommen, Bürgermeisterin oder Bürgermeister! Dieses Gebiet sollte einmal eine moderne Stadt werden. Das Gelände ist vorbereitet, erste Wege sind angelegt – doch die eigentliche Stadt wurde nie fertiggestellt. Jetzt übernimmst du. Zuerst müssen wir das Stadtsystem starten.",
-            en: "Welcome, Mayor! This area was meant to become a modern city. The land is prepared and the first paths are laid out – but the city itself was never finished. Now it's your turn. First we have to start the city system."
+            de: "Willkommen, Bürgermeisterin oder Bürgermeister. Dieses Gebiet sollte einmal eine moderne Stadt werden. Das Gelände ist vorbereitet, erste Wege sind angelegt – doch die eigentliche Stadt wurde nie fertiggestellt. Jetzt übernimmst du. Zuerst müssen wir das Stadtsystem starten.",
+            en: "Welcome, Mayor. This area was meant to become a modern city. The land is prepared and the first paths are laid out – but the city itself was never finished. Now it's your turn. First we have to start the city system."
         },
         decision: {
             question: {
@@ -24,7 +24,7 @@ export default [
                 {
                     text: { de: "print(\"Hallo\")", en: "print(\"Hello\")" },
                     correct: true,
-                    feedback: { de: "Genau! print() zeigt einen Wert im Terminal an.", en: "Exactly! print() shows a value in the terminal." }
+                    feedback: { de: "Genau: print() zeigt einen Wert im Terminal an.", en: "Exactly: print() shows a value in the terminal." }
                 },
                 {
                     text: { de: "show(\"Hallo\")", en: "show(\"Hello\")" },
@@ -52,8 +52,8 @@ export default [
         },
         goals: [
             { de: "Einen Namen als Text ausgeben", en: "Print a name as text" },
-            { de: "Ein Alter als Zahl ausgeben", en: "Print an age as a number" },
-            { de: "Barbaras Fehler reparieren: den Stadtnamen ausgeben", en: "Fix Barbara's error: print the city name" }
+            { de: "Ein Alter als Zahl ausgeben (ohne Anführungszeichen)", en: "Print an age as a number (without quotation marks)" },
+            { de: "Barbaras Fehler reparieren: Die Zeile gibt die Variable stadt aus", en: "Fix Barbara's error: the line prints the variable stadt" }
         ],
         starter: {
             de: "# Mission 1: Systemstart\n# 1) Gib einen Namen und ein Alter mit zwei print()-Befehlen aus.\n\n\n# 2) Barbara hat das Stadtsystem vorbereitet, aber eine Zeile enthält einen Fehler.\n#    Führe den Code aus, lies die Fehlermeldung und repariere die Zeile.\nstadt = \"CITY OF CODE\"\nprint(stdat)\n",
@@ -63,7 +63,7 @@ export default [
         hints: [
             {
                 kind: "idea",
-                text: { de: "Du brauchst zwei neue Zeilen mit print(): eine für den Namen, eine für das Alter. Danach schau dir die Fehlermeldung genau an.", en: "You need two new lines with print(): one for the name, one for the age. Then read the error message carefully." }
+                text: { de: "Du brauchst zwei neue Zeilen mit print(): eine für den Namen, eine für das Alter. Führe danach den Code aus und lies die Fehlermeldung: Sie nennt die Zeile und den Namen, den Python nicht kennt.", en: "You need two new lines with print(): one for the name, one for the age. Then run the code and read the error message: it names the line and the name Python does not know." }
             },
             {
                 kind: "concept",
@@ -77,8 +77,8 @@ export default [
         ],
         solution: "print(\"Leon\")\nprint(17)\n\nstadt = \"CITY OF CODE\"\nprint(stadt)\n",
         payoff: {
-            de: "Das Bauamt steht! Vermessungsmarkierungen erscheinen – ab jetzt kann geplant und gebaut werden.",
-            en: "The building authority is up! Survey markers appear – from now on we can plan and build."
+            de: "Das Bauamt steht. Vermessungsmarkierungen erscheinen – ab jetzt kann geplant und gebaut werden.",
+            en: "The building authority is up. Survey markers appear – from now on we can plan and build."
         },
         tease: {
             de: "Eine Stadt braucht einen Namen. Wie soll deine heißen?",
@@ -108,7 +108,7 @@ export default [
                 {
                     text: { de: "stadtname = \"Nova City\"", en: "stadtname = \"Nova City\"" },
                     correct: true,
-                    feedback: { de: "Genau! Links steht der Name der Variable, rechts der Wert. Das = legt den Text in die Variable.", en: "Exactly! The variable name is on the left, the value on the right. The = puts the text into the variable." }
+                    feedback: { de: "Genau: Links steht der Name der Variable, rechts der Wert. Das = legt den Text in die Variable.", en: "Exactly: the variable name is on the left, the value on the right. The = puts the text into the variable." }
                 },
                 {
                     text: { de: "\"Nova City\" = stadtname", en: "\"Nova City\" = stadtname" },
@@ -131,13 +131,13 @@ export default [
             example: "buergermeisterin = \"Barbara\"\nprint(buergermeisterin)"
         },
         task: {
-            de: "Speichere den Namen deiner Stadt als Text in der Variable stadtname und gib ihn mit print() über die Variable aus.",
-            en: "Store your city's name as text in the variable stadtname and print it with print() using the variable."
+            de: "Speichere den Namen deiner Stadt als Text in einer Variable – im Stadtsystem heißt sie stadtname – und gib ihn mit print() über die Variable aus.",
+            en: "Store your city's name as text in a variable – in the city system it is called stadtname – and print it with print() using the variable."
         },
         goals: [
-            { de: "Die Variable stadtname anlegen", en: "Create the variable stadtname" },
-            { de: "Einen Stadtnamen als Text speichern (1–40 Zeichen)", en: "Store a city name as text (1–40 characters)" },
-            { de: "Den Stadtnamen über die Variable ausgeben", en: "Print the city name using the variable" }
+            { de: "Eine Variable für den Stadtnamen anlegen, z. B. stadtname", en: "Create a variable for the city name, e.g. stadtname" },
+            { de: "Den Namen als Text speichern (1–40 Zeichen)", en: "Store the name as text (1–40 characters)" },
+            { de: "Den Namen über die Variable ausgeben, nicht als festen Text", en: "Print the name using the variable, not as fixed text" }
         ],
         starter: {
             de: "# Mission 2: Der Name der Stadt\n# 1) Lege die Variable stadtname an und speichere darin den Namen deiner Stadt.\n#    Ein Name ist ein Text – er steht in Anführungszeichen.\n\n\n# 2) Gib den Inhalt der Variable mit print() aus.\n\n",
@@ -147,7 +147,7 @@ export default [
         hints: [
             {
                 kind: "idea",
-                text: { de: "Zwei Schritte: Zuerst speicherst du den Namen, danach gibst du ihn aus. Du brauchst also eine Zeile mit = und eine Zeile mit print().", en: "Two steps: first you store the name, then you print it. So you need one line with = and one line with print()." }
+                text: { de: "Zwei Schritte: Zuerst speicherst du den Namen, danach gibst du ihn aus. Du brauchst also eine Zeile mit = und darunter eine Zeile mit print().", en: "Two steps: first you store the name, then you print it. So you need one line with = and below it a line with print()." }
             },
             {
                 kind: "concept",
@@ -165,8 +165,8 @@ export default [
             en: "The town sign stands at the city entrance – with your city's name on it. From now on everyone who arrives knows where they are."
         },
         tease: {
-            de: "Eine Stadt mit Namen, aber ohne Menschen? Mira hat schon die erste Familie auf ihrer Liste.",
-            en: "A city with a name but without people? Mira already has the first family on her list."
+            de: "Eine Stadt mit Namen, aber ohne Menschen? Mira hat schon die ersten Familien auf ihrer Liste.",
+            en: "A city with a name but without people? Mira already has the first families on her list."
         },
         reaction: "sign"
     },
@@ -180,8 +180,8 @@ export default [
         concept: { de: "Zahlen, Addition", en: "Numbers, addition" },
         unlock: [{ code: "wohnhaus", count: 1 }],
         hook: {
-            de: "Hallo, ich bin Mira – ich kümmere mich um die Bürgerinnen und Bürger. Eine erste Familie möchte einziehen: zwei Erwachsene und zwei Kinder! Bevor ihr Wohnhaus fertig wird, muss das Einwohnerregister wissen, wie viele Menschen in der Stadt leben. Und das Register soll selbst rechnen – nicht ich im Kopf.",
-            en: "Hi, I'm Mira – I take care of the citizens. A first family wants to move in: two adults and two children! Before their house is finished, the resident register has to know how many people live in the city. And the register should do the maths itself – not me in my head."
+            de: "Hallo, ich bin Mira – ich kümmere mich um die Bürgerinnen und Bürger. Die ersten Familien möchten einziehen: {{erwachsene}} Erwachsene und {{kinder}} Kinder. Bevor ihr Wohnhaus fertig wird, muss das Einwohnerregister wissen, wie viele Menschen in der Stadt leben. Und das Register soll selbst rechnen – nicht ich im Kopf.",
+            en: "Hi, I'm Mira – I take care of the citizens. The first families want to move in: {{erwachsene}} adults and {{kinder}} children. Before their house is finished, the resident register has to know how many people live in the city. And the register should do the maths itself – not me in my head."
         },
         decision: {
             question: {
@@ -192,7 +192,7 @@ export default [
                 {
                     text: { de: "einwohner = erwachsene + kinder", en: "einwohner = erwachsene + kinder" },
                     correct: true,
-                    feedback: { de: "Richtig! Python rechnet erwachsene + kinder aus und speichert das Ergebnis in einwohner.", en: "Correct! Python calculates erwachsene + kinder and stores the result in einwohner." }
+                    feedback: { de: "Richtig: Python rechnet erwachsene + kinder aus und speichert das Ergebnis in einwohner.", en: "Correct: Python calculates erwachsene + kinder and stores the result in einwohner." }
                 },
                 {
                     text: { de: "einwohner = \"erwachsene + kinder\"", en: "einwohner = \"erwachsene + kinder\"" },
@@ -215,38 +215,38 @@ export default [
             example: "baeume = 3\nbuesche = 5\npflanzen = baeume + buesche\nprint(pflanzen)   # 8"
         },
         task: {
-            de: "Speichere die Erwachsenen und die Kinder in zwei Variablen, lass Python die Einwohner zusammenzählen und gib das Ergebnis aus.",
-            en: "Store the adults and the children in two variables, let Python add up the residents and print the result."
+            de: "Speichere die {{erwachsene}} Erwachsenen und die {{kinder}} Kinder in zwei Variablen, lass Python die Einwohner zusammenzählen und gib das Ergebnis aus.",
+            en: "Store the {{erwachsene}} adults and the {{kinder}} children in two variables, let Python add up the residents and print the result."
         },
         goals: [
-            { de: "Erwachsene und Kinder als Zahlen speichern", en: "Store adults and children as numbers" },
-            { de: "einwohner mit + aus beiden Variablen berechnen", en: "Calculate einwohner from both variables with +" },
-            { de: "Die Einwohnerzahl ausgeben", en: "Print the number of residents" }
+            { de: "{{erwachsene}} Erwachsene und {{kinder}} Kinder als Zahlen in zwei Variablen speichern", en: "Store {{erwachsene}} adults and {{kinder}} children as numbers in two variables" },
+            { de: "Die Einwohnerzahl mit + aus beiden Variablen berechnen", en: "Calculate the number of residents from both variables with +" },
+            { de: "Die berechnete Einwohnerzahl ausgeben", en: "Print the calculated number of residents" }
         ],
         starter: {
-            de: "# Mission 3: Die ersten Bewohner\n# Eine Familie zieht ein: 2 Erwachsene und 2 Kinder.\n# 1) Speichere die Anzahl in den Variablen erwachsene und kinder.\n\n\n# 2) Lass Python die Einwohner in der Variable einwohner zusammenzählen.\n\n\n# 3) Gib die Einwohnerzahl aus.\n\n",
-            en: "# Mission 3: The First Residents\n# A family moves in: 2 adults and 2 children.\n# 1) Store the numbers in the variables erwachsene (adults) and kinder (children).\n\n\n# 2) Let Python add up the residents in the variable einwohner.\n\n\n# 3) Print the number of residents.\n\n"
+            de: "# Mission 3: Die ersten Bewohner\n# Die ersten Familien ziehen ein: {{erwachsene}} Erwachsene und {{kinder}} Kinder.\n# 1) Speichere die Anzahl in den Variablen erwachsene und kinder.\n\n\n# 2) Lass Python die Einwohner in der Variable einwohner zusammenzählen.\n\n\n# 3) Gib die Einwohnerzahl aus.\n\n",
+            en: "# Mission 3: The First Residents\n# The first families move in: {{erwachsene}} adults and {{kinder}} children.\n# 1) Store the numbers in the variables erwachsene (adults) and kinder (children).\n\n\n# 2) Let Python add up the residents in the variable einwohner.\n\n\n# 3) Print the number of residents.\n\n"
         },
         inputs: null,
         hints: [
             {
                 kind: "idea",
-                text: { de: "Drei Schritte: zwei Zahlen speichern, sie zusammenzählen, das Ergebnis ausgeben. Rechne nicht im Kopf – Python soll rechnen.", en: "Three steps: store two numbers, add them up, print the result. Don't calculate in your head – Python should do it." }
+                text: { de: "Drei Schritte: die {{erwachsene}} Erwachsenen und die {{kinder}} Kinder speichern, beide zusammenzählen, das Ergebnis ausgeben. Rechne nicht im Kopf – Python soll rechnen. Zur Kontrolle: Im Terminal steht am Ende {{einwohner}}.", en: "Three steps: store the {{erwachsene}} adults and the {{kinder}} children, add both up, print the result. Don't calculate in your head – Python should do it. To check: in the end the terminal shows {{einwohner}}." }
             },
             {
                 kind: "concept",
-                text: { de: "Zahlen ohne Anführungszeichen: anzahl = 2. Rechts vom = darf eine Rechnung mit Variablen stehen: summe = a + b. print(summe) zeigt das Ergebnis.", en: "Numbers without quotation marks: anzahl = 2. A calculation with variables may stand to the right of the =: summe = a + b. print(summe) shows the result." }
+                text: { de: "Zahlen ohne Anführungszeichen: kinder = {{kinder}}. Rechts vom = darf eine Rechnung mit Variablen stehen: summe = a + b. print(summe) zeigt das Ergebnis. Rechnest du mit den Variablen statt mit festen Zahlen, stimmt das Register auch für die nächste Familie.", en: "Numbers without quotation marks: kinder = {{kinder}}. A calculation with variables may stand to the right of the =: summe = a + b. print(summe) shows the result. If you calculate with the variables instead of fixed numbers, the register is also right for the next family." }
             },
             {
                 kind: "scaffold",
                 text: { de: "So sieht das Gerüst aus:", en: "This is the skeleton:" },
-                code: "erwachsene = ...\nkinder = ...\neinwohner = ... + ...\nprint(...)"
+                code: "erwachsene = {{erwachsene}}\nkinder = ...\neinwohner = ... + ...\nprint(...)"
             }
         ],
-        solution: "erwachsene = 2\nkinder = 2\neinwohner = erwachsene + kinder\nprint(einwohner)\n",
+        solution: "erwachsene = {{erwachsene}}\nkinder = {{kinder}}\neinwohner = erwachsene + kinder\nprint(einwohner)\n",
         payoff: {
-            de: "Das erste Wohnhaus ist bezogen! Die ersten Bewohnerinnen und Bewohner erscheinen und spazieren über die Wege deiner Stadt.",
-            en: "The first house is occupied! The first residents appear and stroll along the paths of your city."
+            de: "Das erste Wohnhaus ist bezogen. Die ersten Bewohnerinnen und Bewohner erscheinen und spazieren über die Wege deiner Stadt.",
+            en: "The first house is occupied. The first residents appear and stroll along the paths of your city."
         },
         tease: {
             de: "Mehr Menschen brauchen mehr Häuser – und Häuser brauchen Material. Elias wartet schon am Depot.",
@@ -264,29 +264,29 @@ export default [
         concept: { de: "Zuweisung, +=", en: "Assignment, +=" },
         unlock: [{ code: "lagerhaus", count: 1 }],
         hook: {
-            de: "Hi, ich bin Elias – ich plane und baue. Für die nächsten Gebäude brauchen wir ein Materialdepot. Im Depot liegen 100 Einheiten Holz, und gerade sind 50 weitere angekommen. Der Bestand im System muss stimmen, sonst planen wir mit falschen Zahlen.",
-            en: "Hi, I'm Elias – I plan and build. For the next buildings we need a material depot. There are 100 units of wood in the depot, and 50 more have just arrived. The stock in the system has to be right, otherwise we plan with the wrong numbers."
+            de: "Hi, ich bin Elias – ich plane und baue. Für die nächsten Gebäude brauchen wir ein Materialdepot. Im Depot liegen {{holz}} Einheiten Holz, und gerade sind {{lieferung}} weitere angekommen. Der Bestand im System muss stimmen, sonst planen wir mit falschen Zahlen.",
+            en: "Hi, I'm Elias – I plan and build. For the next buildings we need a material depot. There are {{holz}} units of wood in the depot, and {{lieferung}} more have just arrived. The stock in the system has to be right, otherwise we plan with the wrong numbers."
         },
         decision: {
             question: {
-                de: "Der Holzbestand soll um 50 steigen. Welche Zeile erhöht den Wert der Variable holz?",
-                en: "The wood stock should go up by 50. Which line increases the value of the variable holz?"
+                de: "Der Holzbestand soll um {{lieferung}} steigen. Welche Zeile erhöht den Wert der Variable holz?",
+                en: "The wood stock should go up by {{lieferung}}. Which line increases the value of the variable holz?"
             },
             options: [
                 {
-                    text: { de: "holz += 50", en: "holz += 50" },
+                    text: { de: "holz += {{lieferung}}", en: "holz += {{lieferung}}" },
                     correct: true,
-                    feedback: { de: "Genau! += nimmt den alten Wert, addiert 50 und speichert das Ergebnis wieder in holz.", en: "Exactly! += takes the old value, adds 50 and stores the result back in holz." }
+                    feedback: { de: "Genau: += nimmt den alten Wert, addiert {{lieferung}} und speichert das Ergebnis wieder in holz.", en: "Exactly: += takes the old value, adds {{lieferung}} and stores the result back in holz." }
                 },
                 {
-                    text: { de: "holz = 50", en: "holz = 50" },
+                    text: { de: "holz = {{lieferung}}", en: "holz = {{lieferung}}" },
                     correct: false,
-                    feedback: { de: "Damit wird der alte Bestand überschrieben – holz wäre danach nur noch 50.", en: "That overwrites the old stock – afterwards holz would only be 50." }
+                    feedback: { de: "Damit wird der alte Bestand überschrieben – holz wäre danach nur noch {{lieferung}}.", en: "That overwrites the old stock – afterwards holz would only be {{lieferung}}." }
                 },
                 {
-                    text: { de: "holz + 50", en: "holz + 50" },
+                    text: { de: "holz + {{lieferung}}", en: "holz + {{lieferung}}" },
                     correct: false,
-                    feedback: { de: "Python rechnet zwar 150 aus, speichert das Ergebnis aber nirgends. holz bleibt 100.", en: "Python does calculate 150, but stores the result nowhere. holz stays 100." }
+                    feedback: { de: "Python rechnet zwar {{bestand}} aus, speichert das Ergebnis aber nirgends. holz bleibt {{holz}}.", en: "Python does calculate {{bestand}}, but stores the result nowhere. holz stays {{holz}}." }
                 }
             ]
         },
@@ -299,42 +299,42 @@ export default [
             example: "steine = 20\nsteine += 30\nprint(steine)   # 50"
         },
         task: {
-            de: "Speichere den Startbestand von 100 Holz in der Variable holz, erhöhe ihn mit += um die Lieferung von 50 und gib den neuen Bestand aus.",
-            en: "Store the starting stock of 100 wood in the variable holz, increase it with += by the delivery of 50 and print the new stock."
+            de: "Speichere den Startbestand von {{holz}} Holz in einer Variable (z. B. holz), erhöhe ihn mit += um die Lieferung von {{lieferung}} und gib den neuen Bestand aus.",
+            en: "Store the starting stock of {{holz}} wood in a variable (e.g. holz), increase it with += by the delivery of {{lieferung}} and print the new stock."
         },
         goals: [
-            { de: "Den Startbestand in der Variable holz speichern", en: "Store the starting stock in the variable holz" },
-            { de: "holz mit += um die Lieferung erhöhen", en: "Increase holz by the delivery with +=" },
+            { de: "Den Startbestand von {{holz}} in einer Variable speichern, z. B. holz", en: "Store the starting stock of {{holz}} in a variable, e.g. holz" },
+            { de: "Den Bestand mit += um die Lieferung von {{lieferung}} erhöhen", en: "Increase the stock by the delivery of {{lieferung}} with +=" },
             { de: "Den neuen Holzbestand ausgeben", en: "Print the new wood stock" }
         ],
         starter: {
-            de: "# Mission 4: Das Materialdepot\n# Im Depot liegen 100 Einheiten Holz. Eine Lieferung bringt 50 dazu.\n# 1) Speichere den Startbestand in der Variable holz.\n\n\n# 2) Erhöhe holz mit += um die Lieferung.\n\n\n# 3) Gib den neuen Bestand aus.\n\n",
-            en: "# Mission 4: The Material Depot\n# There are 100 units of wood in the depot. A delivery adds 50.\n# 1) Store the starting stock in the variable holz (wood).\n\n\n# 2) Increase holz by the delivery with +=.\n\n\n# 3) Print the new stock.\n\n"
+            de: "# Mission 4: Das Materialdepot\n# Im Depot liegen {{holz}} Einheiten Holz. Eine Lieferung bringt {{lieferung}} dazu.\n# 1) Speichere den Startbestand in der Variable holz.\n\n\n# 2) Erhöhe holz mit += um die Lieferung.\n\n\n# 3) Gib den neuen Bestand aus.\n\n",
+            en: "# Mission 4: The Material Depot\n# There are {{holz}} units of wood in the depot. A delivery adds {{lieferung}}.\n# 1) Store the starting stock in the variable holz (wood).\n\n\n# 2) Increase holz by the delivery with +=.\n\n\n# 3) Print the new stock.\n\n"
         },
         inputs: null,
         hints: [
             {
                 kind: "idea",
-                text: { de: "Der Bestand verändert sich: Erst liegen 100 im Depot, dann kommt etwas dazu. Du brauchst keine neue Variable – du veränderst holz selbst.", en: "The stock changes: first there are 100 in the depot, then something is added. You don't need a new variable – you change holz itself." }
+                text: { de: "Der Bestand verändert sich: Erst liegen {{holz}} Einheiten im Depot, dann kommen {{lieferung}} dazu. Du brauchst keine Variable für das Ergebnis – du veränderst holz selbst. Zur Kontrolle: Danach liegen {{bestand}} Einheiten Holz im Depot.", en: "The stock changes: first there are {{holz}} in the depot, then {{lieferung}} are added. You don't need a variable for the result – you change holz itself. To check: afterwards there are {{bestand}} in the depot." }
             },
             {
                 kind: "concept",
-                text: { de: "x += 5 bedeutet: Nimm den alten Wert von x, addiere 5 und speichere das Ergebnis wieder in x. Es ist die Kurzform von x = x + 5.", en: "x += 5 means: take the old value of x, add 5 and store the result back in x. It is the short form of x = x + 5." }
+                text: { de: "x += 5 bedeutet: Nimm den alten Wert von x, addiere 5 und speichere das Ergebnis wieder in x. Es ist die Kurzform von x = x + 5. Hinter += darf auch eine Variable stehen, z. B. holz += lieferung.", en: "x += 5 means: take the old value of x, add 5 and store the result back in x. It is the short form of x = x + 5. A variable may also follow +=, e.g. holz += lieferung." }
             },
             {
                 kind: "scaffold",
                 text: { de: "So sieht das Gerüst aus:", en: "This is the skeleton:" },
-                code: "holz = ...\nholz += ...\nprint(...)"
+                code: "holz = {{holz}}\nlieferung = ...\nholz += ...\nprint(...)"
             }
         ],
-        solution: "holz = 100\nholz += 50\nprint(holz)\n",
+        solution: "holz = {{holz}}\nlieferung = {{lieferung}}\nholz += lieferung\nprint(holz)\n",
         payoff: {
             de: "Das Lagerhaus füllt sich: Holzstapel, Kisten und Baumaterial liegen bereit. Jetzt kann die Stadt richtig wachsen.",
             en: "The warehouse fills up: wood piles, crates and building materials are ready. Now the city can really grow."
         },
         tease: {
-            de: "Die Gründung ist geschafft! Doch sobald es dunkel wird, liegt die Stadt im Finstern. Karim tüftelt schon an der Stromversorgung.",
-            en: "The founding is done! But as soon as it gets dark, the city lies in darkness. Karim is already working on the power supply."
+            de: "Die Gründung ist geschafft. Doch sobald es dunkel wird, liegt die Stadt im Finstern. Karim tüftelt schon an der Stromversorgung.",
+            en: "The founding is done. But as soon as it gets dark, the city lies in darkness. Karim is already working on the power supply."
         },
         reaction: "materials"
     }

@@ -1,0 +1,278 @@
+"""Demo-Zugang für eine Lehrkraft, die City of Code ausprobieren möchte.
+
+Legt an (ohne die Datenbank zu leeren):
+  - Lehrkraft  lehrkraft.demo  mit der Klasse "Demo-Klasse" (zufälliger Klassencode)
+  - 12 Schülerinnen und Schüler mit unterschiedlichem Fortschritt (für Tabelle und Diagramme)
+  - schueler.demo  – neues Schülerkonto zum Selberspielen (Mission 1)
+  - stadt.demo     – Schülerkonto mit allen 5 Missionen und fertiger Stadt
+
+Der Fortschritt entsteht über dieselbe API wie im Spiel (Versuche, Bestehen, Gebäude setzen),
+also mit Münzen, Freischaltungen und gültigen Bauplätzen nach den normalen Regeln.
+
+Auf dem Server (im Projektordner, nach dem Aktualisieren des Backends):
+    docker compose exec backend python demo.py                       # Passwort zufällig, wird angezeigt
+    docker compose exec -e DEMO_PASSWORD=... backend python demo.py  # eigenes Passwort
+    docker compose exec backend python demo.py --reset               # Demo-Konten neu anlegen
+Lokal im Ordner backend: python demo.py (gleiche Optionen).
+Nur die Demo-Konten werden angefasst (die Demo-Lehrkraft und Konten mit Demo-Namen in ihrer Klasse).
+Gehört ein Demo-Name schon einem anderen Konto, bricht das Skript ab, ohne etwas zu ändern.
+Die Demo-Lehrkraft registriert sich mit TEACHER_CODE. Ist er nicht gesetzt, gilt nur für diesen Lauf
+ein zufälliger Code; für alle anderen bleibt die Registrierung für Lehrkräfte geschlossen.
+"""
+import os
+import random
+import secrets
+import sys
+from datetime import timedelta
+
+from app import create_app
+from citymap import get_city_map
+from models import db, User, SchoolClass, BuildingType, BuildingInstance, LevelProgress, utcnow
+
+TEACHER = "lehrkraft.demo"
+PLAYER = "schueler.demo"
+CITY = "stadt.demo"
+CLASS_NAME = "Demo-Klasse"
+SITE = os.environ.get("DEMO_URL", "https://cityofcode.de")
+
+# Name, abgeschlossene Missionen, danach: "pending" = Code gelöst, Gebäude noch nicht gesetzt,
+# "trying" = nächste Mission angefangen (nur Versuche), None = nichts weiter; Tage seit letzter Aktivität
+CLASSMATES = [
+    ("mia.schneider", 5, None, 0),
+    ("noah.becker", 5, None, 1),
+    ("lea.hoffmann", 4, "trying", 0),
+    ("ben.wagner", 4, "pending", 2),
+    ("emma.koch", 3, "trying", 1),
+    ("paul.richter", 3, None, 3),
+    ("sofia.klein", 2, "pending", 0),
+    ("elias.wolf", 2, "trying", 4),
+    ("hannah.neumann", 1, "trying", 1),
+    ("jonas.schwarz", 1, None, 6),
+    ("lina.zimmermann", 0, "trying", 2),
+    ("luca.braun", 0, None, 9),
+]
+CITY_NAMES = ["Neustadt", "Codeburg", "Pythonia", "Nova City", "Bitstadt", "Lindenau"]
+
+
+def readable_password():
+    return "-".join(secrets.token_hex(2) for _ in range(3))
+
+
+DEMO_NAMES = [TEACHER, PLAYER, CITY] + [name for name, *_ in CLASSMATES]
+
+
+def demo_users():
+    """Nur echte Demo-Konten: die Demo-Lehrkraft und Konten mit Demo-Namen in ihren Klassen."""
+    teacher = User.query.filter_by(username=TEACHER, role="teacher").first()
+    if not teacher:
+        return []
+    class_ids = [c.id for c in SchoolClass.query.filter_by(teacher_id=teacher.id)]
+    students = User.query.filter(User.username.in_(DEMO_NAMES), User.role == "student",
+                                 User.class_id.in_(class_ids)).all() if class_ids else []
+    return [teacher] + students
+
+
+def foreign_name_holders():
+    """Demo-Namen, die schon anderen (echten) Konten gehören – diese werden nie gelöscht."""
+    own = {u.id for u in demo_users()}
+    return sorted(u.username for u in User.query.filter(User.username.in_(DEMO_NAMES)) if u.id not in own)
+
+
+def remove_demo():
+    """Löscht nur die Demo-Konten, ihre Klasse, Fortschritte und Gebäude."""
+    users = demo_users()
+    ids = [u.id for u in users]
+    if not ids:
+        return 0
+    BuildingInstance.query.filter(BuildingInstance.user_id.in_(ids)).delete(synchronize_session=False)
+    LevelProgress.query.filter(LevelProgress.user_id.in_(ids)).delete(synchronize_session=False)
+    teacher = next((u for u in users if u.username == TEACHER), None)
+    classes = SchoolClass.query.filter_by(teacher_id=teacher.id).all() if teacher else []
+    class_ids = [c.id for c in classes]
+    # Konten anderer Personen, die sich in die Demo-Klasse eingetragen haben, verlieren nur die Klasse
+    if class_ids:
+        User.query.filter(User.class_id.in_(class_ids), ~User.id.in_(ids)).update(
+            {User.class_id: None}, synchronize_session=False)
+    for user in users:
+        user.class_id = None
+    db.session.flush()
+    for school_class in classes:
+        db.session.delete(school_class)
+    db.session.flush()
+    for user in users:
+        db.session.delete(user)
+    db.session.commit()
+    return len(users)
+
+
+class Api:
+    """Ruft die echte API auf (Flask-Testclient), damit alle Spielregeln gelten."""
+
+    def __init__(self, app):
+        self.app = app
+        self.client = app.test_client()
+
+    def call(self, method, path, token=None, body=None, expect=(200, 201)):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        response = self.client.open(f"/api{path}", method=method, json=body, headers=headers)
+        if response.status_code not in expect:
+            raise RuntimeError(f"{method} {path}: {response.status_code} {response.get_json()}")
+        return response.get_json()
+
+    def register(self, name, password, role, class_code=None, teacher_code=None):
+        body = {"name": name, "password": password, "role": role,
+                "class_code": class_code, "teacher_code": teacher_code}
+        return self.call("POST", "/auth/register", body=body)["access_token"]
+
+    def register_teacher(self, name, password):
+        """Lehrkraft mit TEACHER_CODE registrieren. Ohne Code gilt für diese eine Registrierung
+        ein zufälliger Code, nur in dieser App-Instanz; danach ist alles wieder wie vorher."""
+        before = self.app.config.get("TEACHER_CODE")
+        code = before or secrets.token_urlsafe(24)
+        self.app.config["TEACHER_CODE"] = code
+        try:
+            return self.register(name, password, "teacher", teacher_code=code)
+        finally:
+            self.app.config["TEACHER_CODE"] = before
+
+
+def place_all(app, api, token, rng):
+    """Setzt alle noch nicht gesetzten Gebäude auf gültige Plätze, möglichst nah an der Stadtmitte."""
+    city_map = get_city_map(app.config["CITY_MAP_PATH"])
+    state = api.call("GET", "/student/state", token)
+    catalog = state["catalog"]
+    start_x = int(city_map.properties.get("start_x", city_map.width // 2))
+    start_y = int(city_map.properties.get("start_y", city_map.height // 2))
+    # jede Stadt etwas anders: der bevorzugte Mittelpunkt wandert ein paar Felder
+    cx, cy = start_x + rng.randint(-3, 3), start_y + rng.randint(-3, 3)
+    candidates = sorted(
+        ((x, y) for y in range(city_map.height) for x in range(city_map.width)),
+        key=lambda p: (p[0] - cx) ** 2 + (p[1] - cy) ** 2 + rng.random(),
+    )
+    occupied = {}
+    for b in state["buildings"]:
+        if b["x"] is not None:
+            t = catalog[b["code"]]
+            for dy in range(t["height"]):
+                for dx in range(t["width"]):
+                    occupied[(b["x"] + dx, b["y"] + dy)] = t["name"]
+    placed = 0
+    for b in state["buildings"]:
+        if b["x"] is not None:
+            continue
+        t = catalog[b["code"]]
+        for x, y in candidates:
+            ok, _ = city_map.check_position(x, y, t["width"], t["height"], t["requires_access"],
+                                            state["unlocked_zones"], occupied)
+            if not ok:
+                continue
+            # ein Feld Abstand zu eigenen Gebäuden, damit die Stadt nicht zusammenklebt
+            ring = [(x + dx, y + dy) for dy in range(-1, t["height"] + 1) for dx in range(-1, t["width"] + 1)]
+            if any(cell in occupied for cell in ring):
+                continue
+            state = api.call("PUT", f"/student/buildings/{b['id']}/position", token, {"x": x, "y": y})
+            for dy in range(t["height"]):
+                for dx in range(t["width"]):
+                    occupied[(x + dx, y + dy)] = t["name"]
+            placed += 1
+            break
+    return placed
+
+
+def play(app, api, token, completed, after, rng, city_name):
+    """Spielt die ersten `completed` Missionen durch; danach optional angefangen oder ohne Platzierung."""
+    for number in range(1, completed + 1):
+        for _ in range(rng.randint(0, 3)):
+            api.call("POST", f"/student/levels/{number}/attempt", token)
+        body = {"city_name": city_name} if number == 2 else {}
+        api.call("POST", f"/student/levels/{number}/pass", token, body)
+        place_all(app, api, token, rng)
+    nxt = completed + 1
+    if after == "trying" and nxt <= 5:
+        for _ in range(rng.randint(1, 4)):
+            api.call("POST", f"/student/levels/{nxt}/attempt", token)
+    elif after == "pending" and nxt <= 5:
+        for _ in range(rng.randint(0, 2)):
+            api.call("POST", f"/student/levels/{nxt}/attempt", token)
+        body = {"city_name": city_name} if nxt == 2 else {}
+        api.call("POST", f"/student/levels/{nxt}/pass", token, body)
+
+
+def build_demo(app, password, reset=False, seed=7):
+    rng = random.Random(seed)
+    with app.app_context():
+        if demo_users():
+            if not reset:
+                return None
+            remove_demo()
+        taken = foreign_name_holders()
+        if taken:
+            raise SystemExit("Abbruch: Diese Namen gehören schon anderen Konten (nichts geändert): " + ", ".join(taken))
+        try:
+            return create_demo(app, password, rng)
+        except Exception:
+            # nichts Halbfertiges zurücklassen
+            db.session.rollback()
+            remove_demo()
+            raise
+
+
+def create_demo(app, password, rng):
+    api = Api(app)
+    teacher_token = api.register_teacher(TEACHER, password)
+    school_class = api.call("POST", "/teacher/classes", teacher_token, {"name": CLASS_NAME})
+    code = school_class["class_code"]
+
+    for i, (name, completed, after, days) in enumerate(CLASSMATES):
+        token = api.register(name, secrets.token_urlsafe(16), "student", code)
+        play(app, api, token, completed, after, rng, CITY_NAMES[i % len(CITY_NAMES)])
+
+    api.register(PLAYER, password, "student", code)
+    city_token = api.register(CITY, password, "student", code)
+    play(app, api, city_token, 5, None, rng, "Nova City")
+
+    # letzte Aktivität wie in einer echten Klasse verteilen (die API setzt sie sonst auf "jetzt")
+    now = utcnow()
+    activity = {name: days for name, _, _, days in CLASSMATES}
+    activity[PLAYER] = None
+    activity[CITY] = 0
+    for user in User.query.filter(User.username.in_(list(activity))).all():
+        days = activity[user.username]
+        user.last_active_at = None if days is None else now - timedelta(days=days, hours=rng.randint(1, 8))
+    db.session.commit()
+
+    return {"class_code": code, "students": len(CLASSMATES) + 2}
+
+
+def main():
+    reset = "--reset" in sys.argv
+    password = os.environ.get("DEMO_PASSWORD") or readable_password()
+    if len(password) < 6:
+        sys.exit("Abbruch: DEMO_PASSWORD braucht mindestens 6 Zeichen.")
+
+    app = create_app()
+    result = build_demo(app, password, reset=reset)
+    if result is None:
+        sys.exit("Die Demo-Konten gibt es schon. Neu anlegen (alter Demo-Fortschritt geht verloren):\n"
+                 "  docker compose exec backend python demo.py --reset   (lokal: python demo.py --reset)")
+
+    print(f"""
+City of Code – Zugang zum Ausprobieren
+======================================
+Adresse:        {SITE}
+
+Lehrkraft:      {TEACHER}  /  {password}
+                Klasse "{CLASS_NAME}" mit {result["students"]} Schülerinnen und Schülern ({len(CLASSMATES)} mit Beispiel-Fortschritt)
+
+Selbst spielen: {PLAYER}  /  {password}
+                neues Schülerkonto, beginnt bei Mission 1
+
+Fertige Stadt:  {CITY}  /  {password}
+                alle 5 Missionen gelöst, alle Gebäude gesetzt
+
+Klassencode:    {result["class_code"]}   (damit können sich weitere Schüler registrieren)
+""")
+
+
+if __name__ == "__main__":
+    main()

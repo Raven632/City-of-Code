@@ -43,6 +43,14 @@
 .ui-auth .field input::placeholder { color: var(--muted); }
 .ui-auth .au-code input { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .ui-auth .au-code input::placeholder { font-family: var(--font); text-transform: none; letter-spacing: 0; }
+/* Code für Lehrkräfte: Groß- und Kleinschreibung zählt, also nichts umwandeln */
+.ui-auth .au-code-teacher input { text-transform: none; letter-spacing: .02em; }
+.ui-auth .au-label { color: var(--text-2); font-weight: 600; }
+/* geheimer Code: verdeckt wie ein Passwort, "Anzeigen" rechts im Feld */
+.ui-auth .au-secret { position: relative; }
+.ui-auth .au-secret input { width: 100%; padding-right: 92px; }
+.ui-auth .au-secret input.is-masked { -webkit-text-security: disc; text-security: disc; }
+.ui-auth .au-reveal { position: absolute; top: 0; right: 12px; height: 100%; font-size: 13px; }
 .ui-auth .au-hint { margin-top: 8px; color: var(--muted); font-size: 13px; }
 
 /* Rolle: Umschalter mit zwei Segmenten; das gewählte ist deutlich heller, hat einen Rand und fette Schrift */

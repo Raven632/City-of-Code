@@ -37,7 +37,9 @@ everything from the current one is placed. Coins are only for decorations, so yo
 past a level.
 
 Students sign up with a class code they get from their teacher and land in the right class.
-Teachers will get an overview of how far everyone in the class has got.
+Teachers will get an overview of how far everyone in the class has got. Teachers can only sign up with
+a shared code from our team (`TEACHER_CODE` on the server; if it is empty, teacher sign-up is closed).
+Locally: start the backend with e.g. `$env:TEACHER_CODE="dev-code-123"` (PowerShell) and use that code.
 
 ## How it's going to work
 

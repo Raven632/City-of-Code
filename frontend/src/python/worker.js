@@ -45,7 +45,9 @@ self.onmessage = async ({ data }) => {
         pyodide.globals.set("_cc_key", data.key);
         pyodide.globals.set("_cc_inputs", JSON.stringify(data.inputs || []));
         pyodide.globals.set("_cc_lang", data.lang || "de");
-        result = JSON.parse(pyodide.runPython("engine.run_level(_cc_code, _cc_key, _cc_inputs, _cc_lang)"));
+        // eigene Zahlen der Person für diese Mission (levels/params.js)
+        pyodide.globals.set("_cc_params", JSON.stringify(data.params || {}));
+        result = JSON.parse(pyodide.runPython("engine.run_level(_cc_code, _cc_key, _cc_inputs, _cc_lang, _cc_params)"));
     } catch (error) {
         // Fehler in der Laufzeit selbst (nicht im Schülercode)
         result = {

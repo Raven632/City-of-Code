@@ -1,7 +1,7 @@
 /*
  * Startseite: eine kurze Produkterklärung. Schrift und Farben kommen aus theme.css (IBM Plex, Grundtöne).
- * Nur der Einstieg ist zentriert, alle anderen Abschnitte linksbündig und ungleich geteilt (5/7).
- * Abstände: 4/8/12/16/24/32/48/96/128. Radien: 6 (Knöpfe), 8 (Karten), 12 (Screenshots).
+ * Alle Abschnitte linksbündig und ungleich geteilt; im Einstieg Text links, Stadtmodell rechts.
+ * Abstände: 4/8/12/16/24/32/48/64/96 (Abschnitte 96 auseinander). Radien: 6 (Knöpfe), 8 (Karten), 12 (Screenshots).
  * Alles hängt an .ui-start.
  */
 
@@ -40,26 +40,36 @@
 }
 .ui-start .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
 
-/* ---------- Einstieg (als einziger Abschnitt zentriert) ---------- */
+/* ---------- Einstieg: Text links, Stadtmodell rechts ---------- */
 
-.ui-start .lp-hero { padding: 96px 0 24px; overflow: hidden; text-align: center; }
-.ui-start .lp-hero h1 { max-width: 780px; margin: 0 auto; }
-.ui-start .lp-hero .lp-lead { max-width: 36em; margin: 24px auto 0; font-size: 20px; line-height: 1.55; }
-.ui-start .lp-hero .lp-actions { justify-content: center; }
-/* Text und Knöpfe liegen über dem (oben leeren) Bereich des Modells und bleiben klickbar */
-.ui-start .lp-hero .lp-wrap { position: relative; z-index: 1; }
-/* Das SVG des Modells hält oben rund 100px für Beschriftungen frei; der negative Abstand gleicht das aus,
-   damit die Stadt im ersten Bildschirm sichtbar bleibt (ca. 64px Luft unter den Knöpfen) */
-.ui-start .lp-hero-model { max-width: 860px; margin: -32px auto 0; padding: 0 24px; }
+/* Der Text sitzt auf der linken Kante wie das Logo; das Modell nimmt mehr als die Hälfte der Breite ein
+   und darf bei breiten Fenstern bis 96px über den Satzspiegel nach rechts hinausragen */
+.ui-start .lp-hero { padding-top: 64px; overflow: hidden; }
+.ui-start .lp-hero-inner {
+    display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 48px; align-items: center;
+}
+/* Text und Knöpfe liegen über dem Modell: dessen negativer Abstand oben darf sie nicht verdecken */
+.ui-start .lp-hero-text { position: relative; z-index: 1; }
+.ui-start .lp-hero h1 { max-width: 12em; }
+.ui-start .lp-hero .lp-lead { max-width: 30em; margin-top: 24px; font-size: 20px; line-height: 1.55; }
+.ui-start .lp-hero-model {
+    --bleed: clamp(0px, calc((100vw - 1184px) / 2), 96px);
+    /* Das SVG hält oben rund ein Achtel seiner Höhe für Beschriftungen frei; der negative Abstand nimmt
+       diesen Streifen aus der Rechnung, damit Text und Stadt optisch auf derselben Mitte liegen */
+    margin: -8% calc(var(--bleed) * -1) 0 0;
+    /* Breite des Modells für die Schriftgröße der Beschriftung (cqw) */
+    container-type: inline-size;
+}
 .ui-start .lp-hero-model svg { display: block; width: 100%; height: auto; }
-/* Beschriftungen im Stadtmodell in derselben Schrift wie die Seite (das Modell bringt Segoe UI mit) */
-.ui-start .lp-hero-model text { font-family: var(--font); }
+/* Beschriftungen im Stadtmodell in derselben Schrift wie die Seite (das Modell bringt Segoe UI mit).
+   Die Größe gilt in SVG-Einheiten und wächst mit dem Modell; ist das Modell schmal (901–1250 px Fensterbreite),
+   gleicht die Formel das aus, damit die Schrift auf dem Bildschirm nicht unter 12 px fällt.
+   Ab etwa 1250 px bleibt es bei 12 Einheiten (12,5 px bei 1280, 13,5 px bei 1440). */
+.ui-start .lp-hero-model text { font-family: var(--font); font-size: 12px; font-size: max(12px, calc(29.4px - 2.85cqw)); }
 
-/* ---------- Abschnitte ---------- */
+/* ---------- Abschnitte: einheitlich 96px Abstand ---------- */
 
-.ui-start .lp-section { padding-top: 128px; }
-.ui-start .lp-game { padding-top: 96px; }
-.ui-start .lp-why { padding-top: 96px; }
+.ui-start .lp-section { padding-top: 96px; }
 
 /* Screenshot in schlichtem Rahmen (Rahmen + Radius, kein Schatten) */
 .ui-start .lp-shot {
@@ -101,7 +111,7 @@
 .ui-start .lp-teacher .lp-shot img { height: 400px; object-fit: cover; object-position: left top; }
 
 /* Abschluss: Text links, Knopf rechts */
-.ui-start .lp-final { padding-bottom: 128px; }
+.ui-start .lp-final { padding-bottom: 96px; }
 .ui-start .lp-final-inner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px; }
 .ui-start .lp-final .lp-actions { margin-top: 0; }
 
@@ -119,7 +129,7 @@
     .ui-start .lp-reveal { opacity: 1; transform: none; transition: none; }
 }
 
-/* ---------- Skyline: 20 Missionen; beim Überfahren hebt sich das Gebäude ---------- */
+/* ---------- Skyline: 20 Missionen; beim Überfahren oder Antippen hebt sich das Gebäude ---------- */
 
 .ui-start .skyline { position: relative; margin: 0; }
 .ui-start .skyline svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -130,8 +140,11 @@
 .ui-start .skyline .sk-item.is-focus .sk-shape { transform: translateY(-8px); }
 .ui-start .skyline .sk-item.is-focus .sk-front { fill: #d6dae1; }
 .ui-start .skyline .sk-item.is-focus .sk-outline { stroke: var(--accent-text); stroke-dasharray: none; stroke-opacity: 1; fill-opacity: .14; }
-.ui-start .skyline .sk-num { transition: fill .2s; }
+.ui-start .skyline .sk-num { transition: fill .2s, opacity .2s; }
 .ui-start .skyline .sk-num.is-focus { fill: var(--text); font-weight: 600; }
+/* Schmal: nur einige Nummern; die der gewählten Mission erscheint, enge Nachbarn treten zurück */
+.ui-start .skyline .sk-num.is-minor:not(.is-focus),
+.ui-start .skyline .sk-num.is-crowded { opacity: 0; }
 .ui-start .skyline .sk-week text { transition: fill .2s; }
 .ui-start .skyline .sk-week.is-focus text { fill: var(--text); }
 .ui-start .skyline .sk-week.is-focus path { stroke: var(--accent-text); }
@@ -155,24 +168,49 @@
 }
 .ui-start .skyline-card .sc-status.ok { color: var(--ok); }
 .ui-start .skyline-card .sc-status.ok::before { border: 0; background: var(--ok); }
+/* Schmal (Grafik unter 640 px): die Karte steht als Fläche in voller Breite unter der Grafik,
+   damit sie am Rand nie abgeschnitten wird */
+.ui-start .skyline.is-compact .skyline-card {
+    position: static; display: none; width: auto; min-width: 0; max-width: none; margin-top: 16px;
+    transform: none; pointer-events: auto; transition: opacity .18s ease;
+}
+.ui-start .skyline.is-compact .skyline-card.is-shown { display: flex; transform: none; }
+@starting-style {
+    .ui-start .skyline.is-compact .skyline-card.is-shown { opacity: 0; }
+}
 
 /* ---------- Kleinere Bildschirme ---------- */
 
+@media (max-width: 1100px) {
+    .ui-start .lp-hero-inner { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; }
+    .ui-start .lp-hero h1 { font-size: 44px; }
+    .ui-start .lp-hero .lp-lead { font-size: 18px; }
+}
+/* Schmal: in Lesereihenfolge untereinander – Text, Knöpfe, dann das Modell */
 @media (max-width: 900px) {
     .ui-start h1 { font-size: 44px; }
     .ui-start h2 { font-size: 28px; }
     .ui-start .lp-intro, .ui-start .lp-split { grid-template-columns: 1fr; gap: 32px; }
-    .ui-start .lp-section { padding-top: 96px; }
+    .ui-start .lp-hero { padding-top: 48px; }
+    .ui-start .lp-hero-inner { grid-template-columns: 1fr; gap: 16px; }
+    /* Gestapelt: derselbe Ausgleich für den Beschriftungsstreifen oben, etwas kleiner als nebeneinander */
+    .ui-start .lp-hero-model { max-width: 720px; margin: -6% 0 0; }
+    /* Gestapelt ist das Modell breiter (537–720 px): Beschriftung auf dem Bildschirm rund 13,5 px,
+       kleiner als der Einleitungstext */
+    .ui-start .lp-hero-model text { font-size: 11px; font-size: calc(26px - 2.07cqw); }
+    .ui-start .lp-section { padding-top: 64px; }
+    .ui-start .lp-final { padding-bottom: 64px; }
     .ui-start .lp-teacher .lp-shot img { height: auto; }
 }
 @media (max-width: 600px) {
     .ui-start .lp-wrap { padding: 0 16px; }
-    .ui-start h1 { font-size: 36px; }
-    .ui-start .lp-hero { padding-top: 64px; }
-    .ui-start .lp-hero .lp-lead { font-size: 18px; }
-    .ui-start .lp-hero-model { margin-top: 0; }
+    .ui-start h1, .ui-start .lp-hero h1 { font-size: 36px; }
+    .ui-start .lp-hero .lp-lead { margin-top: 16px; font-size: 18px; }
+    .ui-start .lp-actions { margin-top: 24px; }
+    /* Das Modell reicht auf dem Handy bis an den Rand, damit die Stadt groß genug bleibt; die Zeiger-
+       beschriftungen wären hier zu klein und würden links abgeschnitten, also fallen sie weg */
+    .ui-start .lp-hero-model { margin: -6% -16px 0; }
+    .ui-start .lp-hero-model .cm-label { display: none; }
     .ui-start .lp-lead { font-size: 16px; }
     .ui-start .lp-nav [data-go="login"] { display: none; }
-    .ui-start .lp-skyline { overflow-x: auto; }
-    .ui-start .skyline { min-width: 640px; }
 }

@@ -5,6 +5,13 @@ import { brandHTML } from "../components/logo.js";
 import { createCityModel } from "../components/cityModel.js";
 import "../styles/auth.css";
 
+// Kürzel aus der Antwort des Servers -> Text in der eingestellten Sprache
+const AUTH_ERRORS = {
+    teacher_code_missing: "ui_auth_err_teacher_code_missing",
+    teacher_code_wrong: "ui_auth_err_teacher_code_wrong",
+    teacher_registration_closed: "ui_auth_err_teacher_registration_closed"
+};
+
 function enter(result) {
     localStorage.setItem("token", result.access_token);
     localStorage.setItem("role", result.role);
@@ -53,7 +60,7 @@ export function showRegistration(app) {
 
                         <label class="field">
                             <span>${t("ui_auth_username")}</span>
-                            <input name="name" autocomplete="username" placeholder="${t("ui_auth_username_placeholder")}" required>
+                            <input name="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${t("ui_auth_username_placeholder")}" required>
                         </label>
 
                         <label class="field">
@@ -67,6 +74,20 @@ export function showRegistration(app) {
                                 <input name="classCode" autocomplete="off" spellcheck="false" placeholder="${t("ui_auth_class_code_placeholder")}" aria-describedby="au-code-hint">
                             </label>
                             <p class="au-hint" id="au-code-hint">${t("ui_auth_class_code_hint")}</p>
+                        </div>
+
+                        <!-- Lehrkräfte statt Klassencode: gemeinsamer Code vom Team (Groß- und Kleinschreibung zählt).
+                             Er ist geheim, deshalb verdeckt (per CSS, kein type=password: sonst speichert der
+                             Passwortmanager ihn als Passwort des Kontos); "Anzeigen" schaltet um. -->
+                        <div class="au-code au-code-teacher" data-teacher-code hidden>
+                            <div class="field">
+                                <label class="au-label" for="au-teacher-code">${t("ui_auth_teacher_code")}</label>
+                                <div class="au-secret">
+                                    <input id="au-teacher-code" name="teacherCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-teacher-code-hint">
+                                    <button type="button" class="link au-reveal" data-reveal aria-controls="au-teacher-code" aria-pressed="false">${t("ui_auth_code_show")}</button>
+                                </div>
+                            </div>
+                            <p class="au-hint" id="au-teacher-code-hint">${t("ui_auth_teacher_code_hint")}</p>
                         </div>
 
                         <button type="submit" class="btn btn-primary btn-lg au-submit" data-submit></button>
@@ -114,6 +135,7 @@ export function showRegistration(app) {
     const form = app.querySelector(".au-form");
     const status = app.querySelector(".au-status");
     const classCodeField = app.querySelector("[data-class-code]");
+    const teacherCodeField = app.querySelector("[data-teacher-code]");
     let mode = sessionStorage.getItem("authTab") === "login" ? "login" : "register";
 
     // "Als Lehrkraft registrieren" auf der Startseite wählt die Rolle schon vor
@@ -137,11 +159,15 @@ export function showRegistration(app) {
         sessionStorage.setItem("authTab", mode);
     }
 
-    // Klassencode nur für Schüler bei der Registrierung, dann aber Pflicht
+    // Bei der Registrierung braucht jede Rolle ihren Code: Schüler den Klassencode, Lehrkräfte den Code vom Team
     function updateRole() {
-        const needsCode = mode === "register" && form.role.value === "student";
-        classCodeField.hidden = !needsCode;
-        form.classCode.required = needsCode;
+        const register = mode === "register";
+        const needsClassCode = register && form.role.value === "student";
+        const needsTeacherCode = register && form.role.value === "teacher";
+        classCodeField.hidden = !needsClassCode;
+        form.classCode.required = needsClassCode;
+        teacherCodeField.hidden = !needsTeacherCode;
+        form.teacherCode.required = needsTeacherCode;
         updateVisual();
     }
 
@@ -154,6 +180,14 @@ export function showRegistration(app) {
             setLanguage(button.dataset.lang);
             location.reload();
         });
+    });
+
+    // Code für Lehrkräfte anzeigen oder wieder verdecken
+    const reveal = app.querySelector("[data-reveal]");
+    reveal.addEventListener("click", () => {
+        const shown = form.teacherCode.classList.toggle("is-masked") === false;
+        reveal.setAttribute("aria-pressed", String(shown));
+        reveal.textContent = t(shown ? "ui_auth_code_hide" : "ui_auth_code_show");
     });
 
     app.querySelector("[data-switch]").addEventListener("click", () => showMode(mode === "register" ? "login" : "register"));
@@ -186,20 +220,23 @@ export function showRegistration(app) {
                     body: { name: data.get("name"), password: data.get("password") }
                 }));
             } else {
+                const role = data.get("role");
                 enter(await api("/auth/register", {
                     method: "POST",
                     body: {
                         name: data.get("name"),
                         password: data.get("password"),
-                        role: data.get("role"),
-                        class_code: data.get("role") === "student" ? data.get("classCode").trim().toUpperCase() : null
+                        role,
+                        class_code: role === "student" ? data.get("classCode").trim().toUpperCase() : null,
+                        teacher_code: role === "teacher" ? data.get("teacherCode").trim() : null
                     }
                 }));
             }
         } catch (error) {
-            // Fehlertext des Servers, z. B. "Klassencode ungültig" (A01)
+            // Fehlertext des Servers, z. B. "Klassencode ungültig" (A01). Fehler mit Kürzel (Code für
+            // Lehrkräfte) gibt es übersetzt, sonst der Text des Servers.
             status.className = "au-status error";
-            status.textContent = error.message;
+            status.textContent = (error.code && AUTH_ERRORS[error.code] && t(AUTH_ERRORS[error.code])) || error.message;
         } finally {
             button.disabled = false;
             button.removeAttribute("aria-busy");

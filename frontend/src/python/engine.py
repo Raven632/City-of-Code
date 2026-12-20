@@ -110,24 +110,60 @@ def _literal(value):
     return ast.parse(repr(value), mode="eval").body
 
 
+def _override_stmt(stmt, remaining):
+    """Ersetzt in einer Zuweisung den Wert fuer Namen aus remaining (name = ..., name: int = ..., a, b = 1, 2)."""
+    if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+        target = stmt.targets[0]
+        if isinstance(target, ast.Name) and target.id in remaining:
+            stmt.value = _literal(remaining.pop(target.id))
+        elif isinstance(target, (ast.Tuple, ast.List)) and isinstance(stmt.value, (ast.Tuple, ast.List)) \
+                and len(target.elts) == len(stmt.value.elts):
+            for index, element in enumerate(target.elts):
+                if isinstance(element, ast.Name) and element.id in remaining:
+                    stmt.value.elts[index] = _literal(remaining.pop(element.id))
+    elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.value is not None:
+        if stmt.target.id in remaining:
+            stmt.value = _literal(remaining.pop(stmt.target.id))
+
+
+def _block_statements(body):
+    """Anweisungen in if/else-, try- und with-Bloecken (nicht in Schleifen oder Funktionen), in Quelltext-Reihenfolge."""
+    found = []
+    for stmt in body:
+        if isinstance(stmt, ast.If):
+            blocks = [stmt.body, stmt.orelse]
+        elif isinstance(stmt, ast.With):
+            blocks = [stmt.body]
+        elif isinstance(stmt, ast.Try):
+            blocks = [stmt.body, stmt.orelse, stmt.finalbody]
+        else:
+            continue
+        for block in blocks:
+            found.extend(block)
+            found.extend(_block_statements(block))
+    found.sort(key=lambda node: (getattr(node, "lineno", 0), getattr(node, "col_offset", 0)))
+    return found
+
+
 def _apply_overrides(tree, overrides):
-    """Versteckte Tests: ersetzt den Wert der ersten Zuweisung `name = ...` auf oberster Ebene.
+    """Versteckte Tests: ersetzt den Wert der ersten Zuweisung `name = ...`.
 
     So kann ein Validator pruefen, ob das Programm auch mit anderen Werten richtig reagiert,
     ohne dass der Schueler seinen Code umschreiben muss.
-    Namen, die der Schueler gar nicht zuweist, werden vorab in den Namensraum gelegt.
+    Gesucht wird zuerst auf oberster Ebene, danach (in Quelltext-Reihenfolge) auch in if-, try- und with-Bloecken.
+    Auch `a, b = 2, 3` wird erkannt. Namen, die der Schueler gar nicht zuweist, werden vorab in den Namensraum gelegt.
     """
     remaining = dict(overrides or {})
     tree = copy.deepcopy(tree) if remaining else tree  # Kopie, damit das Original unveraendert bleibt
     for stmt in tree.body:
-        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
-            name = stmt.targets[0].id
-            if name in remaining:
-                stmt.value = _literal(remaining.pop(name))
-        elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.value is not None:
-            name = stmt.target.id
-            if name in remaining:
-                stmt.value = _literal(remaining.pop(name))
+        if not remaining:
+            break
+        _override_stmt(stmt, remaining)
+    if remaining:
+        for stmt in _block_statements(tree.body):
+            if not remaining:
+                break
+            _override_stmt(stmt, remaining)
     ast.fix_missing_locations(tree)
     return tree, remaining
 
@@ -378,8 +414,9 @@ class Context:
     Ergebnis:        result(goals, message, data)
     """
 
-    def __init__(self, source, tree, run, inputs, lang):
+    def __init__(self, source, tree, run, inputs, lang, params=None):
         self.source = source
+        self.params = dict(params or {})  # Zahlen dieser Schuelerin / dieses Schuelers (siehe levels/params.js)
         self.tree = tree
         self.run = run
         self.inputs = list(inputs or [])
@@ -389,6 +426,11 @@ class Context:
     # --- Sprache ---
     def t(self, de, en=None):
         return en if (self.lang == "en" and en) else de
+
+    def param(self, name, default=None):
+        """Eigene Zahl der Person fuer diese Mission (z. B. ctx.param("kinder", 3))."""
+        value = self.params.get(name, default)
+        return default if isinstance(value, bool) or not isinstance(value, (int, float, str)) else value
 
     # --- Struktur ---
     def count(self, *node_types):
@@ -489,11 +531,20 @@ def _validators():
     return validators
 
 
-def run_level(code, key, inputs_json="[]", lang="de"):
-    """Fuehrt den Code fuer ein Level aus und prueft ihn. Liefert einen JSON-String."""
+def run_level(code, key, inputs_json="[]", lang="de", params_json="{}"):
+    """Fuehrt den Code fuer ein Level aus und prueft ihn. Liefert einen JSON-String.
+
+    params_json: die eigenen Zahlen der Person fuer diese Mission (JSON-Objekt, siehe levels/params.js).
+    """
     started = time.perf_counter()
     lang = "en" if lang == "en" else "de"
     inputs = json.loads(inputs_json) if isinstance(inputs_json, str) else list(inputs_json or [])
+    try:
+        params = json.loads(params_json) if isinstance(params_json, str) else dict(params_json or {})
+    except ValueError:
+        params = {}
+    if not isinstance(params, dict):
+        params = {}
     response = {"passed": False, "goals": None, "message": None, "data": {}, "board": None,
                 "terminal": "", "lines": [], "error": None}
 
@@ -523,7 +574,7 @@ def run_level(code, key, inputs_json="[]", lang="de"):
         response["message"] = _t(lang, f"Für {key} gibt es noch keinen Validator.", f"There is no validator for {key} yet.")
         return finish()
 
-    ctx = Context(code, tree, run, inputs, lang)
+    ctx = Context(code, tree, run, inputs, lang, params)
     try:
         verdict = validator(ctx)
     except TestCrash as crash:

@@ -70,8 +70,9 @@ export function createRunner({ onStatus = () => {} } = {}) {
     return {
         get ready() { return readyPromise; },
 
-        // code: Schülercode, key: validator_key, inputs: Liste der Eingaben für input(), lang: "de" | "en"
-        async run({ code, key, inputs = [], lang = "de" }) {
+        // code: Schülercode, key: validator_key, inputs: Liste der Eingaben für input(), lang: "de" | "en",
+        // params: eigene Zahlen der Person für diese Mission (level.params, siehe levels/params.js)
+        async run({ code, key, inputs = [], lang = "de", params = {} }) {
             try {
                 await readyPromise;
             } catch (error) {
@@ -96,7 +97,7 @@ export function createRunner({ onStatus = () => {} } = {}) {
                     timer,
                     resolve: result => resolve({ ...result, totalMs: Math.round(performance.now() - started) })
                 });
-                worker.postMessage({ type: "run", id, code, key, inputs, lang });
+                worker.postMessage({ type: "run", id, code, key, inputs, lang, params });
             });
         },
 

@@ -206,9 +206,6 @@ def _first_message(goals, messages):
 # Level 5 – Energieversorgung: input(), int(), Rechnen, f-String
 # ---------------------------------------------------------------------------
 
-L5_LINE = re.compile(r"^verbrauch\s*:\s*(-?\d+(?:\.\d+)?)\s*wh\s*[.!]?$", re.IGNORECASE)
-
-
 class _FText(str):
     """Text aus einem f-String. Bleibt beim Verketten mit + markiert (nur im versteckten Test von Level 5)."""
 
@@ -302,97 +299,86 @@ def _l5_converts(ctx, func):
                and (_contains_input(node.args[0]) or (isinstance(node.args[0], ast.Name) and node.args[0].id in names)))
 
 
-def level_05(ctx):
-    """Betriebsstunden abfragen (int(input())), Verbrauch = Stunden * Leistung, f-String "Verbrauch: N Wh".
+def _l5_line_ok(line, expected_text):
+    """Zeile mit dem Wort Verbrauch und der erwarteten Zahl direkt vor Wh (oder Wattstunden), z. B. "Verbrauch: 1600 Wh"."""
+    text = _squash(line)
+    if "verbrauch" not in text.casefold():
+        return False
+    return bool(re.search(r"(?<![\d.])" + re.escape(expected_text) + r"\s*(?:wh|wattstunden)\b", text, re.IGNORECASE))
 
-    Versteckte Tests mit 8, 3 und 13 Stunden. Die Zeile "Verbrauch: N Wh" muss dabei von einem f-String kommen
-    (Messpunkte, siehe _L5Probe). Die Leistung nimmt der Validator aus der Variable leistung (sonst 200).
+
+def level_05(ctx):
+    """Betriebsstunden abfragen (int(input())), Verbrauch = Stunden * Leistung, Ausgabe "Verbrauch: N Wh".
+
+    Leistung und Standard-Stunden sind die eigenen Zahlen der Person (ctx.params: leistung, stunden).
+    Versteckte Tests mit den eigenen Stunden und zwei anderen Werten; fest eingetippte Ergebnisse fallen auf.
+    Die Ausgabe darf aus einem f-String, aus + oder aus print() mit mehreren Werten entstehen;
+    ohne f-String gibt es beim Bestehen einen Tipp (Messpunkte, siehe _L5Probe).
     """
+    power_n = ctx.param("leistung", 200)
+    hours_n = ctx.param("stunden", 8)
     asks = ctx.calls("input") >= 1
     converts = _l5_converts(ctx, "int") >= 1
     goal_input = asks and converts
-    fstring = bool(_fstrings(ctx))
-    multiplies = any(isinstance(node, (ast.BinOp, ast.AugAssign)) and isinstance(node.op, ast.Mult) for node in ctx.nodes)
 
     goal_calc = True
     format_ok = True
     from_fstring = True
     calc_msg = None
     format_msg = None
-    default_lines = None  # Ausgabe beim ersten Test (Standard-Eingabe), wenn dort richtig gerechnet
-    for index, hours in enumerate(("8", "3", "13")):
-        # "200" als zweite Eingabe: wer die Leistung zusaetzlich abfragt, bekommt die vorgegebenen 200 Watt
-        res, probe_lines, crash = _l5_probe_run(ctx, inputs=[hours, "200"])
+    default_lines = None  # Ausgabe beim ersten Test (eigene Stunden), wenn dort richtig gerechnet
+    for index, hours in enumerate((hours_n, hours_n + 4, hours_n + 11)):
+        # die Leistung als zweite Eingabe: wer sie zusaetzlich abfragt, bekommt die vorgegebene Leistung
+        res, probe_lines, crash = _l5_probe_run(ctx, inputs=[str(hours), str(power_n)])
         if crash:
             goal_calc = format_ok = False
             calc_msg = format_msg = _crash_message(ctx, f"mit der Eingabe »{hours}«", f"with the input “{hours}”", crash,
                                                    asks=("In dieser Mission werden nur die Betriebsstunden abgefragt.", "This mission only asks for the operating hours."))
             break
-        power = res.var("leistung")
-        if not _is_number(power) or power <= 0:
-            power = 200
-        expected = int(hours) * power
+        expected = hours * power_n
         expected_text = str(expected)
         calc_here = any(abs(value - expected) < 1e-6 for value in _numbers(res.text))
         if not calc_here:
             goal_calc = False
             if calc_msg is None:
-                if default_lines is not None and res.lines == default_lines:
+                power = res.var("leistung")
+                if _is_number(power) and power != power_n:
+                    calc_msg = ctx.t(f"Die Stromstation hat eine Leistung von {power_n} Watt – in `leistung` steht {power}. Nimm die Zahl aus dem Auftrag.",
+                                     f"The power station has {power_n} watts – `leistung` holds {power}. Use the number from the task.")
+                elif default_lines is not None and res.lines == default_lines:
                     calc_msg = ctx.t(
-                        f"Mit 8 Stunden stimmt dein Ergebnis – aber bei {hours} Stunden müssten es {expected_text} Wh sein, "
+                        f"Mit {hours_n} Stunden stimmt dein Ergebnis – aber bei {hours} Stunden müssten es {expected_text} Wh sein, "
                         f"dein Programm zeigt {_shown(ctx, res.lines)}. Berechne den Verbrauch aus der Eingabe, statt das Ergebnis fest einzutippen.",
-                        f"With 8 hours your result is right – but with {hours} hours it should be {expected_text} Wh, "
+                        f"With {hours_n} hours your result is right – but with {hours} hours it should be {expected_text} Wh, "
                         f"your program shows {_shown(ctx, res.lines)}. Calculate the consumption from the input instead of typing in the result.")
                 else:
                     calc_msg = ctx.t(
-                        f"Bei {hours} Betriebsstunden müsste der Verbrauch {expected_text} Wh sein (Stunden mal Leistung), "
+                        f"Bei {hours} Betriebsstunden müsste der Verbrauch {expected_text} Wh sein ({hours} mal {power_n} Watt), "
                         f"dein Programm zeigt {_shown(ctx, res.lines)}.",
-                        f"With {hours} operating hours the consumption should be {expected_text} Wh (hours times power), "
+                        f"With {hours} operating hours the consumption should be {expected_text} Wh ({hours} times {power_n} watts), "
                         f"your program shows {_shown(ctx, res.lines)}.")
         elif index == 0:
             default_lines = res.lines
 
-        def is_line(line):
-            match = L5_LINE.match(_squash(line))
-            return bool(match) and match.group(1) == expected_text
-
-        line_ok = any(is_line(line) for line in res.lines)
+        line_ok = any(_l5_line_ok(line, expected_text) for line in res.lines)
         if not line_ok:
             format_ok = False
             if format_msg is None:
                 format_msg = ctx.t(
-                    f"Die Ausgabe soll genau so aufgebaut sein: Verbrauch: {expected_text} Wh (bei {hours} Stunden). "
+                    f"Die Ausgabe soll so aussehen: Verbrauch: {expected_text} Wh (bei {hours} Stunden). "
                     f"Dein Programm zeigt {_shown(ctx, res.lines)}.",
-                    f"The output should look exactly like this: Verbrauch: {expected_text} Wh (for {hours} hours). "
+                    f"The output should look like this: Verbrauch: {expected_text} Wh (for {hours} hours). "
                     f"Your program shows {_shown(ctx, res.lines)}.")
-        elif not any(is_f and is_line(line) for line, is_f in probe_lines):
-            # die Zeile stimmt, kommt aber nicht aus einem f-String (z. B. print("Verbrauch:", verbrauch, "Wh"))
+        elif not any(is_f and _l5_line_ok(line, expected_text) for line, is_f in probe_lines):
+            # die Zeile stimmt, kommt aber nicht aus einem f-String (z. B. print("Verbrauch:", verbrauch, "Wh")) -> nur ein Tipp
             from_fstring = False
 
-    if goal_calc and not multiplies:
-        goal_calc = False
-        calc_msg = ctx.t("Lass Python den Verbrauch ausrechnen: Stunden mal Leistung, mit dem Malzeichen *.",
-                         "Let Python calculate the consumption: hours times power, with the multiplication sign *.")
-
-    if format_ok and not from_fstring:
-        format_ok = False
-        if fstring:
-            format_msg = ctx.t("Die Zeile »Verbrauch: … Wh« stimmt, entsteht aber nicht aus einem f-String. Baue genau diese Ausgabe mit einem f-String: "
-                               "ein f vor dem Anführungszeichen und der Verbrauch in geschweiften Klammern { }.",
-                               "The line “Verbrauch: … Wh” is right, but it does not come from an f-string. Build exactly this output with an f-string: "
-                               "an f before the quotation mark and the consumption inside curly braces { }.")
-
-    forgot_f = _forgot_f(ctx)
-    if not fstring:
-        if forgot_f:
-            format_msg = ctx.t('In deinem Text stehen geschweifte Klammern, aber vor dem Anführungszeichen fehlt das f. Erst f"…" macht daraus einen f-String.',
-                               'Your text contains curly braces, but the f before the quotation mark is missing. Only f"…" makes it an f-string.')
-            if not goal_calc:
-                calc_msg = format_msg
-        else:
-            format_msg = ctx.t('Gib den Verbrauch mit einem f-String aus: ein f vor dem Anführungszeichen und die Variable in geschweiften Klammern { }.',
-                               'Print the consumption with an f-string: an f before the quotation mark and the variable inside curly braces { }.')
-    goal_format = fstring and format_ok
+    if _forgot_f(ctx) and not format_ok:
+        format_msg = ctx.t('In deinem Text stehen geschweifte Klammern, aber vor dem Anführungszeichen fehlt das f. Erst f"…" setzt den Wert ein.',
+                           'Your text contains curly braces, but the f before the quotation mark is missing. Only f"…" inserts the value.')
+        if not goal_calc:
+            calc_msg = format_msg
+    goal_format = format_ok
 
     if not asks:
         input_msg = ctx.t("Frage die Betriebsstunden mit input() ab – die Stunden ändern sich jeden Tag, deshalb darf die Zahl nicht fest im Code stehen.",
@@ -401,11 +387,15 @@ def level_05(ctx):
         input_msg = ctx.t("Betriebsstunden sind hier ganze Zahlen: Wandle die Eingabe mit int() um statt mit float().",
                           "Operating hours are whole numbers here: convert the input with int() instead of float().")
     else:
-        input_msg = ctx.t("input() liefert immer Text. Wandle die Eingabe mit int() in eine ganze Zahl um, damit Python damit rechnen kann.",
-                          "input() always returns text. Convert the input to a whole number with int() so Python can calculate with it.")
+        input_msg = ctx.t("input() liefert immer Text. Wandle die Eingabe mit int() in eine ganze Zahl um, damit Python damit rechnen kann: int(input(...)).",
+                          "input() always returns text. Convert the input to a whole number with int() so Python can calculate with it: int(input(...)).")
 
     goals = [goal_input, goal_calc, goal_format]
-    return ctx.result(goals, _first_message(goals, [input_msg, calc_msg, format_msg]))
+    message = _first_message(goals, [input_msg, calc_msg, format_msg])
+    if all(goals) and not from_fstring:
+        message = ctx.t('Geschafft. Mit einem f-String geht die Ausgabe in einem Stück: print(f"Verbrauch: {verbrauch} Wh").',
+                        'Done. With an f-string the output fits in one piece: print(f"Verbrauch: {verbrauch} Wh").')
+    return ctx.result(goals, message)
 
 
 # ---------------------------------------------------------------------------

@@ -5,6 +5,8 @@
 .g-root {
     position: fixed; inset: 0;
     display: grid; grid-template-rows: 52px minmax(0, 1fr);
+    /* eine Spalte, nie breiter als der Bildschirm (sonst würde die Kopfzeile sie auf ihre Mindestbreite ziehen) */
+    grid-template-columns: minmax(0, 1fr);
     background: var(--bg); color: var(--text);
 }
 .g-dim { color: var(--muted); }
@@ -43,7 +45,7 @@
 /* ---------- Welt ---------- */
 
 .g-main { position: relative; min-height: 0; }
-.g-world { position: absolute; inset: 0; overflow: hidden; background: #1d2a35; }
+.g-world { position: absolute; inset: 0; overflow: hidden; background: #e6e2da; }
 .g-canvas { position: absolute; inset: 0; }
 .g-canvas canvas { display: block; }
 
@@ -191,10 +193,43 @@
 .g-legend i.ok { background: #6fae84; }
 .g-legend i.bad { background: #c96a6a; }
 .g-legend i.warn { background: #c4a052; }
-.g-banner-reason { min-width: 150px; font-size: 13px; }
-.g-banner-reason.ok { color: #8cc3a0; }
-.g-banner-reason.bad { color: #e09a9a; }
-.g-banner-reason.warn { color: var(--warn); }
+.g-banner-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+.g-banner-actions .btn svg { width: 15px; height: 15px; }
+.g-banner-foot { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.g-banner-foot .g-legend i:first-child { margin-left: 0; }
+.g-banner-keys { font-size: 12px; color: var(--muted); }
+.g-edit-note { flex-basis: 100%; padding-top: 8px; border-top: 1px solid var(--border); font-size: 13px; }
+.g-edit-note.bad { color: #e09a9a; }
+
+/* Beim Platzieren: feste Breite, damit die Leiste beim Bewegen nicht springt; Standort als eigene Zeile */
+.g-banner.is-placing { width: min(620px, calc(100% - 24px)); }
+.g-spot {
+    /* Bewertung links, Gründe rechts untereinander (höchstens drei). Feste Höhe für drei Zeilen,
+       damit Legende und Tastenhinweis darunter beim Bewegen nicht springen */
+    flex-basis: 100%; min-height: 80px;
+    display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: baseline; align-content: start; gap: 4px 12px;
+    padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--text-2);
+}
+.g-spot-label { font-weight: 600; white-space: nowrap; }
+.g-spot.good .g-spot-label, .g-spot.ok .g-spot-label { color: #8cc3a0; }
+.g-spot.poor .g-spot-label { color: var(--warn); }
+.g-spot.bad .g-spot-label { color: #e09a9a; }
+.g-spot-why { color: var(--text); }
+.g-spot ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.g-spot li { display: inline-flex; gap: 5px; }
+.g-spot-sign { width: 9px; flex-shrink: 0; font-weight: 600; text-align: center; }
+.g-spot li.pro .g-spot-sign { color: #8cc3a0; }
+.g-spot li.con .g-spot-sign { color: var(--warn); }
+.g-spot li.neutral { color: var(--muted); }
+
+@media (max-width: 640px) {
+    /* Tastenhinweis nur auf großen Bildschirmen; der Hinweis zum Tippen bleibt (Handy, Tablet) */
+    .g-banner-keys:not(.is-touch) { display: none; }
+    .g-banner-actions { margin-left: 0; }
+    /* schmal: Bewertung über den Gründen */
+    .g-spot { grid-template-columns: minmax(0, 1fr); min-height: 104px; }
+}
 
 .g-toast {
     position: absolute; z-index: 7; left: 50%; bottom: 60px; transform: translate(-50%, 8px);

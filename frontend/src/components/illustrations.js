@@ -1,6 +1,6 @@
 // Illustrationen aus Code (SVG), im selben ruhigen Stil wie das Stadtmodell:
 //   chapterArt(n)        Bild zum Python-Konzept eines Kapitels (Variablen, Bedingungen, Schleifen, Funktionen)
-//   skylineTimeline()    20 Missionen als Skyline über die Python-Wochen 1–6
+//   skylineTimeline()    20 Missionen als Skyline über die Python-Wochen 1–6 (passt sich der Breite an)
 //   stepIcon(n)          schlichte Linien-Icons für "Ablauf einer Mission"
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
@@ -194,107 +194,210 @@ const MISSIONS_EN = {
     19: ["The Education Center", "School", "dictionary + function"], 20: ["The System Check", "University", "everything together"]
 };
 
-export function skylineTimeline({ playable = 5, labels = {}, language = "de" } = {}) {
-    const width = 1056;
-    const base = 196;
-    const maxH = 150;
-    const slot = width / 20;
-    const bw = 26;
-    const depth = 8;
-    // Beschriftung in der Oberflächenschrift (kommt per CSS), Grau mit mind. 4,5:1 auf dem Hintergrund
-    const textMuted = "#7f8795";
-    let bars = "";
-    let ticks = "";
-    MISSIONS.forEach(([n, title, building, h, week, chapter, concept], i) => {
-        const x = i * slot + (slot - bw) / 2 - depth / 2;
-        const height = Math.max(14, h * maxH);
-        const top = base - height;
-        const isPlayable = n <= playable;
-        let shape;
-        if (isPlayable) {
-            let win = "";
-            for (let y = top + 8; y < base - 6; y += 9) win += `<rect x="${x + 4}" y="${y}" width="${bw - 8}" height="2.6" fill="${M.window}" opacity=".55"/>`;
-            shape = `<polygon points="${pts([[x + bw, top], [x + bw + depth, top - depth / 2], [x + bw + depth, base - depth / 2], [x + bw, base]])}" fill="${M.right}"/>`
-                + `<polygon class="sk-top" points="${pts([[x, top], [x + depth, top - depth / 2], [x + bw + depth, top - depth / 2], [x + bw, top]])}" fill="${M.top}"/>`
-                + `<rect class="sk-front" x="${x}" y="${top}" width="${bw}" height="${height}" fill="${M.left}"/>${win}`;
-        } else {
-            shape = `<rect class="sk-outline" x="${x}" y="${top}" width="${bw}" height="${height}" fill="${M.plan}" fill-opacity=".06" stroke="${M.plan}" stroke-dasharray="3 3"/>`
-                + `<polyline class="sk-outline" points="${pts([[x, top], [x + depth, top - depth / 2], [x + bw + depth, top - depth / 2], [x + bw + depth, base - depth / 2], [x + bw, base]])}" fill="none" stroke="${M.plan}" stroke-dasharray="3 3" stroke-opacity=".7"/>`;
-        }
+// Die Skyline wird im Maßstab 1:1 zur tatsächlichen Breite gezeichnet (1 SVG-Einheit = 1 CSS-Pixel), damit
+// die Beschriftung auf jedem Bildschirm gleich groß bleibt. Auf dem Desktop (rund 1056 px) sieht sie aus wie
+// bisher; auf dem Handy werden die Gebäude schmaler, nur einige Nummern stehen unter der Achse, die Wochen heißen
+// kurz "W1" ... "W6", und die Infokarte steht als feste Fläche unter der Grafik (.is-compact).
+// Bedienung: Maus darüber zeigt die Karte; Tippen oder Klicken wählt ein Gebäude, Tippen daneben hebt die Wahl auf.
+export function skylineTimeline({ playable = 5, labels = {}, language = "de", signal } = {}) {
+    const root = document.createElement("figure");
+    root.className = "skyline";
+    root.innerHTML = `<svg role="img" aria-label="${esc(labels.title || "Missionen")}"></svg><div class="skyline-card" aria-hidden="true"></div>`;
+    const svgEl = root.querySelector("svg");
+    const card = root.querySelector(".skyline-card");
+    const en = language === "en";
+    const infos = MISSIONS.map(([n, title, building, , week, chapter, concept]) => {
         const [titleEn, buildingEn, conceptEn] = MISSIONS_EN[n];
-        const en = language === "en";
-        const info = {
+        const isPlayable = n <= playable;
+        return {
             n, week, chapter,
             title: en ? titleEn : title, building: en ? buildingEn : building, concept: en ? conceptEn : concept,
             status: isPlayable ? (labels.playable || "Spielbar") : (labels.planned || "Geplant"), playable: isPlayable
         };
-        bars += `<g class="sk-item ${isPlayable ? "is-playable" : "is-planned"}" tabindex="0" data-info="${esc(JSON.stringify(info))}" data-anchor-x="${i * slot + slot / 2}" data-anchor-y="${top - 10}">`
-            + `<rect x="${i * slot}" y="${top - 14}" width="${slot}" height="${base - top + 40}" fill="transparent"/>`
-            + `<g class="sk-shape"><g class="il-rise" style="animation-delay:${(i * 0.06).toFixed(2)}s">${shape}</g></g></g>`;
-        ticks += `<text class="sk-num" data-n="${n}" x="${i * slot + slot / 2}" y="${base + 18}" text-anchor="middle" font-size="11.5" fill="${isPlayable ? M.text : textMuted}">${n}</text>`;
     });
 
-    // Wochen-Klammern
-    let weeks = "";
-    for (let w = 1; w <= 6; w++) {
-        const idx = MISSIONS.map((m, i) => (m[4] === w ? i : -1)).filter(i => i >= 0);
-        const x1 = idx[0] * slot + 6;
-        const x2 = (idx[idx.length - 1] + 1) * slot - 6;
-        weeks += `<g class="sk-week" data-week="${w}"><path d="M ${x1} ${base + 28} v 5 H ${x2} v -5" fill="none" stroke="#333a46"/>`
-            + `<text x="${(x1 + x2) / 2}" y="${base + 50}" text-anchor="middle" font-size="12" fill="${textMuted}">${esc(labels.week || "Woche")} ${w}</text></g>`;
+    let drawnWidth = 0;
+    let compact = false;
+    // Die Aufbau-Animation läuft einmal; wird danach neu gezeichnet, stehen die Gebäude sofort
+    let animated = false;
+    root.addEventListener("animationend", event => { if (event.animationName === "il-rise") animated = true; });
+
+    function render(boxWidth) {
+        drawnWidth = boxWidth;
+        const padL = 4;
+        const padR = 8;
+        const chart = Math.max(280, boxWidth - padL - padR);
+        const slot = chart / 20;
+        const bw = Math.min(25.7, slot * 0.6);
+        const depth = bw * 8 / 26;
+        const inset = Math.min(4, bw * 0.2);
+        const maxH = Math.round(Math.min(150, Math.max(110, chart * 0.3)));
+        const base = maxH + 46;
+        // Unter rund 22 px pro Mission passen zweistellige Nummern nicht mehr nebeneinander
+        const allNumbers = slot >= 22;
+        const weekWord = labels.week || "Woche";
+        const shortWeeks = slot * 3 - 12 < (weekWord.length + 2) * 6.6 + 8;
+        compact = boxWidth < 640;
+        root.classList.toggle("is-compact", compact);
+        // Beschriftung in der Oberflächenschrift (kommt per CSS), Grau mit mind. 4,5:1 auf dem Hintergrund
+        const textMuted = "#7f8795";
+        const rise = !animated;
+        let bars = "";
+        let ticks = "";
+        MISSIONS.forEach(([n, , , h], i) => {
+            const x = i * slot + (slot - bw) / 2 - depth / 2;
+            const height = Math.max(14, h * maxH);
+            const top = base - height;
+            const isPlayable = n <= playable;
+            let shape;
+            if (isPlayable) {
+                let win = "";
+                for (let y = top + 8; y < base - 6; y += 9) win += `<rect x="${(x + inset).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - inset * 2).toFixed(1)}" height="2.6" fill="${M.window}" opacity=".55"/>`;
+                shape = `<polygon points="${pts([[x + bw, top], [x + bw + depth, top - depth / 2], [x + bw + depth, base - depth / 2], [x + bw, base]])}" fill="${M.right}"/>`
+                    + `<polygon class="sk-top" points="${pts([[x, top], [x + depth, top - depth / 2], [x + bw + depth, top - depth / 2], [x + bw, top]])}" fill="${M.top}"/>`
+                    + `<rect class="sk-front" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${height.toFixed(1)}" fill="${M.left}"/>${win}`;
+            } else {
+                shape = `<rect class="sk-outline" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${height.toFixed(1)}" fill="${M.plan}" fill-opacity=".06" stroke="${M.plan}" stroke-dasharray="3 3"/>`
+                    + `<polyline class="sk-outline" points="${pts([[x, top], [x + depth, top - depth / 2], [x + bw + depth, top - depth / 2], [x + bw + depth, base - depth / 2], [x + bw, base]])}" fill="none" stroke="${M.plan}" stroke-dasharray="3 3" stroke-opacity=".7"/>`;
+            }
+            const motion = rise ? ` class="il-rise" style="animation-delay:${(i * 0.06).toFixed(2)}s"` : "";
+            bars += `<g class="sk-item ${isPlayable ? "is-playable" : "is-planned"}" tabindex="0" data-n="${n}" data-anchor-x="${(i * slot + slot / 2).toFixed(1)}" data-anchor-y="${(top - depth / 2 - 14).toFixed(1)}">`
+                + `<rect x="${(i * slot).toFixed(1)}" y="${(top - 14).toFixed(1)}" width="${slot.toFixed(1)}" height="${(base - top + 40).toFixed(1)}" fill="transparent"/>`
+                + `<g class="sk-shape"><g${motion}>${shape}</g></g></g>`;
+            // Schmal: Nummern nur für den spielbaren Bereich und 10, 15, 20; die gewählte kommt dazu
+            const minor = !allNumbers && n > playable && n % 5 !== 0;
+            ticks += `<text class="sk-num${minor ? " is-minor" : ""}" data-n="${n}" x="${(i * slot + slot / 2).toFixed(1)}" y="${base + 18}" text-anchor="middle" font-size="11.5" fill="${isPlayable ? M.text : textMuted}">${n}</text>`;
+        });
+
+        // Wochen-Klammern
+        let weeks = "";
+        for (let w = 1; w <= 6; w++) {
+            const idx = MISSIONS.map((m, i) => (m[4] === w ? i : -1)).filter(i => i >= 0);
+            const x1 = idx[0] * slot + 6;
+            const x2 = (idx[idx.length - 1] + 1) * slot - 6;
+            const text = shortWeeks ? `${labels.weekShort || "W"}${w}` : `${weekWord} ${w}`;
+            weeks += `<g class="sk-week" data-week="${w}"><path d="M ${x1.toFixed(1)} ${base + 28} v 5 H ${x2.toFixed(1)} v -5" fill="none" stroke="#333a46"/>`
+                + `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${base + 50}" text-anchor="middle" font-size="12" fill="${textMuted}">${esc(text)}</text></g>`;
+        }
+        // Prototyp-Bereich: gestrichelter Rahmen um die spielbaren Missionen, Beschriftung in Satzschreibung;
+        // passt der lange Text nicht in den Rahmen, steht dort die kurze Fassung
+        const px2 = playable * slot;
+        const protoText = (labels.prototype || "Prototyp").length * 6.6 + 20 > px2 ? (labels.prototypeShort || labels.prototype || "Prototyp") : (labels.prototype || "Prototyp");
+        const proto = `<rect x="0" y="10" width="${px2.toFixed(1)}" height="${base - 4}" fill="${M.accent}" fill-opacity=".04" stroke="${M.accent}" stroke-opacity=".35" stroke-dasharray="2 4" rx="4"/>`
+            + `<text x="10" y="28" font-size="12" font-weight="500" fill="${M.accent}">${esc(protoText)}</text>`;
+
+        svgEl.setAttribute("viewBox", `${-padL} 0 ${chart + padL + padR} ${base + 60}`);
+        svgEl.innerHTML = `${STYLE}${proto}<line x1="0" y1="${base}" x2="${chart.toFixed(1)}" y2="${base}" stroke="#333a46"/>${bars}${ticks}${weeks}`;
+        svgEl.querySelectorAll(".sk-item").forEach(item => {
+            item.addEventListener("pointerenter", event => { if (event.pointerType !== "touch") show(item); });
+            item.addEventListener("pointerleave", event => { if (event.pointerType !== "touch") release(); });
+            item.addEventListener("focus", () => show(item));
+            item.addEventListener("blur", release);
+        });
+        const current = selected ?? shown;
+        if (current) show(itemFor(current), false);
     }
-    // Prototyp-Bereich: gestrichelter Rahmen um die spielbaren Missionen, Beschriftung in Satzschreibung
-    const px2 = playable * slot;
-    const proto = `<rect x="0" y="10" width="${px2}" height="${base - 4}" fill="${M.accent}" fill-opacity=".04" stroke="${M.accent}" stroke-opacity=".35" stroke-dasharray="2 4" rx="4"/>`
-        + `<text x="10" y="28" font-size="12" font-weight="500" fill="${M.accent}">${esc(labels.prototype || "Prototyp")}</text>`;
 
-    const root = document.createElement("figure");
-    root.className = "skyline";
-    root.innerHTML = svg(`-4 0 ${width + 12} ${base + 60}`,
-        `${proto}<line x1="0" y1="${base}" x2="${width}" y2="${base}" stroke="#333a46"/>${bars}${ticks}${weeks}`,
-        labels.title || "Missionen")
-        + `<div class="skyline-card" aria-hidden="true"></div>`;
-
-    // Hover: Gebäude hebt sich, die anderen treten zurück, darüber eine Infokarte
-    const card = root.querySelector(".skyline-card");
-    const svgEl = root.querySelector("svg");
+    const itemFor = n => svgEl.querySelector(`.sk-item[data-n="${n}"]`);
+    let selected = null;   // per Tippen/Klick gewählte Mission
+    let shown = null;      // Mission, deren Karte gerade offen ist
     let hideTimer = null;
-    const show = item => {
+
+    // Infokarte zur Mission: auf dem Desktop schwebend über dem Gebäude (seitlich in der Grafik gehalten),
+    // im schmalen Layout als feste Fläche darunter
+    function show(item, animate = true) {
+        if (!item) return;
         clearTimeout(hideTimer);
-        const info = JSON.parse(item.dataset.info);
+        const info = infos[Number(item.dataset.n) - 1];
+        shown = info.n;
         root.classList.add("has-focus");
-        root.querySelectorAll(".sk-item.is-focus").forEach(el => el.classList.remove("is-focus"));
-        item.classList.add("is-focus");
-        root.querySelectorAll(".sk-num").forEach(el => el.classList.toggle("is-focus", Number(el.dataset.n) === Number(info.n)));
-        root.querySelectorAll(".sk-week").forEach(el => el.classList.toggle("is-focus", Number(el.dataset.week) === info.week));
+        svgEl.querySelectorAll(".sk-item").forEach(el => el.classList.toggle("is-focus", el === item));
+        // Schmal: die Nummer der gewählten Mission erscheint; zweistellige direkte Nachbarn treten dafür zurück
+        const extra = svgEl.querySelector(`.sk-num[data-n="${info.n}"]`).classList.contains("is-minor");
+        svgEl.querySelectorAll(".sk-num").forEach(el => {
+            const n = Number(el.dataset.n);
+            el.classList.toggle("is-focus", n === info.n);
+            el.classList.toggle("is-crowded", extra && Math.abs(n - info.n) === 1 && Math.max(n, info.n) >= 10);
+        });
+        svgEl.querySelectorAll(".sk-week").forEach(el => el.classList.toggle("is-focus", Number(el.dataset.week) === info.week));
         card.innerHTML = `
             <strong>${esc(labels.mission || "Mission")} ${info.n}: ${esc(info.title)}</strong>
             <span class="sc-meta">${esc(labels.chapter || "Kapitel")} ${info.chapter}, ${esc(labels.week || "Woche")} ${info.week}</span>
             <span class="sc-row"><span>${esc(labels.building || "Gebäude")}</span>${esc(info.building)}</span>
             <span class="sc-row"><span>Python</span>${esc(info.concept)}</span>
             <span class="sc-status ${info.playable ? "ok" : ""}">${esc(info.status)}</span>`;
-        // Position über dem Gebäude (SVG-Koordinaten -> Pixel)
-        const scale = svgEl.getBoundingClientRect().width / (width + 12);
-        const left = (Number(item.dataset.anchorX) + 4) * scale;
-        const top = Number(item.dataset.anchorY) * scale;
-        const half = Math.max(120, card.offsetWidth / 2);
-        card.style.left = `${Math.min(Math.max(left, half), root.clientWidth - half)}px`;
-        card.style.top = `${top}px`;
+        if (compact) {
+            card.style.left = "";
+            card.style.top = "";
+        } else {
+            // Position über dem Gebäude (SVG-Koordinaten -> Pixel), seitlich innerhalb der Grafik
+            const scale = svgEl.getBoundingClientRect().width / svgEl.viewBox.baseVal.width;
+            const left = (Number(item.dataset.anchorX) - svgEl.viewBox.baseVal.x) * scale;
+            const top = Number(item.dataset.anchorY) * scale;
+            const half = card.offsetWidth / 2;
+            card.style.transition = animate ? "" : "none";
+            card.style.left = `${Math.min(Math.max(left, half), root.clientWidth - half)}px`;
+            card.style.top = `${top}px`;
+            if (!animate) requestAnimationFrame(() => { card.style.transition = ""; });
+        }
         card.classList.add("is-shown");
-    };
-    const hide = () => {
+    }
+
+    function hide() {
+        shown = null;
+        root.classList.remove("has-focus");
+        root.querySelectorAll(".is-focus, .is-crowded").forEach(el => el.classList.remove("is-focus", "is-crowded"));
+        card.classList.remove("is-shown");
+    }
+
+    // Maus weg oder Fokus verloren: zurück zur gewählten Mission, sonst Karte schließen
+    function release() {
+        clearTimeout(hideTimer);
         hideTimer = setTimeout(() => {
-            root.classList.remove("has-focus");
-            root.querySelectorAll(".is-focus").forEach(el => el.classList.remove("is-focus"));
-            card.classList.remove("is-shown");
+            if (!selected) hide();
+            else if (shown !== selected) show(itemFor(selected));
         }, 80);
-    };
-    root.querySelectorAll(".sk-item").forEach(item => {
-        item.addEventListener("mouseenter", () => show(item));
-        item.addEventListener("focus", () => show(item));
-        item.addEventListener("mouseleave", hide);
-        item.addEventListener("blur", hide);
-    });
+    }
+
+    // Tippen/Klicken: ein kurzer Druck ohne Bewegung. Wischen zum Scrollen bricht ab (pointercancel)
+    // und lässt die Auswahl stehen, damit die Karte beim Lesen nicht verschwindet.
+    let press = null;
+    const options = { capture: true, signal };
+    document.addEventListener("pointerdown", event => {
+        if (!root.isConnected) return;
+        press = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY, target: event.target } : null;
+    }, options);
+    document.addEventListener("pointercancel", () => { press = null; }, options);
+    document.addEventListener("pointerup", event => {
+        if (!press || press.id !== event.pointerId || !root.isConnected) return;
+        const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+        const target = press.target;
+        press = null;
+        if (moved > 10 || !(target instanceof Element)) return;
+        const item = target.closest(".sk-item");
+        if (item && root.contains(item)) {
+            selected = Number(item.dataset.n);
+            show(item);
+        } else if (!card.contains(target)) {
+            selected = null;
+            hide();
+        }
+    }, options);
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && shown) { selected = null; hide(); }
+    }, options);
+
+    // Neu zeichnen, wenn sich die Breite ändert (Drehen des Handys, Fenstergröße)
+    if ("ResizeObserver" in window) {
+        const resize = new ResizeObserver(entries => {
+            const width = Math.round(entries[0].contentRect.width);
+            if (width > 0 && Math.abs(width - drawnWidth) >= 1) render(width);
+        });
+        resize.observe(root);
+        signal?.addEventListener("abort", () => resize.disconnect());
+    } else {
+        render(1056);
+    }
     return root;
 }
 

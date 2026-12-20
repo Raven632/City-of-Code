@@ -24,12 +24,12 @@ export default [
                 {
                     text: { de: "Die Eingabe mit int() in eine Zahl umwandeln", en: "Convert the input to a number with int()" },
                     correct: true,
-                    feedback: { de: "Richtig! input() liefert immer Text. int() macht daraus eine ganze Zahl, mit der Python rechnen kann.", en: "Correct! input() always returns text. int() turns it into a whole number that Python can calculate with." }
+                    feedback: { de: "Richtig: input() liefert immer Text. int() macht daraus eine ganze Zahl, mit der Python rechnen kann.", en: "Correct: input() always returns text. int() turns it into a whole number that Python can calculate with." }
                 },
                 {
                     text: { de: "Nichts – input() liefert automatisch eine Zahl", en: "Nothing – input() returns a number automatically" },
                     correct: false,
-                    feedback: { de: "Leider nein: input() liefert immer einen Text, auch wenn jemand 8 eintippt. \"8\" * 200 würde den Text 200-mal wiederholen, statt zu rechnen.", en: "Unfortunately not: input() always returns text, even if someone types 8. \"8\" * 200 would repeat the text 200 times instead of calculating." }
+                    feedback: { de: "Leider nein: input() liefert immer einen Text, auch wenn jemand {{stunden}} eintippt. \"{{stunden}}\" * {{leistung}} würde den Text {{leistung}}-mal wiederholen, statt zu rechnen.", en: "Unfortunately not: input() always returns text, even if someone types {{stunden}}. \"{{stunden}}\" * {{leistung}} would repeat the text {{leistung}} times instead of calculating." }
                 },
                 {
                     text: { de: "Die Eingabe in Anführungszeichen setzen", en: "Put the input in quotation marks" },
@@ -47,23 +47,23 @@ export default [
             example: "tage = int(input(\"Wie viele Tage? \"))\nstunden = tage * 24\nprint(f\"Das sind {stunden} Stunden.\")"
         },
         task: {
-            de: "Frage die Betriebsstunden ab, berechne den Verbrauch der Stromstation (Stunden mal 200 Watt) und gib ihn mit einem f-String aus: Verbrauch: … Wh",
-            en: "Ask for the operating hours, calculate the power station's consumption (hours times 200 watts) and print it with an f-string: Verbrauch: … Wh"
+            de: "Frage die Betriebsstunden ab, berechne den Verbrauch der Stromstation (Stunden mal {{leistung}} Watt) und gib ihn mit einem f-String aus: Verbrauch: … Wh",
+            en: "Ask for the operating hours, calculate the power station's consumption (hours times {{leistung}} watts) and print it with an f-string: Verbrauch: … Wh"
         },
         goals: [
             { de: "Betriebsstunden mit input() abfragen und mit int() umwandeln", en: "Ask for the operating hours with input() and convert them with int()" },
-            { de: "Den Verbrauch berechnen: Stunden mal Leistung", en: "Calculate the consumption: hours times power" },
-            { de: "Mit einem f-String ausgeben: Verbrauch: … Wh", en: "Print it with an f-string: Verbrauch: … Wh" }
+            { de: "Den Verbrauch berechnen: Stunden mal {{leistung}} Watt", en: "Calculate the consumption: hours times {{leistung}} watts" },
+            { de: "Ausgeben als Verbrauch: … Wh, am besten mit einem f-String", en: "Print it as Verbrauch: … Wh, ideally with an f-string" }
         ],
         starter: {
-            de: "# Mission 5: Energieversorgung\n# Die Stromstation hat eine Leistung von 200 Watt.\n\n# 1) Frage die Betriebsstunden mit input() ab und wandle sie mit int() in eine Zahl um.\nstunden = input(\"Betriebsstunden: \")\nleistung = 200\n\n# 2) Berechne den Verbrauch: Stunden mal Leistung.\nverbrauch = 0\n\n# 3) Gib den Verbrauch mit einem f-String aus, z. B.: Verbrauch: 1600 Wh\nprint(\"Verbrauch:\")\n",
-            en: "# Mission 5: Power Supply\n# The power station has a power of 200 watts.\n\n# 1) Ask for the operating hours with input() and convert them to a number with int().\nstunden = input(\"Betriebsstunden: \")\nleistung = 200\n\n# 2) Calculate the consumption: hours times power.\nverbrauch = 0\n\n# 3) Print the consumption with an f-string, e.g.: Verbrauch: 1600 Wh\nprint(\"Verbrauch:\")\n"
+            de: "# Mission 5: Energieversorgung\n# Die Stromstation hat eine Leistung von {{leistung}} Watt.\n\n# 1) Frage die Betriebsstunden mit input() ab und wandle sie mit int() in eine Zahl um.\nstunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\n\n# 2) Berechne den Verbrauch: Stunden mal Leistung.\nverbrauch = 0\n\n# 3) Gib den Verbrauch mit einem f-String aus, z. B.: Verbrauch: {{verbrauch}} Wh\nprint(\"Verbrauch:\")\n",
+            en: "# Mission 5: Power Supply\n# The power station has a power of {{leistung}} watts.\n\n# 1) Ask for the operating hours with input() and convert them to a number with int().\nstunden = input(\"Betriebsstunden: \")\nleistung = {{leistung}}\n\n# 2) Calculate the consumption: hours times power.\nverbrauch = 0\n\n# 3) Print the consumption with an f-string, e.g.: Verbrauch: {{verbrauch}} Wh\nprint(\"Verbrauch:\")\n"
         },
-        inputs: ["8"],
+        inputs: ["{{stunden}}"],
         hints: [
             {
                 kind: "idea",
-                text: { de: "Drei Schritte: Eingabe holen und umwandeln, rechnen, ausgeben. Die Eingabe kommt immer als Text an – erst nach der Umwandlung kannst du mit ihr rechnen.", en: "Three steps: get the input and convert it, calculate, print. The input always arrives as text – only after converting it can you calculate with it." }
+                text: { de: "Drei Schritte: Eingabe holen und umwandeln, rechnen, ausgeben. Die Eingabe kommt immer als Text an – erst nach der Umwandlung kannst du mit ihr rechnen. Zur Kontrolle: Bei {{stunden}} Stunden sind es {{verbrauch}} Wh.", en: "Three steps: get the input and convert it, calculate, print. The input always arrives as text – only after converting it can you calculate with it. To check: with {{stunden}} hours it is {{verbrauch}} Wh." }
             },
             {
                 kind: "concept",
@@ -72,13 +72,13 @@ export default [
             {
                 kind: "scaffold",
                 text: { de: "So sieht das Gerüst aus – setze die Umwandlung, die Rechnung und die Variable ein:", en: "This is the skeleton – fill in the conversion, the calculation and the variable:" },
-                code: "stunden = ...(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = ... * ...\nprint(f\"Verbrauch: {...} Wh\")"
+                code: "stunden = ...(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = ... * ...\nprint(f\"Verbrauch: {...} Wh\")"
             }
         ],
-        solution: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = 200\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n",
+        solution: "stunden = int(input(\"Betriebsstunden: \"))\nleistung = {{leistung}}\nverbrauch = stunden * leistung\nprint(f\"Verbrauch: {verbrauch} Wh\")\n",
         payoff: {
-            de: "Die Stromstation summt los! In den Fenstern gehen die Lichter an, die Straßenlaternen flackern auf, und an der Station leuchten die Anzeigen. Die Stadt erwacht.",
-            en: "The power station hums to life! Lights come on in the windows, the street lamps flicker on and the displays at the station light up. The city is awakening."
+            de: "Die Stromstation summt los. In den Fenstern gehen die Lichter an, die Straßenlaternen flackern auf, und an der Station leuchten die Anzeigen. Die Stadt erwacht.",
+            en: "The power station hums to life. Lights come on in the windows, the street lamps flicker on and the displays at the station light up. The city is awakening."
         },
         tease: {
             de: "Mit dem Licht kommen die Menschen. Mira braucht dringend Hilfe – immer mehr Leute wollen sich in der Stadt anmelden …",
@@ -96,8 +96,8 @@ export default [
         concept: { de: "mehrere Inputs, f-String", en: "multiple inputs, f-strings" },
         unlock: [{ code: "buergerbuero", count: 1 }],
         hook: {
-            de: "Seit es Strom gibt, ziehen immer mehr Menschen in die Stadt – und alle stehen bei mir an! Für das neue Bürgerbüro brauche ich ein Programm, das Vor- und Nachnamen abfragt und jede Person persönlich willkommen heißt. Das spart mir eine Menge Papier.",
-            en: "Since we have power, more and more people are moving to the city – and they are all queuing up at my desk! For the new citizens' office I need a program that asks for first and last names and welcomes every person personally. That saves me a lot of paper."
+            de: "Seit es Strom gibt, ziehen immer mehr Menschen in die Stadt – und alle stehen bei mir an. Für das neue Bürgerbüro brauche ich ein Programm, das Vor- und Nachnamen abfragt und jede Person persönlich willkommen heißt. Das spart mir eine Menge Papier.",
+            en: "Since we have power, more and more people are moving to the city – and they are all queuing up at my desk. For the new citizens' office I need a program that asks for first and last names and welcomes every person personally. That saves me a lot of paper."
         },
         decision: {
             question: {
@@ -108,7 +108,7 @@ export default [
                 {
                     text: { de: "print(f\"Hallo, {vorname} {nachname}!\")", en: "print(f\"Hello, {vorname} {nachname}!\")" },
                     correct: true,
-                    feedback: { de: "Genau! Das f macht den Text zum f-String, und jede Variable in { } wird durch ihren Wert ersetzt.", en: "Exactly! The f turns the text into an f-string, and every variable in { } is replaced by its value." }
+                    feedback: { de: "Genau: Das f macht den Text zum f-String, und jede Variable in { } wird durch ihren Wert ersetzt.", en: "Exactly: the f turns the text into an f-string, and every variable in { } is replaced by its value." }
                 },
                 {
                     text: { de: "print(\"Hallo, {vorname} {nachname}!\")", en: "print(\"Hello, {vorname} {nachname}!\")" },
@@ -161,8 +161,8 @@ export default [
         ],
         solution: "vorname = input(\"Vorname: \")\nnachname = input(\"Nachname: \")\nprint(f\"Willkommen, {vorname} {nachname}!\")\n",
         payoff: {
-            de: "Das Bürgerbüro öffnet! Neue Bürgerinnen und Bürger kommen in die Stadt, winken dir zu und beziehen ihre ersten Wohnungen.",
-            en: "The citizens' office opens! New citizens arrive in the city, wave at you and move into their first homes."
+            de: "Das Bürgerbüro öffnet. Neue Bürgerinnen und Bürger kommen in die Stadt, winken dir zu und beziehen ihre ersten Wohnungen.",
+            en: "The citizens' office opens. New citizens arrive in the city, wave at you and move into their first homes."
         },
         tease: {
             de: "So viele Menschen brauchen eine funktionierende Verwaltung – und die kostet Geld. Wie viel kann sich die Stadt eigentlich leisten?",
@@ -180,8 +180,8 @@ export default [
         concept: { de: "float(), Berechnung", en: "float(), calculations" },
         unlock: [{ code: "bank", count: 1 }],
         hook: {
-            de: "Die Stadt bekommt ihr erstes eigenes Budget! Bevor wir eine Bank eröffnen, muss ich jederzeit wissen, wie viel Geld nach allen Ausgaben übrig bleibt – und zwar auf den Cent genau. Beträge wie 1200.50 Euro sind aber keine ganzen Zahlen …",
-            en: "The city is getting its very first budget! Before we open a bank, I need to know at any time how much money is left after all expenses – down to the cent. But amounts like 1200.50 euros are not whole numbers …"
+            de: "Die Stadt bekommt ihr erstes eigenes Budget. Bevor wir eine Bank eröffnen, muss ich jederzeit wissen, wie viel Geld nach allen Ausgaben übrig bleibt – und zwar auf den Cent genau. Beträge wie 1200.50 Euro sind aber keine ganzen Zahlen …",
+            en: "The city is getting its very first budget. Before we open a bank, I need to know at any time how much money is left after all expenses – down to the cent. But amounts like 1200.50 euros are not whole numbers …"
         },
         decision: {
             question: {
@@ -192,7 +192,7 @@ export default [
                 {
                     text: { de: "float()", en: "float()" },
                     correct: true,
-                    feedback: { de: "Richtig! float() wandelt Text in eine Kommazahl um – genau das Richtige für Geldbeträge.", en: "Correct! float() converts text into a decimal number – just right for amounts of money." }
+                    feedback: { de: "Richtig: float() wandelt Text in eine Kommazahl um – genau das Richtige für Geldbeträge.", en: "Correct: float() converts text into a decimal number – just right for amounts of money." }
                 },
                 {
                     text: { de: "int()", en: "int()" },
@@ -245,8 +245,8 @@ export default [
         ],
         solution: "budget = float(input(\"Stadtbudget: \"))\nausgaben = float(input(\"Ausgaben: \"))\nrest = budget - ausgaben\nprint(f\"Verbleibend: {rest:.2f} Euro\")\n",
         payoff: {
-            de: "Die Bank öffnet ihre Türen! Im Schaufenster leuchtet die Budgetanzeige, und die Stadt hat zum ersten Mal einen genauen Überblick über ihre Finanzen.",
-            en: "The bank opens its doors! The budget display lights up in the window, and for the first time the city has an exact overview of its finances."
+            de: "Die Bank öffnet ihre Türen. Im Schaufenster leuchtet die Budgetanzeige, und die Stadt hat zum ersten Mal einen genauen Überblick über ihre Finanzen.",
+            en: "The bank opens its doors. The budget display lights up in the window, and for the first time the city has an exact overview of its finances."
         },
         tease: {
             de: "Die Finanzen stimmen. Jetzt stellt sich eine große Frage: Ist die Stadt schon groß genug für ein eigenes Rathaus?",
@@ -264,8 +264,8 @@ export default [
         concept: { de: "Vergleich, if/else", en: "comparisons, if/else" },
         unlock: [{ code: "rathaus", count: 1 }],
         hook: {
-            de: "Unsere Stadt wächst! Jetzt fehlt nur noch ein Rathaus, in dem alle Fäden zusammenlaufen. Aber die Stadtordnung ist streng: Gebaut wird erst, wenn mindestens 10 Menschen hier wohnen. Das System soll die Einwohnerzahl prüfen und selbst entscheiden, ob es losgehen kann.",
-            en: "Our city is growing! All we need now is a town hall where everything comes together. But the city rules are strict: it may only be built once at least 10 people live here. The system should check the number of residents and decide on its own whether we can start."
+            de: "Unsere Stadt wächst. Jetzt fehlt nur noch ein Rathaus, in dem alle Fäden zusammenlaufen. Aber die Stadtordnung ist streng: Gebaut wird erst, wenn mindestens 10 Menschen hier wohnen. Das System soll die Einwohnerzahl prüfen und selbst entscheiden, ob es losgehen kann.",
+            en: "Our city is growing. All we need now is a town hall where everything comes together. But the city rules are strict: it may only be built once at least 10 people live here. The system should check the number of residents and decide on its own whether we can start."
         },
         decision: {
             question: {
@@ -276,7 +276,7 @@ export default [
                 {
                     text: { de: "einwohner >= 10", en: "einwohner >= 10" },
                     correct: true,
-                    feedback: { de: "Genau! >= heißt »größer oder gleich« – auch bei genau 10 Einwohnern ist das Rathaus bereit.", en: "Exactly! >= means “greater than or equal to” – with exactly 10 residents the town hall is ready, too." }
+                    feedback: { de: "Genau: >= heißt »größer oder gleich« – auch bei genau 10 Einwohnern ist das Rathaus bereit.", en: "Exactly: >= means “greater than or equal to” – with exactly 10 residents the town hall is ready, too." }
                 },
                 {
                     text: { de: "einwohner > 10", en: "einwohner > 10" },
@@ -329,8 +329,8 @@ export default [
         ],
         solution: "einwohner = int(input(\"Einwohnerzahl: \"))\nif einwohner >= 10:\n    print(\"Rathaus bereit\")\nelse:\n    print(\"Noch nicht bereit\")\n",
         payoff: {
-            de: "Das Rathaus steht! Vor dem Eingang wird feierlich die Stadtflagge gehisst – deine Stadt hat jetzt eine eigene Verwaltung.",
-            en: "The town hall is up! In front of the entrance the city flag is solemnly hoisted – your city now has its own administration."
+            de: "Das Rathaus steht. Vor dem Eingang wird feierlich die Stadtflagge gehisst – deine Stadt hat jetzt eine eigene Verwaltung.",
+            en: "The town hall is up. In front of the entrance the city flag is solemnly hoisted – your city now has its own administration."
         },
         tease: {
             de: "Mehr Menschen bedeuten auch mehr Verantwortung. Nele macht sich Sorgen: Was passiert, wenn es in der Stadt brennt?",
@@ -360,7 +360,7 @@ export default [
                 {
                     text: { de: "feuer and not zufahrt_blockiert", en: "feuer and not zufahrt_blockiert" },
                     correct: true,
-                    feedback: { de: "Richtig! and verlangt, dass beide Teile stimmen, und not zufahrt_blockiert ist True, wenn die Zufahrt frei ist.", en: "Correct! and requires both parts to be true, and not zufahrt_blockiert is True when the access road is clear." }
+                    feedback: { de: "Richtig: and verlangt, dass beide Teile stimmen, und not zufahrt_blockiert ist True, wenn die Zufahrt frei ist.", en: "Correct: and requires both parts to be true, and not zufahrt_blockiert is True when the access road is clear." }
                 },
                 {
                     text: { de: "feuer or not zufahrt_blockiert", en: "feuer or not zufahrt_blockiert" },
@@ -413,8 +413,8 @@ export default [
         ],
         solution: "feuer = True\nzufahrt_blockiert = False\n\nif feuer and not zufahrt_blockiert:\n    print(\"Einsatz starten\")\nelse:\n    print(\"Einsatz nicht möglich\")\n",
         payoff: {
-            de: "Beide Feuerwachen sind in Betrieb! Bei der ersten Übung leuchtet das Alarmlicht, die Sirene heult kurz auf, das Tor öffnet sich – und die Rauchmarkierung über der Stadt verschwindet.",
-            en: "Both fire stations are in service! During the first drill the alarm light flashes, the siren wails briefly, the gate opens – and the smoke marker above the city disappears."
+            de: "Beide Feuerwachen sind in Betrieb. Bei der ersten Übung leuchtet das Alarmlicht, die Sirene heult kurz auf, das Tor öffnet sich – und die Rauchmarkierung über der Stadt verschwindet.",
+            en: "Both fire stations are in service. During the first drill the alarm light flashes, the siren wails briefly, the gate opens – and the smoke marker above the city disappears."
         },
         tease: {
             de: "Die Stadt ist sicherer geworden – doch an den Kreuzungen herrscht Durcheinander. Karim hat schon eine Idee für die Signalanlagen.",
@@ -432,8 +432,8 @@ export default [
         concept: { de: "if/elif/else, or", en: "if/elif/else, or" },
         unlock: [{ code: "verkehrszentrale", count: 1 }],
         hook: {
-            de: "Die Wege und Kreuzungen sind fertig, aber die Signalanlagen sind noch aus – niemand weiß, wann er gehen darf. Ich will alle Signale zentral von der Verkehrszentrale aus steuern. Dafür braucht jedes Signal klare Regeln, und bei einer Störung muss aus Sicherheitsgründen sofort überall Stopp gelten. Logik pur – genau mein Ding!",
-            en: "The paths and crossings are finished, but the signal systems are still off – nobody knows when it's safe to cross. I want to control all signals centrally from the traffic control centre. Every signal needs clear rules, and during a fault every signal must switch to Stopp immediately for safety. Pure logic – right up my street!"
+            de: "Die Wege und Kreuzungen sind fertig, aber die Signalanlagen sind noch aus – niemand weiß, wann er gehen darf. Ich will alle Signale zentral von der Verkehrszentrale aus steuern. Dafür braucht jedes Signal klare Regeln, und bei einer Störung muss aus Sicherheitsgründen sofort überall Stopp gelten. Logik pur – genau mein Ding.",
+            en: "The paths and crossings are finished, but the signal systems are still off – nobody knows when it's safe to cross. I want to control all signals centrally from the traffic control centre. Every signal needs clear rules, and during a fault every signal must switch to Stopp immediately for safety. Pure logic – right up my street."
         },
         decision: {
             question: {
@@ -444,7 +444,7 @@ export default [
                 {
                     text: { de: "signal == \"rot\" or stoerung", en: "signal == \"rot\" or stoerung" },
                     correct: true,
-                    feedback: { de: "Genau! or ist True, sobald mindestens eine der beiden Bedingungen stimmt.", en: "Exactly! or is True as soon as at least one of the two conditions is true." }
+                    feedback: { de: "Genau: or ist True, sobald mindestens eine der beiden Bedingungen stimmt.", en: "Exactly: or is True as soon as at least one of the two conditions is true." }
                 },
                 {
                     text: { de: "signal == \"rot\" and stoerung", en: "signal == \"rot\" and stoerung" },
@@ -497,8 +497,8 @@ export default [
         ],
         solution: "signal = \"grün\"\nstoerung = False\n\nif signal == \"rot\" or stoerung:\n    print(\"Stopp\")\nelif signal == \"gelb\":\n    print(\"Achtung\")\nelse:\n    print(\"Weg frei\")\n",
         payoff: {
-            de: "Die Verkehrszentrale ist online! An allen Kreuzungen schalten sich die Signalanlagen ein, die Lichter wechseln im Takt, und die Menschen überqueren sicher die Wege. Die Stadt ist erwacht.",
-            en: "The traffic control centre is online! The signal systems switch on at every crossing, the lights change in rhythm and people cross the paths safely. The city has awakened."
+            de: "Die Verkehrszentrale ist online. An allen Kreuzungen schalten sich die Signalanlagen ein, die Lichter wechseln im Takt, und die Menschen überqueren sicher die Wege. Die Stadt ist erwacht.",
+            en: "The traffic control centre is online. The signal systems switch on at every crossing, the lights change in rhythm and people cross the paths safely. The city has awakened."
         },
         tease: {
             de: "Die Stadt ist erwacht – und sie zieht immer mehr Menschen an. Elias schlägt Alarm: Bald gibt es nicht mehr genug Wohnungen …",
