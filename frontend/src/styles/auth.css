@@ -43,7 +43,7 @@
 .ui-auth .field input::placeholder { color: var(--muted); }
 .ui-auth .au-code input { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .ui-auth .au-code input::placeholder { font-family: var(--font); text-transform: none; letter-spacing: 0; }
-/* Zugangscode: Groß- und Kleinschreibung zählt, also nichts umwandeln */
+/* Code für Lehrkräfte: Groß- und Kleinschreibung zählt, also nichts umwandeln */
 .ui-auth .au-code-access input { text-transform: none; letter-spacing: .02em; }
 .ui-auth .au-label { color: var(--text-2); font-weight: 600; }
 /* geheimer Code: verdeckt wie ein Passwort, "Anzeigen" rechts im Feld */

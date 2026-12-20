@@ -12,7 +12,7 @@ from app import create_app
 from citymap import CityMap, MapUnavailable, get_city_map
 from models import db, User, SchoolClass, Level, LevelProgress, BuildingInstance, utcnow
 
-# gemeinsamer Zugangscode vom Team für jede Registrierung (ACCESS_CODE)
+# Code vom Team, nur für die Registrierung von Lehrkräften (ACCESS_CODE)
 TEST_ACCESS_CODE = "team-code-2027"
 
 # ---------- Testkarte (gleiches Format wie city.tmj, nur klein) ----------
@@ -118,11 +118,18 @@ def auth(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-def register(client, name, role="student", class_code=None, password="geheim123", access_code=TEST_ACCESS_CODE):
-    return client.post("/api/auth/register", json={
-        "name": name, "password": password, "role": role, "class_code": class_code,
-        "access_code": access_code,
-    })
+UNSET = object()
+
+
+def register(client, name, role="student", class_code=None, password="geheim123", access_code=UNSET):
+    """Ohne access_code: Lehrkräfte schicken den richtigen Code mit, Schüler gar keinen."""
+    body = {"name": name, "password": password, "role": role, "class_code": class_code}
+    if access_code is UNSET:
+        if role == "teacher":
+            body["access_code"] = TEST_ACCESS_CODE
+    else:
+        body["access_code"] = access_code
+    return client.post("/api/auth/register", json=body)
 
 
 def login(client, name, password="geheim123"):
@@ -215,7 +222,28 @@ def test_login(client, student):
     assert login(client, "Khalil", password="falsch").status_code == 401
 
 
-# ---------- Prototyp: Registrierung für alle nur mit dem Zugangscode vom Team ----------
+# ---------- Registrierung: Lehrkräfte mit dem Code vom Team, Schüler ohne Code ----------
+
+def test_student_registers_without_any_code(client, app):
+    # weder Code vom Team noch Klassencode: ein Konto ohne Klasse
+    response = client.post("/api/auth/register", json={"name": "Mia", "password": "geheim123", "role": "student"})
+    assert response.status_code == 201
+    data = response.get_json()
+    assert data["role"] == "student" and data["class_id"] is None and data["access_token"]
+    assert login(client, "Mia").status_code == 200
+    # vergebener Name: 409 wie bisher, mit Kürzel für die Übersetzung im Frontend
+    response = register(client, "Mia")
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "Benutzername bereits vergeben", "code": "name_taken"}
+
+
+def test_student_access_code_is_ignored(client, school_class):
+    # ein mitgeschickter Code (falsch, richtig, leer, kein Text) ändert für Schüler nichts
+    for name, code in (("Mia", "falsch"), ("Ben", TEST_ACCESS_CODE), ("Lea", ""), ("Tom", 2027), ("Ida", None)):
+        response = register(client, name, class_code=school_class["class_code"], access_code=code)
+        assert response.status_code == 201, name
+        assert response.get_json()["class_id"] == school_class["id"]
+
 
 def test_teacher_register_with_access_code(client, app):
     response = register(client, "frau_schmidt", role="teacher")
@@ -228,53 +256,104 @@ def test_teacher_register_with_access_code(client, app):
     assert client.get("/api/teacher/classes", headers=auth(token)).status_code == 200
 
 
-@pytest.mark.parametrize("role", ["student", "teacher"])
-def test_register_without_or_with_wrong_access_code(client, app, school_class, role):
+def test_teacher_without_or_with_wrong_access_code(client, app):
     with app.app_context():
         before = User.query.count()
-    # auch mit gültigem Klassencode: ohne Zugangscode kein Konto
-    class_code = school_class["class_code"] if role == "student" else None
-    for code in (None, "", "   "):
-        response = register(client, "neu", role=role, class_code=class_code, access_code=code)
-        assert response.status_code == 400, code
-        assert response.get_json()["error"] == "Bitte den Zugangscode eingeben."
-        assert response.get_json()["code"] == "access_code_missing"
+    missing = [{"access_code": code} for code in (None, "", "   ")] + [{}]
+    for extra in missing:
+        body = {"name": "neu", "password": "geheim123", "role": "teacher", **extra}
+        response = client.post("/api/auth/register", json=body)
+        assert response.status_code == 400, extra
+        assert response.get_json() == {"error": "Bitte den Code für Lehrkräfte eingeben.",
+                                        "code": "access_code_missing"}
     # auch Umlaute, Zahlen und fast richtige Codes (Groß-/Kleinschreibung zählt)
     for code in ("falsch", TEST_ACCESS_CODE.upper(), TEST_ACCESS_CODE + "x", "Zugänge-2027", 2027):
-        response = register(client, "neu", role=role, class_code=class_code, access_code=code)
+        response = register(client, "neu", role="teacher", access_code=code)
         assert response.status_code == 403, code
-        assert response.get_json()["error"] == "Der Zugangscode stimmt nicht. Groß- und Kleinschreibung zählt."
-        assert response.get_json()["code"] == "access_code_wrong"
+        assert response.get_json() == {"error": "Der Code für Lehrkräfte stimmt nicht. "
+                                                "Groß- und Kleinschreibung zählt.",
+                                       "code": "access_code_wrong"}
     with app.app_context():
         assert User.query.count() == before
     assert login(client, "neu").status_code == 401
 
 
-@pytest.mark.parametrize("role", ["student", "teacher"])
-def test_access_code_checked_before_name(client, student, teacher, role):
-    # ohne Zugangscode lässt sich nicht herausfinden, ob ein Name vergeben ist
-    taken = "Khalil" if role == "student" else "frau_schmidt"
-    for name in (taken, "niemand_xyz"):
-        response = register(client, name, role=role, access_code="falsch")
+ODD_ROLES = ["Teacher", " teacher", "teacher ", "TEACHER", ["teacher"], {"teacher": 1}, None, "", 1, True,
+             "teacher\u0000", "t\u0435acher", UNSET]
+
+
+@pytest.mark.parametrize("role", ODD_ROLES, ids=repr)
+@pytest.mark.parametrize("code", [UNSET, TEST_ACCESS_CODE], ids=["ohne_code", "mit_code"])
+def test_only_exact_roles_create_accounts(client, app, role, code):
+    # Code für Lehrkräfte und Rolle hängen am selben Wert: was nicht genau "student" oder "teacher"
+    # ist, legt nie ein Konto an, auch nicht mit dem richtigen Code
+    body = {"name": "neu", "password": "geheim123"}
+    if role is not UNSET:
+        body["role"] = role
+    if code is not UNSET:
+        body["access_code"] = code
+    with app.app_context():
+        before = User.query.count()
+    response = client.post("/api/auth/register", json=body)
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "role muss student oder teacher sein"
+    with app.app_context():
+        assert User.query.count() == before
+
+
+def test_demo_names_are_reserved(client, app, school_class):
+    # Namen auf ".demo" vergibt nur demo.py; sonst ließe sich demo.py ohne Code blockieren
+    for name, role in (("lehrkraft.demo", "student"), ("schueler.demo", "student"), ("Stadt.DEMO", "student"),
+                       ("irgendwer.demo", "student"), ("lehrkraft.demo", "teacher")):
+        response = register(client, name, role=role, class_code=school_class["class_code"] if role == "student" else None)
+        assert response.status_code == 400, name
+        assert response.get_json()["code"] == "name_reserved"
+    # beim Lehrkraft-Weg zählt zuerst der Code
+    assert register(client, "lehrkraft.demo", role="teacher", access_code="falsch").get_json()["code"] == "access_code_wrong"
+    with app.app_context():
+        assert User.query.filter(User.username.ilike("%.demo")).count() == 0
+    # ".demo" mitten im Namen ist erlaubt
+    assert register(client, "demo.mia").status_code == 201
+
+
+@pytest.mark.parametrize("value, closed", [("closed", True), (" Closed ", True), ("", False), ("open", False)])
+def test_student_registration_switch(env, monkeypatch, value, closed):
+    monkeypatch.setenv("STUDENT_REGISTRATION", value)
+    app = create_app()
+    try:
+        assert app.config["STUDENT_REGISTRATION_CLOSED"] is closed
+        client = app.test_client()
+        with app.app_context():
+            db.create_all()
+        response = register(client, "Mia")
+        if closed:
+            assert response.status_code == 403
+            assert response.get_json()["code"] == "student_registration_closed"
+            with app.app_context():
+                assert User.query.filter_by(username="Mia").first() is None
+        else:
+            assert response.status_code == 201
+        # Lehrkräfte mit Code und vorhandene Konten sind davon nicht betroffen
+        assert register(client, "frau_schmidt", role="teacher").status_code == 201
+        assert login(client, "frau_schmidt").status_code == 200
+    finally:
+        close(app)
+
+
+def test_teacher_code_checked_before_name(client, student, teacher):
+    # auf dem Weg für Lehrkräfte lässt sich ohne Code nicht herausfinden, ob ein Name vergeben ist
+    for name in ("frau_schmidt", "Khalil", "niemand_xyz"):
+        response = register(client, name, role="teacher", access_code="falsch")
         assert response.status_code == 403, name
         assert response.get_json()["code"] == "access_code_wrong"
-        response = register(client, name, role=role, access_code=None)
+        response = register(client, name, role="teacher", access_code=None)
         assert response.status_code == 400, name
         assert response.get_json()["code"] == "access_code_missing"
-    assert register(client, taken, role=role).status_code == 409
-
-
-def test_access_code_checked_before_class_code(client, school_class):
-    # auch welche Klassencodes es gibt, verrät die Antwort ohne Zugangscode nicht
-    for class_code in (school_class["class_code"], "ZZZZZZ"):
-        response = register(client, "Mia", class_code=class_code, access_code="falsch")
-        assert response.status_code == 403
-        assert response.get_json()["code"] == "access_code_wrong"
+    assert register(client, "frau_schmidt", role="teacher").status_code == 409
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
-@pytest.mark.parametrize("role", ["student", "teacher"])
-def test_registration_closed_without_server_code(env, monkeypatch, value, role):
+def test_teacher_registration_closed_without_server_code(env, monkeypatch, value):
     for name in ("ACCESS_CODE", "TEACHER_CODE"):
         if value is None:
             monkeypatch.delenv(name, raising=False)
@@ -288,17 +367,25 @@ def test_registration_closed_without_server_code(env, monkeypatch, value, role):
             lehrer = User(username="herr_mueller", password_hash=generate_password_hash("geheim123"), role="teacher")
             db.session.add(lehrer)
             db.session.flush()
-            db.session.add(SchoolClass(name="HBFI 12", class_code="AB12CD", teacher_id=lehrer.id))
+            school_class = SchoolClass(name="HBFI 12", class_code="AB12CD", teacher_id=lehrer.id)
+            db.session.add(school_class)
             db.session.commit()
-        class_code = "AB12CD" if role == "student" else None
-        for code in (None, "", TEST_ACCESS_CODE, "irgendwas"):
-            response = register(client, "neu", role=role, class_code=class_code, access_code=code)
+            class_id = school_class.id
+        # Lehrkräfte: geschlossen, egal welcher Code und ob der Name vergeben ist
+        for name, code in (("neu", None), ("neu", ""), ("neu", TEST_ACCESS_CODE), ("neu", "irgendwas"),
+                           ("herr_mueller", TEST_ACCESS_CODE)):
+            response = register(client, name, role="teacher", access_code=code)
             assert response.status_code == 403, code
-            assert response.get_json()["error"] == ("Die Registrierung ist zurzeit geschlossen. "
-                                                    "Vorhandene Konten können sich weiter anmelden.")
-            assert response.get_json()["code"] == "registration_closed"
+            assert response.get_json() == {"error": "Die Registrierung für Lehrkräfte ist zurzeit geschlossen.",
+                                           "code": "registration_closed"}
         with app.app_context():
             assert User.query.count() == 1
+        # Schüler registrieren sich weiter, mit und ohne Klassencode
+        response = register(client, "Mia", class_code="ab12cd")
+        assert response.status_code == 201
+        assert response.get_json()["class_id"] == class_id
+        assert register(client, "Ben").status_code == 201
+        assert register(client, "Lea", class_code="ZZZZZZ").status_code == 404
         # vorhandene Konten melden sich weiter an
         assert login(client, "herr_mueller").status_code == 200
     finally:
@@ -306,7 +393,7 @@ def test_registration_closed_without_server_code(env, monkeypatch, value, role):
 
 
 def test_teacher_code_is_read_as_fallback(env, monkeypatch):
-    # ältere .env mit TEACHER_CODE: gilt weiter als Zugangscode für alle
+    # ältere .env mit TEACHER_CODE: gilt weiter als Code für Lehrkräfte
     monkeypatch.delenv("ACCESS_CODE", raising=False)
     monkeypatch.setenv("TEACHER_CODE", " alter-code-2026 ")
     app = create_app()
@@ -314,8 +401,8 @@ def test_teacher_code_is_read_as_fallback(env, monkeypatch):
         assert app.config["ACCESS_CODE"] == "alter-code-2026"
         client = app.test_client()
         assert register(client, "frau_schmidt", role="teacher", access_code="alter-code-2026").status_code == 201
-        assert register(client, "Mia", access_code="alter-code-2026").status_code == 201
-        assert register(client, "Ben", access_code=TEST_ACCESS_CODE).status_code == 403
+        assert register(client, "herr_meier", role="teacher", access_code=TEST_ACCESS_CODE).status_code == 403
+        assert register(client, "Mia").status_code == 201
     finally:
         close(app)
     # ist ACCESS_CODE gesetzt, zählt nur er
@@ -323,7 +410,9 @@ def test_teacher_code_is_read_as_fallback(env, monkeypatch):
     app = create_app()
     try:
         assert app.config["ACCESS_CODE"] == TEST_ACCESS_CODE
-        assert register(app.test_client(), "Lea", access_code="alter-code-2026").status_code == 403
+        client = app.test_client()
+        assert register(client, "Lea", role="teacher", access_code="alter-code-2026").status_code == 403
+        assert register(client, "Lea", role="teacher").status_code == 201
     finally:
         close(app)
 
@@ -345,16 +434,18 @@ def test_access_code_with_lone_surrogate_is_wrong_not_500(client, app):
 
 @pytest.mark.parametrize("variable", ["ACCESS_CODE", "TEACHER_CODE"])
 @pytest.mark.parametrize("value", ["1", "kurz-123", "team code 2027", "team_code_2027", "Zugänge-2027"])
-def test_weak_access_code_keeps_registration_closed(env, monkeypatch, value, variable):
+def test_weak_access_code_keeps_teacher_registration_closed(env, monkeypatch, value, variable):
     monkeypatch.delenv("ACCESS_CODE", raising=False)
     monkeypatch.setenv(variable, value)
     app = create_app()
     try:
         assert app.config["ACCESS_CODE"] == ""
-        for role in ("student", "teacher"):
-            response = register(app.test_client(), "neu", role=role, access_code=value)
-            assert response.status_code == 403
-            assert response.get_json()["code"] == "registration_closed"
+        client = app.test_client()
+        response = register(client, "neu", role="teacher", access_code=value)
+        assert response.status_code == 403
+        assert response.get_json()["code"] == "registration_closed"
+        # Schüler sind davon nicht betroffen
+        assert register(client, "Mia").status_code == 201
     finally:
         close(app)
 
@@ -416,10 +507,10 @@ def test_auth_rejects_odd_bodies_without_500(client, school_class):
     for code in (["AB12CD"], {"a": 1}, 12, "\ud800"):
         response = client.post("/api/auth/register", data=json.dumps({
             "name": "Mia", "password": "geheim123", "role": "student",
-            "class_code": code, "access_code": TEST_ACCESS_CODE}), content_type="application/json")
+            "class_code": code}), content_type="application/json")
         assert response.status_code == 404, code
-    body = ('{"name":"a\\ud800","password":"geheim123","role":"student","class_code":"%s","access_code":"%s"}'
-            % (school_class["class_code"], TEST_ACCESS_CODE))
+    body = ('{"name":"a\\ud800","password":"geheim123","role":"student","class_code":"%s"}'
+            % school_class["class_code"])
     response = raw_post(client, "/api/auth/register", body)
     assert response.status_code == 400
     assert "Ungültige Zeichen" in response.get_json()["error"]
@@ -882,27 +973,50 @@ def test_demo_works_without_access_code(app, client):
     assert result and result["students"] == len(demo.CLASSMATES) + 2
     for name in (demo.TEACHER, demo.PLAYER, demo.CITY):
         assert login(client, name, password="probe-1234").status_code == 200
-    # ... aber nur für diesen Lauf: danach ist die Registrierung für alle wieder geschlossen
+    # ... aber nur für diesen Lauf: danach ist die Registrierung für Lehrkräfte wieder geschlossen,
+    # Schüler registrieren sich weiter ohne Code
     assert app.config["ACCESS_CODE"] == ""
-    for role in ("teacher", "student"):
-        response = register(client, "neu", role=role)
-        assert response.status_code == 403
-        assert response.get_json()["code"] == "registration_closed"
+    response = register(client, "neu", role="teacher", access_code="irgendwas-123")
+    assert response.status_code == 403
+    assert response.get_json()["code"] == "registration_closed"
+    assert register(client, "neu").status_code == 201
     # der Text für die Lehrkraft nennt dann keinen Code, sondern den Platzhalter
     text = demo.teacher_message("probe-1234", result, app.config["ACCESS_CODE"])
-    assert "Zugangscode:  ‹Zugangscode›" in text and "ACCESS_CODE fehlt oder erfüllt die Regel nicht" in text
+    assert "Code für Lehrkräfte:  ‹Code für Lehrkräfte›" in text
+    assert "ACCESS_CODE fehlt oder erfüllt die Regel nicht" in text
     assert "probe-1234" in text and "https://cityofcode.de" in text and "Video" in text
 
 
-def test_demo_message_with_access_code(app, client):
+def test_demo_message_with_access_code(app, client, monkeypatch):
     import demo
+    # nur die Demo-Lehrkraft schickt den Code mit, die Demo-Schüler keinen
+    bodies = []
+    real_call = demo.Api.call
+
+    def spy(self, method, path, token=None, body=None, expect=(200, 201)):
+        if path == "/auth/register":
+            bodies.append(body)
+        return real_call(self, method, path, token, body, expect)
+
+    monkeypatch.setattr(demo.Api, "call", spy)
     result = demo.build_demo(app, "probe-1234")
+    assert [b["access_code"] for b in bodies if b["role"] == "teacher"] == [TEST_ACCESS_CODE]
+    students = [b for b in bodies if b["role"] == "student"]
+    assert len(students) == len(demo.CLASSMATES) + 2 and not any("access_code" in b for b in students)
+
     assert app.config["ACCESS_CODE"] == TEST_ACCESS_CODE
     text = demo.teacher_message("probe-1234", result, app.config["ACCESS_CODE"])
-    assert f"Zugangscode:  {TEST_ACCESS_CODE}" in text
-    assert "‹Zugangscode›" not in text and "ACCESS_CODE fehlt" not in text
-    # Schüler erfahren, dass der Klassencode nur bei der Registrierung geht
-    assert "nachträglich" in text and "freiwillig" not in text
+    assert f"Code für Lehrkräfte:  {TEST_ACCESS_CODE}" in text
+    assert "‹Code für Lehrkräfte›" not in text and "ACCESS_CODE fehlt" not in text
+    assert "Zugangscode" not in text
+    # Schüler: nur Benutzername und Passwort, Klassencode bei der Registrierung (nachträglich nicht)
+    assert "nur für Sie, nicht für Ihre Schülerinnen und" in text
+    assert "brauchen nur Benutzername und Passwort" in text
+    assert "nachträglich lässt er sich nicht eintragen" in text and "Klasse beitreten" not in text
+    # der Absatz zum eigenen Konto und die Zeilen zum Code passen in 72 Zeichen
+    own = text.split("Sie können auch ein eigenes Konto")[1].split("\n\n")[0]
+    code_lines = text.split("Code für Lehrkräfte:  ")[1].split("\n\n")[0]
+    assert all(len(row) <= 72 for row in (own + "\n" + code_lines).splitlines())
     for name in (demo.TEACHER, demo.PLAYER, demo.CITY, "probe-1234", "https://cityofcode.de"):
         assert name in text
     # die Demo-Schüler sind in der Demo-Klasse
@@ -913,16 +1027,49 @@ def test_demo_message_with_access_code(app, client):
 
 def test_demo_never_touches_real_accounts(app, client, school_class):
     import demo
-    # ein echter Schüler heißt zufällig wie ein Demo-Konto
-    register(client, "luca.braun", class_code=school_class["class_code"])
+    # echte Schüler heißen zufällig wie Beispiel-Schüler der Demo: demo.py nimmt Ersatznamen
+    for name in ("luca.braun", "mia.schneider", demo.SPARE_NAMES[0]):
+        assert register(client, name, class_code=school_class["class_code"]).status_code == 201
     with app.app_context():
         before = User.query.count()
-    with pytest.raises(SystemExit):
-        demo.build_demo(app, "probe-1234")
-    with pytest.raises(SystemExit):
-        demo.build_demo(app, "probe-1234", reset=True)
+    for reset in (False, True):
+        result = demo.build_demo(app, "probe-1234", reset=reset)
+        assert result["students"] == len(demo.CLASSMATES) + 2
+    teacher = login(client, demo.TEACHER, password="probe-1234").get_json()["access_token"]
+    class_id = client.get("/api/teacher/classes", headers=auth(teacher)).get_json()[0]["id"]
+    rows = client.get(f"/api/teacher/classes/{class_id}/students", headers=auth(teacher)).get_json()
+    names = [row["name"] for row in rows]
+    assert "luca.braun" not in names and "mia.schneider" not in names
+    assert demo.SPARE_NAMES[1] in names and demo.SPARE_NAMES[2] in names and demo.SPARE_NAMES[0] not in names
+    with app.app_context():
+        assert User.query.count() == before + len(demo.CLASSMATES) + 3
+        for name in ("luca.braun", "mia.schneider", demo.SPARE_NAMES[0]):
+            assert User.query.filter_by(username=name).one().class_id == school_class["id"]
+    for name in ("luca.braun", "mia.schneider", demo.SPARE_NAMES[0]):
+        assert login(client, name).status_code == 200
+
+
+def test_demo_stops_if_a_login_name_is_taken(app, client, school_class):
+    import demo
+    # ein Anmeldename der Demo gehört einem Konto von vor der Reservierung (direkt in der Datenbank)
+    with app.app_context():
+        db.session.add(User(username=demo.TEACHER, password_hash=generate_password_hash("geheim123"),
+                            role="student"))
+        db.session.commit()
+        before = User.query.count()
+    for reset in (False, True):
+        with pytest.raises(SystemExit):
+            demo.build_demo(app, "probe-1234", reset=reset)
     with app.app_context():
         assert User.query.count() == before
-        real = User.query.filter_by(username="luca.braun").one()
-        assert real.class_id is not None
-    assert login(client, "luca.braun").status_code == 200
+    assert login(client, demo.TEACHER).status_code == 200
+
+
+def test_demo_runs_with_closed_student_registration(app, client):
+    import demo
+    # der Notschalter für Schüler gilt nicht für demo.py, danach ist er wieder zu
+    app.config["STUDENT_REGISTRATION_CLOSED"] = True
+    assert demo.build_demo(app, "probe-1234")["students"] == len(demo.CLASSMATES) + 2
+    assert app.config["STUDENT_REGISTRATION_CLOSED"] is True and not app.config.get("DEMO_SETUP")
+    assert register(client, "neu").get_json()["code"] == "student_registration_closed"
+    assert register(client, "noch.ein.demo").get_json()["code"] == "student_registration_closed"

@@ -25,7 +25,7 @@ Tipp: Lehrkraft und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel 
    - die Module Variablen, Bedingungen, Schleifen und Funktionen;
    - die Woche und die letzte Aktivität.
 4. **„CSV exportieren“** lädt die Tabelle für Excel herunter.
-5. Oben rechts steht der **Klassencode** mit „Kopieren“. Mit diesem Code und dem Zugangscode registrieren sich Schülerinnen und Schüler und landen automatisch in dieser Klasse.
+5. Oben rechts steht der **Klassencode** mit „Kopieren“. Wer ihn bei der Registrierung eingibt, landet in dieser Klasse. Schülerinnen und Schüler brauchen sonst keinen Code.
 
 ### 2. Eine fertige Stadt ansehen (`stadt.demo`)
 
@@ -53,8 +53,8 @@ Tipp: Lehrkraft und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel 
 - **Endlosschleife:** Ein Programm wie `while True: pass` wird nach 5 Sekunden gestoppt, die Seite bleibt bedienbar. Mit „Stopp“ geht es sofort.
 - **Sprache:** Deutsch und Englisch, im Menü oben rechts.
 - **Rollen:** Ein Schülerkonto, das die Lehrerseite (`cityofcode.de/#/teacher`) aufruft, bekommt „Kein Zugriff“.
-- **Eigene Klasse:** Als Lehrkraft eine neue Klasse anlegen. Dann abmelden oder ein privates Fenster nutzen und sich über „Registrieren“ → „Schüler“ mit dem Zugangscode und dem neuen Klassencode registrieren.
-- **Eigenes Konto:** Im Prototyp braucht jede Registrierung den Zugangscode, den Sie vom City-of-Code-Team bekommen, als Lehrkraft wie als Schüler. Der Klassencode ist für Schülerinnen und Schüler freiwillig: Ohne ihn spielen sie ohne Klasse und erscheinen in keiner Tabelle; nachträglich lässt er sich nicht eintragen.
+- **Eigene Klasse:** Als Lehrkraft eine neue Klasse anlegen. Dann abmelden oder ein privates Fenster nutzen und sich über „Registrieren“ → „Schüler“ mit dem neuen Klassencode registrieren.
+- **Eigenes Konto:** Als Lehrkraft brauchen Sie den Code für Lehrkräfte, den Sie vom City-of-Code-Team bekommen. Schülerinnen und Schüler registrieren sich ohne Code. Der Klassencode ist für sie freiwillig: Ohne ihn spielen sie ohne Klasse und erscheinen in keiner Tabelle. Er wird nur bei der Registrierung eingegeben, nachträglich lässt er sich nicht eintragen.
 
 ---
 

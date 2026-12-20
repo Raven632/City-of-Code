@@ -55,14 +55,15 @@ def load_jwt_secret(instance_path):
     return key
 
 
-# Zugangscode für die Registrierung (Prototyp): mindestens 10 Zeichen, nur Buchstaben,
-# Ziffern und Bindestriche. Ein kurzer Code ließe sich trotz Rate-Limit erraten.
+# Code für die Registrierung von Lehrkräften (vom City-of-Code-Team; Schüler brauchen keinen):
+# mindestens 10 Zeichen, nur Buchstaben, Ziffern und Bindestriche. Ein kurzer Code ließe sich
+# trotz Rate-Limit erraten.
 ACCESS_CODE_PATTERN = re.compile(r"[A-Za-z0-9-]{10,}")
 
 
 def load_access_code(app):
     """ACCESS_CODE aus der Umgebung, getrimmt. Ein zu schwacher Code wird nicht benutzt
-    (Warnung im Log), dann bleibt die Registrierung für alle geschlossen."""
+    (Warnung im Log), dann bleibt die Registrierung für Lehrkräfte geschlossen."""
     name = "ACCESS_CODE"
     code = os.environ.get("ACCESS_CODE", "").strip()
     if not code:
@@ -72,7 +73,8 @@ def load_access_code(app):
     if code and not ACCESS_CODE_PATTERN.fullmatch(code):
         app.logger.warning(
             "%s wird ignoriert: mindestens 10 Zeichen, nur Buchstaben, Ziffern und "
-            "Bindestriche (z. B. openssl rand -hex 6). Die Registrierung bleibt geschlossen.", name
+            "Bindestriche (z. B. openssl rand -hex 6). Die Registrierung für Lehrkräfte "
+            "bleibt geschlossen.", name
         )
         return ""
     return code
@@ -85,9 +87,12 @@ def create_app():
     # Standard wären 15 Minuten; ein Schultag soll ohne erneutes Anmelden gehen
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
     app.config["CITY_MAP_PATH"] = os.environ.get("CITY_MAP_PATH", DEFAULT_MAP_PATH)
-    # Prototyp: alle (Lehrkräfte und Schüler) registrieren sich nur mit diesem Code vom Team;
-    # leer = Registrierung für alle geschlossen, vorhandene Konten melden sich weiter an
+    # Lehrkräfte registrieren sich nur mit diesem Code vom Team, Schüler ohne Code;
+    # leer = Registrierung für Lehrkräfte geschlossen (für Schüler weiter offen, Anmelden geht immer)
     app.config["ACCESS_CODE"] = load_access_code(app)
+    # Notschalter: STUDENT_REGISTRATION=closed schließt auch die Registrierung für Schüler
+    # (z. B. bei Spam-Konten); vorhandene Konten melden sich weiter an
+    app.config["STUDENT_REGISTRATION_CLOSED"] = os.environ.get("STUDENT_REGISTRATION", "").strip().lower() == "closed"
     # keine riesigen Anfragen (Code eines Levels passt locker hinein)
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     # Umlaute (Bürgerbüro) direkt ausgeben statt ü

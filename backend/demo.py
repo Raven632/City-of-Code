@@ -15,12 +15,16 @@ Auf dem Server (im Projektordner, nach dem Aktualisieren des Backends):
     docker compose exec backend python demo.py --reset               # Demo-Konten neu anlegen
 Lokal im Ordner backend: python demo.py (gleiche Optionen).
 Nur die Demo-Konten werden angefasst (die Demo-Lehrkraft und Konten mit Demo-Namen in ihrer Klasse).
-Gehört ein Demo-Name schon einem anderen Konto, bricht das Skript ab, ohne etwas zu ändern.
-Die Demo-Konten registrieren sich mit ACCESS_CODE (wie alle anderen auch). Ist er nicht gesetzt, gilt nur
-für diesen Lauf und nur in dieser App-Instanz ein zufälliger Code; für alle anderen bleibt die
-Registrierung geschlossen.
+Namen auf ".demo" kann sich auf der Seite niemand registrieren (api/auth.py), nur dieses Skript.
+Gehört trotzdem einer der drei Anmeldenamen schon einem anderen Konto (angelegt vor dieser Regel),
+bricht das Skript ab, ohne etwas zu ändern. Ist ein Name aus CLASSMATES vergeben, nimmt das Skript
+einen Ersatznamen aus SPARE_NAMES.
+Die Demo-Lehrkraft registriert sich mit ACCESS_CODE (wie jede Lehrkraft), die Demo-Schüler ohne Code.
+Ist ACCESS_CODE nicht gesetzt, gilt nur für diesen Lauf und nur in dieser App-Instanz ein zufälliger
+Code; für alle anderen Lehrkräfte bleibt die Registrierung geschlossen. Ebenso nur für diesen Lauf:
+Namen auf ".demo" und Schüler-Registrierung trotz STUDENT_REGISTRATION=closed.
 
-Am Ende steht ein fertiger Text für die Lehrkraft (Adresse, Zugangscode, Demo-Konten, Passwort).
+Am Ende steht ein fertiger Text für die Lehrkraft (Adresse, Code für Lehrkräfte, Demo-Konten, Passwort).
 """
 import os
 import random
@@ -54,6 +58,9 @@ CLASSMATES = [
     ("lina.zimmermann", 0, "trying", 2),
     ("luca.braun", 0, None, 9),
 ]
+# Ersatz, falls ein Name aus CLASSMATES schon einem echten Konto gehört (normale Namen ohne ".demo")
+SPARE_NAMES = ["tim.krause", "lara.fischer", "finn.weber", "marie.lange", "max.schulz", "clara.vogel",
+               "leon.hartmann", "ida.kraus", "moritz.frank", "greta.berger", "anton.roth", "nele.peters"]
 CITY_NAMES = ["Neustadt", "Codeburg", "Pythonia", "Nova City", "Bitstadt", "Lindenau"]
 
 
@@ -61,7 +68,8 @@ def readable_password():
     return "-".join(secrets.token_hex(2) for _ in range(3))
 
 
-DEMO_NAMES = [TEACHER, PLAYER, CITY] + [name for name, *_ in CLASSMATES]
+LOGIN_NAMES = [TEACHER, PLAYER, CITY]
+DEMO_NAMES = LOGIN_NAMES + [name for name, *_ in CLASSMATES] + SPARE_NAMES
 
 
 def demo_users():
@@ -76,9 +84,28 @@ def demo_users():
 
 
 def foreign_name_holders():
-    """Demo-Namen, die schon anderen (echten) Konten gehören – diese werden nie gelöscht."""
+    """Anmeldenamen der Demo (lehrkraft.demo usw.), die schon anderen Konten gehören.
+    Diese Konten werden nie gelöscht. Neu registrieren lassen sich solche Namen nicht mehr."""
     own = {u.id for u in demo_users()}
-    return sorted(u.username for u in User.query.filter(User.username.in_(DEMO_NAMES)) if u.id not in own)
+    return sorted(u.username for u in User.query.filter(User.username.in_(LOGIN_NAMES)) if u.id not in own)
+
+
+def classmate_names():
+    """Namen für die Beispiel-Schüler. Gehört ein Name schon einem echten Konto, kommt ein Ersatz
+    aus SPARE_NAMES (vorher alle eigenen Demo-Konten entfernen, sonst zählen sie als vergeben)."""
+    wanted = [name for name, *_ in CLASSMATES]
+    taken = {u.username for u in User.query.filter(User.username.in_(wanted + SPARE_NAMES))}
+    spares = [name for name in SPARE_NAMES if name not in taken]
+    names = []
+    for name in wanted:
+        if name not in taken:
+            names.append(name)
+        elif spares:
+            names.append(spares.pop(0))
+        else:
+            raise SystemExit("Abbruch: zu viele Namen der Demo-Klasse sind vergeben (nichts geändert): "
+                             + ", ".join(sorted(taken)))
+    return names
 
 
 def remove_demo():
@@ -123,9 +150,10 @@ class Api:
         return response.get_json()
 
     def register(self, name, password, role, class_code=None):
-        """Registrieren mit dem Zugangscode dieser App-Instanz (ACCESS_CODE)."""
-        body = {"name": name, "password": password, "role": role, "class_code": class_code,
-                "access_code": self.app.config.get("ACCESS_CODE")}
+        """Registrieren: Lehrkräfte mit dem Code dieser App-Instanz (ACCESS_CODE), Schüler ohne Code."""
+        body = {"name": name, "password": password, "role": role, "class_code": class_code}
+        if role == "teacher":
+            body["access_code"] = self.app.config.get("ACCESS_CODE")
         return self.call("POST", "/auth/register", body=body)["access_token"]
 
 
@@ -201,8 +229,9 @@ def build_demo(app, password, reset=False, seed=7):
         taken = foreign_name_holders()
         if taken:
             raise SystemExit("Abbruch: Diese Namen gehören schon anderen Konten (nichts geändert): " + ", ".join(taken))
+        names = classmate_names()
         try:
-            return create_demo(app, password, rng)
+            return create_demo(app, password, rng, names)
         except Exception:
             # nichts Halbfertiges zurücklassen
             db.session.rollback()
@@ -210,23 +239,25 @@ def build_demo(app, password, reset=False, seed=7):
             raise
 
 
-def create_demo(app, password, rng):
-    """Ohne ACCESS_CODE gilt für diesen Lauf ein zufälliger Code, nur in dieser App-Instanz;
-    danach ist alles wieder wie vorher (Registrierung für alle anderen geschlossen)."""
-    before = app.config.get("ACCESS_CODE")
-    app.config["ACCESS_CODE"] = before or secrets.token_hex(16)
+def create_demo(app, password, rng, names):
+    """Ohne ACCESS_CODE gilt für diesen Lauf ein zufälliger Code, nur in dieser App-Instanz.
+    DEMO_SETUP erlaubt nur für diesen Lauf Namen auf ".demo" und Schüler trotz
+    STUDENT_REGISTRATION=closed. Danach ist alles wieder wie vorher."""
+    before = app.config.get("ACCESS_CODE"), app.config.get("DEMO_SETUP")
+    app.config["ACCESS_CODE"] = before[0] or secrets.token_hex(16)
+    app.config["DEMO_SETUP"] = True
     try:
-        return fill_demo(app, Api(app), password, rng)
+        return fill_demo(app, Api(app), password, rng, names)
     finally:
-        app.config["ACCESS_CODE"] = before
+        app.config["ACCESS_CODE"], app.config["DEMO_SETUP"] = before
 
 
-def fill_demo(app, api, password, rng):
+def fill_demo(app, api, password, rng, names):
     teacher_token = api.register(TEACHER, password, "teacher")
     school_class = api.call("POST", "/teacher/classes", teacher_token, {"name": CLASS_NAME})
     code = school_class["class_code"]
 
-    for i, (name, completed, after, days) in enumerate(CLASSMATES):
+    for i, (name, (_, completed, after, days)) in enumerate(zip(names, CLASSMATES)):
         token = api.register(name, secrets.token_urlsafe(16), "student", code)
         play(app, api, token, completed, after, rng, CITY_NAMES[i % len(CITY_NAMES)])
 
@@ -236,7 +267,7 @@ def fill_demo(app, api, password, rng):
 
     # letzte Aktivität wie in einer echten Klasse verteilen (die API setzt sie sonst auf "jetzt")
     now = utcnow()
-    activity = {name: days for name, _, _, days in CLASSMATES}
+    activity = {name: days for name, (_, _, _, days) in zip(names, CLASSMATES)}
     activity[PLAYER] = None
     activity[CITY] = 0
     for user in User.query.filter(User.username.in_(list(activity))).all():
@@ -267,9 +298,10 @@ def teacher_message(password, result, access_code):
     note = ""
     if not access_code:
         note = ("Hinweis für das Team: ACCESS_CODE fehlt oder erfüllt die Regel nicht (mindestens 10 Zeichen,\n"
-                "nur Buchstaben, Ziffern, Bindestriche), die Registrierung ist geschlossen.\n"
-                "Vor dem Senden ACCESS_CODE in .env setzen, das Backend neu starten und ‹Zugangscode› ersetzen.\n\n")
-    code = access_code or "‹Zugangscode›"
+                "nur Buchstaben, Ziffern, Bindestriche), die Registrierung für Lehrkräfte ist geschlossen\n"
+                "(Schüler können sich weiter registrieren). Vor dem Senden ACCESS_CODE in .env setzen,\n"
+                "das Backend neu starten und ‹Code für Lehrkräfte› ersetzen.\n\n")
+    code = access_code or "‹Code für Lehrkräfte›"
     line = "-" * 72
     return f"""
 {note}Text für die Lehrkraft (zwischen den Linien kopieren):
@@ -281,9 +313,10 @@ Guten Tag,
 hier ist der Zugang zu City of Code, unserem Python-Lernspiel. Es ist ein
 Prototyp mit den ersten 5 Missionen.
 
-Adresse:      {SITE}
-Zugangscode:  {code}
-              (für eigene Konten; Groß- und Kleinschreibung zählt)
+Adresse:              {SITE}
+Code für Lehrkräfte:  {code}
+                      (nur für Sie, nicht für Ihre Schülerinnen und
+                      Schüler; Groß- und Kleinschreibung zählt)
 
 Demo-Konten, Passwort für alle drei: {password}
   {TEACHER:<15} Lehrkraft mit der Klasse „{CLASS_NAME}“ ({result["students"]} Schülerinnen
@@ -291,11 +324,11 @@ Demo-Konten, Passwort für alle drei: {password}
   {PLAYER:<15} neues Schülerkonto, beginnt bei Mission 1
   {CITY:<15} alle 5 Missionen gelöst, fertige Stadt
 
-Sie können auch ein eigenes Konto anlegen: „Registrieren“, Rolle Lehrkraft,
-mit dem Zugangscode. Schülerinnen und Schüler brauchen ebenfalls den
-Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei
-der Registrierung zusätzlich den Klassencode Ihrer Klasse ein; nachträglich
-lässt er sich nicht eintragen.
+Sie können auch ein eigenes Konto anlegen: „Registrieren“, bei „Ich bin“
+„Lehrkraft“ wählen und den Code für Lehrkräfte eingeben. Schülerinnen
+und Schüler brauchen nur Benutzername und Passwort. Damit sie in Ihrer
+Übersicht erscheinen, geben sie bei der Registrierung den Klassencode
+Ihrer Klasse ein; nachträglich lässt er sich nicht eintragen.
 
 Ein kurzes Video mit einem Rundgang ist angehängt.
 

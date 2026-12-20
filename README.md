@@ -14,7 +14,7 @@ from August 2026 until the hand-in on 22 March 2027.
 Playable prototype with the first **5 missions** (all of chapter I plus mission 5 from chapter II).
 Done so far:
 
-- Flask API: sign-up with a class code, login (JWT), game state, unlocking and placing buildings,
+- Flask API: sign-up (teachers with a code from our team, students without; class code optional), login (JWT), game state, unlocking and placing buildings,
   teacher overview with CSV export; SQLite in WAL mode
 - one persistent city map in Tiled format (`frontend/public/maps/city.tmj`) with four districts;
   Phaser 3 draws it in 2.5D, locked districts are darkened
@@ -36,11 +36,12 @@ unlocks one or more buildings, and you place them on the map yourself. The next 
 everything from the current one is placed. Coins are only for decorations, so you can't buy your way
 past a level.
 
-While this is a prototype, everyone (teachers and students) signs up with a shared access code from
-our team (`ACCESS_CODE` on the server; if it is empty, sign-up is closed and existing accounts can still
-log in). Students can also enter the class code from their teacher and land in the right class; without
-one they play without a class. Teachers get an overview of how far everyone in the class has got.
-Locally: start the backend with e.g. `$env:ACCESS_CODE="dev-code-123"` (PowerShell) and use that code.
+Students sign up without a code. If they enter the class code from their teacher at sign-up, they land
+in the right class (it cannot be added later); without one they play without a class. Teachers
+sign up with a code from our team (`ACCESS_CODE` on the server; if it is empty, teacher sign-up is
+closed, students can still sign up and existing accounts can still log in). Teachers get an overview of
+how far everyone in the class has got. Locally: start the backend with e.g.
+`$env:ACCESS_CODE="dev-code-123"` (PowerShell) and use that code for a teacher account.
 
 ## How it's going to work
 
