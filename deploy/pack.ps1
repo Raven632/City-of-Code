@@ -49,7 +49,9 @@ $exclude = @(
     "--exclude=node_modules", "--exclude=venv", "--exclude=nodejs", "--exclude=instance",
     "--exclude=__pycache__", "--exclude=.pytest_cache", "--exclude=.vite",
     "--exclude=frontend/public/pyodide", "--exclude=backups", "--exclude=.env",
-    "--exclude=*.db", "--exclude=*.db-wal", "--exclude=*.db-shm"
+    "--exclude=*.db", "--exclude=*.db-wal", "--exclude=*.db-shm",
+    # Git-Verlauf und lokale Einstellungen braucht der Server nicht
+    "--exclude=.git", "--exclude=.claude"
 )
 # ohne -Prebuilt kein dist mitschicken (der Server baut selbst)
 if (-not $Prebuilt) { $exclude += "--exclude=dist" }
