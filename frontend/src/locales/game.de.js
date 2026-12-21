@@ -100,6 +100,8 @@ export default {
     g_status_completed: "abgeschlossen",
     g_open: "Öffnen",
     g_attempts: "Versuche",
+    // Spaltenkopf in der Fortschrittstabelle (g_attempts steht auch im Satz: "3 Versuche")
+    g_attempts_head: "Versuche",
     g_week: "Woche",
 
     g_finale_missions: "Missionen",

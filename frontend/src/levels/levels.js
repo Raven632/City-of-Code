@@ -34,10 +34,10 @@ export const ALL_LEVELS = [...chapter1, ...chapter2, ...chapter3, ...chapter4].s
 export const LEVELS = ALL_LEVELS.filter(level => level.number <= PROTOTYPE_LAST_LEVEL);
 
 export const CHAPTERS = [
-    { number: 1, roman: "I", title: { de: "Die Gründung", en: "The Founding" }, topic: { de: "Variablen", en: "Variables" }, levels: [1, 4] },
-    { number: 2, roman: "II", title: { de: "Die Stadt erwacht", en: "The City Awakens" }, topic: { de: "Bedingungen", en: "Conditions" }, levels: [5, 10] },
-    { number: 3, roman: "III", title: { de: "Die Stadt wächst", en: "The City Grows" }, topic: { de: "Schleifen", en: "Loops" }, levels: [11, 14] },
-    { number: 4, roman: "IV", title: { de: "Die intelligente Stadt", en: "The Smart City" }, topic: { de: "Funktionen", en: "Functions" }, levels: [15, 20] }
+    { number: 1, roman: "I", title: { de: "Die Gründung", en: "The founding" }, topic: { de: "Variablen", en: "Variables" }, levels: [1, 4] },
+    { number: 2, roman: "II", title: { de: "Die Stadt erwacht", en: "The city awakens" }, topic: { de: "Bedingungen", en: "Conditions" }, levels: [5, 10] },
+    { number: 3, roman: "III", title: { de: "Die Stadt wächst", en: "The city grows" }, topic: { de: "Schleifen", en: "Loops" }, levels: [11, 14] },
+    { number: 4, roman: "IV", title: { de: "Die intelligente Stadt", en: "The smart city" }, topic: { de: "Funktionen", en: "Functions" }, levels: [15, 20] }
 ];
 
 // Kapitel, die im Prototyp mindestens eine Mission haben

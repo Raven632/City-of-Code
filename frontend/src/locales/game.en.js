@@ -100,6 +100,8 @@ export default {
     g_status_completed: "completed",
     g_open: "Open",
     g_attempts: "attempts",
+    // column header in the progress table (g_attempts is also used inline: "3 attempts")
+    g_attempts_head: "Attempts",
     g_week: "Week",
 
     g_finale_missions: "Missions",

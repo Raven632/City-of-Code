@@ -1414,7 +1414,7 @@ export function showStudent(app) {
                 return `<tr class="${l.status} ${openable ? "is-open" : ""}" ${openable ? `tabindex="0" data-open-level="${l.number}"` : ""}>
                     <td class="g-mono">${pad(l.number)}</td>
                     <td>${esc(level ? tr(level.title) : l.title)}</td>
-                    <td class="g-dim">${level ? conceptHTML(tr(level.concept)) : ""}</td>
+                    <td class="g-dim g-col-python">${level ? conceptHTML(tr(level.concept)) : ""}</td>
                     <td><span class="g-status ${l.status}">${t(`g_status_${l.status}`)}</span></td>
                     <td class="g-num">${l.attempts || 0}</td>
                 </tr>`;
@@ -1428,10 +1428,13 @@ export function showStudent(app) {
                         <b class="g-module-count">${solved} ${t("g_solved_of")} ${levels.length} ${t("g_solved")}</b>
                     </header>
                     <div class="g-bar"><div style="width:${levels.length ? Math.round(solved / levels.length * 100) : 0}%"></div></div>
-                    <table class="g-table">
-                        <thead><tr><th>#</th><th>${t("g_mission")}</th><th>Python</th><th>Status</th><th class="g-num">${t("g_attempts")}</th></tr></thead>
-                        <tbody>${items}</tbody>
-                    </table>
+                    <!-- eigener Scrollbereich: auf schmalen Bildschirmen wird nur die Tabelle verschoben, nicht die Seite -->
+                    <div class="g-table-wrap">
+                        <table class="g-table">
+                            <thead><tr><th>#</th><th>${t("g_mission")}</th><th class="g-col-python">Python</th><th>Status</th><th class="g-num">${t("g_attempts_head")}</th></tr></thead>
+                            <tbody>${items}</tbody>
+                        </table>
+                    </div>
                     ${levels.length < planned ? `<p class="g-dim g-planned">${t("g_planned").replace("{n}", planned - levels.length)}</p>` : ""}
                 </section>`;
         }).join("");
