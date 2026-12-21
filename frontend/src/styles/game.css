@@ -71,7 +71,7 @@
 /* ---------- Welt ---------- */
 
 .g-main { position: relative; min-height: 0; }
-.g-world { position: absolute; inset: 0; overflow: hidden; background: #e6e2da; }
+.g-world { position: absolute; inset: 0; overflow: hidden; background: #e4e3df; }
 .g-canvas { position: absolute; inset: 0; }
 .g-canvas canvas { display: block; }
 

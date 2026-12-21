@@ -161,6 +161,9 @@ export function showStudent(app) {
         .then(([readyScene, map, state]) => {
             if (ui.disposed) return;
             scene = readyScene;
+            // Bezirksschilder weichen den Flächen über der Karte aus
+            const hud = [banner, goalCard, panel, $("[data-restore]"), $(".g-maptools")];
+            scene.setHudRects(() => hud.filter(el => !el.hidden && el.offsetParent).map(el => el.getBoundingClientRect()));
             // Entwicklerzugriff auf die Szene (nur mit ?dev in der Adresse, z. B. für Screenshots)
             if (new URLSearchParams(location.search).has("dev")) window.cityScene = scene;
             $("[data-loading]").remove();
@@ -1131,7 +1134,6 @@ export function showStudent(app) {
                 if (ui.disposed) return true;
                 applyState(state, { animate: true });
                 sound.build();
-                scene.floatText(x + size.width / 2, y + size.height / 2, name);
                 placedToast(name, rating);
                 later(() => startPlacementFlow(levelNumber), 450);
                 return true;
