@@ -1238,10 +1238,12 @@ def test_demo_message_with_access_code(app, client, monkeypatch):
     assert "nachträglich" not in text and "freiwillig" not in text
     # eigene Klassen gehören in ein eigenes Konto, das Demo-Konto wird zurückgesetzt
     assert "Klassen darin werden dabei gelöscht" in text
-    # die Absätze zum eigenen Konto und die Zeilen zum Code passen in 72 Zeichen
-    own = text.split("Sie können auch ein eigenes Konto")[1].split("Ein kurzes Video")[0]
-    code_lines = text.split("Code für Lehrkräfte:  ")[1].split("\n\n")[0]
-    assert all(len(row) <= 72 for row in (own + "\n" + code_lines).splitlines())
+    # der ganze Text zwischen den Linien passt in 72 Zeichen (so breit wie die Linien)
+    line = "-" * 72
+    assert text.count(line) == 2
+    body = text.split(line)[1]
+    assert "Betreff:" in body and "Ihr City-of-Code-Team" in body
+    assert [row for row in body.splitlines() if len(row) > 72] == []
     for name in (demo.TEACHER, demo.PLAYER, demo.CITY, "probe-1234", "https://cityofcode.de"):
         assert name in text
     # die Demo-Schüler sind in der Demo-Klasse
@@ -1605,3 +1607,170 @@ def test_demo_spare_names_can_change_between_runs(app, client):
         assert User.query.count() == before
         assert User.query.filter_by(username=demo.SPARE_NAMES[0]).count() == 1
         assert User.query.filter_by(username="luca.braun").one().class_id is None
+
+
+# ---------- Demo: nur Konten aus demo_accounts gehören zur Demo ----------
+
+def demo_account_names(app):
+    import demo
+    with app.app_context():
+        return sorted(u.username for u in demo.demo_users())
+
+
+def test_demo_records_exactly_its_own_accounts(app, client):
+    import demo
+    from models import DemoAccount
+    result = demo.build_demo(app, "probe-1234")
+    with app.app_context():
+        recorded = {row.user_id for row in DemoAccount.query.all()}
+        assert len(recorded) == 1 + result["students"]
+        assert {u.id for u in User.query.all()} == recorded
+    # eine echte Registrierung danach steht nicht in demo_accounts
+    assert register(client, "anna").status_code == 201
+    with app.app_context():
+        assert DemoAccount.query.count() == 1 + result["students"]
+    # --reset löscht die alten Einträge mit den Konten, die neuen gehören zum neuen Lauf
+    demo.build_demo(app, "neu-5678", reset=True)
+    with app.app_context():
+        assert DemoAccount.query.count() == 1 + result["students"]
+        assert User.query.count() == 2 + result["students"]
+        anna = User.query.filter_by(username="anna").one()
+        assert DemoAccount.query.filter_by(user_id=anna.id).count() == 0
+
+
+def test_demo_registration_in_foreign_class_during_run_survives_reset(app, client, monkeypatch):
+    import demo
+    # während des Laufs registriert sich ein echter Schüler mit einem Ersatznamen, den der Lauf nicht braucht,
+    # in der Klasse einer echten Lehrkraft. Die Prüfung am Ende sieht ihn trotz fremder Klasse.
+    meier = register(client, "herr_meier", role="teacher").get_json()["access_token"]
+    klasse_7b = client.post("/api/teacher/classes", json={"name": "7b"}, headers=auth(meier)).get_json()
+    original = demo.Api.register
+
+    def register_with_race(self, name, password, role, class_code=None):
+        if name == "luca.braun":
+            assert register(client, demo.SPARE_NAMES[0], class_code=klasse_7b["class_code"]).status_code == 201
+        return original(self, name, password, role, class_code)
+
+    monkeypatch.setattr(demo.Api, "register", register_with_race)
+    with pytest.raises(SystemExit, match=demo.SPARE_NAMES[0]):
+        demo.build_demo(app, "probe-1234")
+    monkeypatch.undo()
+    with app.app_context():
+        assert sorted(u.username for u in User.query.all()) == sorted([demo.SPARE_NAMES[0], "herr_meier"])
+
+    # neuer Lauf, dann löscht herr_meier die 7b: der Schüler ist ohne Klasse, spielt und tritt der Demo-Klasse bei
+    result = demo.build_demo(app, "probe-1234")
+    real = login(client, demo.SPARE_NAMES[0]).get_json()["access_token"]
+    assert pass_level(client, real, 1).status_code == 200
+    assert delete_class(client, meier, klasse_7b).status_code == 200
+    assert demo.SPARE_NAMES[0] not in demo_account_names(app)
+    assert join_class(client, real, result["class_code"]).status_code == 200
+    assert demo.SPARE_NAMES[0] not in demo_account_names(app)
+    before = snapshot(app, demo.SPARE_NAMES[0])
+
+    demo.build_demo(app, "neu-5678", reset=True)
+    assert snapshot(app, demo.SPARE_NAMES[0]) == before
+    with app.app_context():
+        assert User.query.filter_by(username=demo.SPARE_NAMES[0]).one().class_id is None
+    assert login(client, demo.SPARE_NAMES[0]).status_code == 200
+
+
+def test_demo_killed_before_final_check_then_reset_is_safe(app, client, monkeypatch):
+    import demo
+    # Prozess abgeschossen, nachdem stadt.demo fertig ist, aber vor der Prüfung am Ende (SIGKILL: kein
+    # Aufräumen). Währenddessen registrieren sich echte Schüler mit freien Ersatznamen: einer ohne Klasse,
+    # einer in einer fremden Klasse, die später gelöscht wird.
+    meier = register(client, "herr_meier", role="teacher").get_json()["access_token"]
+    klasse_7b = client.post("/api/teacher/classes", json={"name": "7b"}, headers=auth(meier)).get_json()
+    original = demo.Api.register
+
+    def register_with_race(self, name, password, role, class_code=None):
+        if name == demo.CITY:
+            assert register(client, demo.SPARE_NAMES[0]).status_code == 201
+            assert register(client, demo.SPARE_NAMES[1], class_code=klasse_7b["class_code"]).status_code == 201
+        return original(self, name, password, role, class_code)
+
+    def killed():
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(demo.Api, "register", register_with_race)
+    monkeypatch.setattr(demo, "utcnow", killed)  # erster Aufruf nach den Missionen von stadt.demo
+    monkeypatch.setattr(demo, "remove_users", lambda users: 0)
+    with pytest.raises(KeyboardInterrupt):
+        demo.build_demo(app, "probe-1234")
+    monkeypatch.undo()
+    with app.app_context():
+        city = User.query.filter_by(username=demo.CITY).one()
+        assert LevelProgress.query.filter_by(user_id=city.id).count() == 5
+        old_class = SchoolClass.query.filter_by(name=demo.CLASS_NAME).one()
+    assert demo.SPARE_NAMES[0] not in demo_account_names(app)
+
+    assert delete_class(client, meier, klasse_7b).status_code == 200
+    progress = {}
+    for name in demo.SPARE_NAMES[:2]:
+        token = login(client, name).get_json()["access_token"]
+        assert pass_level(client, token, 1).status_code == 200
+        progress[name] = token
+    assert join_class(client, progress[demo.SPARE_NAMES[1]], old_class.class_code).status_code == 200
+    names = demo_account_names(app)
+    assert not set(demo.SPARE_NAMES[:2]) & set(names) and len(names) == 1 + len(demo.CLASSMATES) + 2
+    before = {name: snapshot(app, name) for name in progress}
+
+    # ohne --reset passiert nichts, --reset ersetzt genau die Konten des abgeschossenen Laufs
+    assert demo.build_demo(app, "neu-5678") is None
+    assert demo.build_demo(app, "neu-5678", reset=True)["students"] == len(demo.CLASSMATES) + 2
+    with app.app_context():
+        assert User.query.count() == 1 + 2 + 1 + len(demo.CLASSMATES) + 2
+        for name in progress:
+            assert User.query.filter_by(username=name).one().class_id is None
+    for name, snap in before.items():
+        assert snapshot(app, name) == snap
+        assert login(client, name).status_code == 200
+
+
+def test_demo_stops_for_real_teacher_named_like_the_demo_teacher(app, client):
+    import demo
+    # eine echte Lehrkraft hieß vor der Reservierung von ".demo" schon lehrkraft.demo (direkt in der
+    # Datenbank), mit echter Klasse und echtem Schüler: demo.py darf sie nicht für die Demo-Lehrkraft halten
+    with app.app_context():
+        db.session.add(User(username=demo.TEACHER, password_hash=generate_password_hash("geheim123"),
+                            role="teacher"))
+        db.session.commit()
+    token = login(client, demo.TEACHER).get_json()["access_token"]
+    real_class = client.post("/api/teacher/classes", json={"name": "Echte 9a"}, headers=auth(token)).get_json()
+    assert register(client, "echter.schueler", class_code=real_class["class_code"]).status_code == 201
+    student_before = snapshot(app, "echter.schueler")
+    with app.app_context():
+        before = User.query.count(), SchoolClass.query.count()
+    for reset in (False, True):
+        with pytest.raises(SystemExit, match=demo.TEACHER):
+            demo.build_demo(app, "probe-1234", reset=reset)
+    with app.app_context():
+        assert (User.query.count(), SchoolClass.query.count()) == before
+        assert User.query.filter_by(username="echter.schueler").one().class_id == real_class["id"]
+    assert snapshot(app, "echter.schueler") == student_before
+    assert login(client, demo.TEACHER).status_code == 200
+
+
+def test_demo_from_older_version_without_records_is_replaced(app, client):
+    import demo
+    from models import DemoAccount
+    # Demo einer älteren Version: keine Einträge in demo_accounts. Sie wird am Zeitraum ihres Laufs
+    # erkannt, auch nachdem die Lehrkraft die Demo-Klasse gelöscht hat (dann über schueler.demo und
+    # stadt.demo), und --reset ersetzt sie vollständig.
+    for delete_demo_class in (False, True):
+        demo.build_demo(app, "probe-1234", reset=True)
+        with app.app_context():
+            DemoAccount.query.delete()
+            db.session.commit()
+            count = User.query.count()
+        if delete_demo_class:
+            teacher, demo_class, _ = demo_class_rows(client, "probe-1234")
+            assert delete_class(client, teacher, demo_class).status_code == 200
+        assert len(demo_account_names(app)) == 1 + len(demo.CLASSMATES) + 2
+        assert demo.build_demo(app, "neu-5678") is None
+        demo.build_demo(app, "neu-5678", reset=True)
+        with app.app_context():
+            assert User.query.count() == count
+            assert DemoAccount.query.count() == count
+        assert login(client, demo.TEACHER, password="neu-5678").status_code == 200

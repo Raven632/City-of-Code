@@ -105,3 +105,10 @@ class LevelProgress(db.Model):
     __table_args__ = (
         db.UniqueConstraint("user_id", "level_id", name="uq_progress"),
     )
+
+
+class DemoAccount(db.Model):
+    """Konten, die demo.py selbst angelegt hat (eine Zeile je Konto). Nur diese löscht demo.py --reset."""
+    __tablename__ = "demo_accounts"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)

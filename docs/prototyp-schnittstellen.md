@@ -186,7 +186,8 @@ Fremdes Gebäude → 404.
 passen, sonst 404 „Klasse nicht gefunden“, ohne Code 400: SQLite vergibt die ID einer gelöschten Klasse neu, und
 ein Tab mit veralteter Liste soll nicht die neue Klasse mit derselben ID löschen. In einer Transaktion bekommen erst alle Konten der Klasse
 `class_id` null, dann wird die Klasse gelöscht. Schülerkonten, Fortschritt und Gebäude bleiben; die Schüler
-spielen ohne Klasse weiter und erscheinen in keiner Liste und keiner CSV mehr. Der Klassencode gilt danach
+spielen ohne Klasse weiter und erscheinen in keiner Liste und keiner CSV, bis sie mit einem neuen Klassencode
+über `POST /api/student/class` („Klasse beitreten“) wieder einer Klasse beitreten. Der Klassencode gilt danach
 nicht mehr (Registrierung → 404 `class_code_wrong`). Antwort (200): `{"id": 4, "unlinked_students": 14}`.
 Fremde oder unbekannte Klasse → 404 „Klasse nicht gefunden“ (wie bei `students` und `export.csv`, damit sich
 fremde IDs nicht erkennen lassen), Schüler → 403. Neue Codes zieht `generate_class_code` zufällig aus

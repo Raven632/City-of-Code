@@ -14,7 +14,7 @@ Die Datenbank speichert drei Arten von Daten:
 
 | Gruppe | Tabellen | Bedeutung |
 |---|---|---|
-| **Nutzer** | `users`, `classes` | Konten von Schülern und Lehrkräften, Klassen mit Klassencode |
+| **Nutzer** | `users`, `classes`, `demo_accounts` | Konten von Schülern und Lehrkräften, Klassen mit Klassencode, Liste der Demo-Konten |
 | **Katalog** | `levels`, `building_types`, `level_unlocks` | Spielinhalte, für alle Spieler gleich, stehen in `catalog.py` und werden beim Start angelegt |
 | **Spielstand** | `level_progress`, `building_instances` | Fortschritt und Stadt eines einzelnen Schülers |
 
@@ -118,6 +118,14 @@ Ein konkretes Gebäude in der Stadt eines Schülers.
 | created_at, updated_at | DateTime | ja | |
 
 Eindeutig: (`user_id`, `building_code`, `instance_number`).
+
+### demo_accounts
+Die Konten, die `demo.py` angelegt hat (Demo-Zugang für Lehrkräfte). `demo.py` trägt jedes Konto in derselben
+Transaktion ein, in der es entsteht, und `demo.py --reset` löscht genau diese Konten, keine anderen.
+
+| Spalte | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| user_id | Integer → users | PK | Demo-Konto; die Zeile verschwindet mit dem Konto (`ON DELETE CASCADE`) |
 
 ---
 

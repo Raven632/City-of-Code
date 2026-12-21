@@ -100,6 +100,11 @@ Table level_progress {
   Note: 'Status wird aus code_passed_at / completed_at berechnet, nicht gespeichert'
 }
 
+Table demo_accounts {
+  user_id integer [pk]
+  Note: 'Konten, die demo.py angelegt hat; nur diese löscht demo.py --reset'
+}
+
 // ---------- Beziehungen ----------
 
 Ref: users.class_id > classes.id
@@ -115,9 +120,12 @@ Ref: building_instances.level_id > levels.id
 Ref: level_progress.user_id > users.id
 Ref: level_progress.level_id > levels.id
 
+Ref: demo_accounts.user_id - users.id [delete: cascade]
+
 TableGroup nutzer {
   users
   classes
+  demo_accounts
 }
 
 TableGroup katalog {

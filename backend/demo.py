@@ -14,13 +14,16 @@ Auf dem Server (im Projektordner, nach dem Aktualisieren des Backends):
     docker compose exec -e DEMO_PASSWORD=... backend python demo.py  # eigenes Passwort
     docker compose exec backend python demo.py --reset               # Demo-Konten neu anlegen
 Lokal im Ordner backend: python demo.py (gleiche Optionen).
-Nur die Demo-Konten werden angefasst (siehe demo_users): die Demo-Lehrkraft und die Schülerkonten,
-die derselbe Lauf von demo.py angelegt hat, auch wenn die Demo-Klasse inzwischen gelöscht wurde.
+Nur die Demo-Konten werden angefasst (siehe demo_users): Jedes Konto, das dieses Skript anlegt, steht
+in derselben Transaktion in der Tabelle demo_accounts, und --reset löscht genau diese Konten, egal in
+welcher Klasse sie inzwischen sind, auch nach einem abgebrochenen oder abgeschossenen Lauf.
 Echte Konten bleiben, auch mit einem Demo-Namen und auch in der Demo-Klasse.
+Demos älterer Versionen (ohne demo_accounts) erkennt legacy_demo_users am Zeitraum ihres Laufs.
 Namen auf ".demo" kann sich auf der Seite niemand registrieren (api/auth.py), nur dieses Skript.
-Gehört trotzdem einer der drei Anmeldenamen schon einem anderen Konto (angelegt vor dieser Regel),
-bricht das Skript ab, bevor es etwas löscht. Ist ein Name aus CLASSMATES vergeben, nimmt das Skript
-einen Ersatznamen aus SPARE_NAMES.
+Gehört trotzdem einer der drei Anmeldenamen einem Konto, das nicht von diesem Skript stammt (angelegt
+vor dieser Regel; bei lehrkraft.demo auch eine Lehrkraft ohne Demo-Klasse und ohne schueler.demo oder
+stadt.demo aus ihrem Lauf), bricht das Skript ab, bevor es etwas löscht. Ist ein Name aus CLASSMATES
+vergeben, nimmt das Skript einen Ersatznamen aus SPARE_NAMES.
 Die Demo-Lehrkraft registriert sich mit ACCESS_CODE (wie jede Lehrkraft), die Demo-Schüler ohne Code.
 Ist ACCESS_CODE nicht gesetzt, gilt nur für diesen Lauf und nur in dieser App-Instanz ein zufälliger
 Code; für alle anderen Lehrkräfte bleibt die Registrierung geschlossen. Ebenso nur für diesen Lauf:
@@ -34,9 +37,11 @@ import secrets
 import sys
 from datetime import timedelta, timezone
 
+from sqlalchemy import event
+
 from app import create_app
 from citymap import get_city_map
-from models import db, User, SchoolClass, BuildingType, BuildingInstance, LevelProgress, utcnow
+from models import db, User, SchoolClass, BuildingInstance, LevelProgress, DemoAccount, utcnow
 
 TEACHER = "lehrkraft.demo"
 PLAYER = "schueler.demo"
@@ -78,7 +83,20 @@ DEMO_NAMES = [TEACHER] + STUDENT_NAMES
 
 
 # So lange darf ein Lauf von demo.py höchstens dauern (lokal etwa 5 Sekunden, auf dem kleinen Server länger).
+# Nur noch für Demos älterer Versionen ohne demo_accounts (legacy_demo_users).
 DEMO_RUN_WINDOW = timedelta(minutes=10)
+
+# Wahr nur, während Api.register ein Konto für die Demo registriert. Dann trägt record_demo_account das
+# neue Konto in derselben Transaktion in demo_accounts ein: Es gibt keinen Moment, in dem ein Konto des
+# Laufs schon besteht, aber noch nicht eingetragen ist. Registrierungen über die Seite laufen in einem
+# anderen Prozess (gunicorn) und werden nie eingetragen.
+_recording = False
+
+
+@event.listens_for(User, "after_insert")
+def record_demo_account(mapper, connection, user):
+    if _recording:
+        connection.execute(DemoAccount.__table__.insert().values(user_id=user.id))
 
 
 def as_utc(dt):
@@ -87,7 +105,8 @@ def as_utc(dt):
 
 
 def run_window(teacher):
-    """Zeitraum, in dem der Lauf von demo.py mit dieser Demo-Lehrkraft seine Konten angelegt hat.
+    """Nur für Demos älterer Versionen: Zeitraum, in dem der Lauf von demo.py mit dieser
+    Demo-Lehrkraft seine Konten angelegt hat.
 
     Beginn: die Demo-Lehrkraft (sie wird als Erstes angelegt). Ende: stadt.demo, das letzte Konto
     eines fertigen Laufs. Ohne stadt.demo im Fenster wurde der Lauf abgebrochen (Fehler, Strg+C,
@@ -102,25 +121,47 @@ def run_window(teacher):
 
 
 def demo_users():
-    """Die Demo-Lehrkraft und die Schülerkonten, die derselbe Lauf von demo.py angelegt hat.
+    """Die Konten der Demo: genau die Konten in demo_accounts (siehe Api.register).
+
+    Andere Konten gehören nie dazu, auch nicht mit einem Demo-Namen, in der Demo-Klasse, ohne Klasse
+    oder während eines Laufs registriert. Nach einem abgebrochenen oder abgeschossenen Lauf stehen dort
+    genau die Konten, die der Lauf schon angelegt hatte. Ohne Einträge stammt eine vorhandene Demo von
+    einer älteren Version von demo.py: dann gilt legacy_demo_users.
+    """
+    recorded = User.query.join(DemoAccount, DemoAccount.user_id == User.id).order_by(User.id).all()
+    return recorded or legacy_demo_users()
+
+
+def is_legacy_demo_teacher(teacher):
+    """Stammt diese Lehrkraft lehrkraft.demo aus einem Lauf einer älteren Version? Ja, wenn sie eine
+    Klasse "Demo-Klasse" hat oder schueler.demo oder stadt.demo im Zeitraum ihres Laufs angelegt wurde
+    (diese Namen vergab schon damals nur demo.py). Eine echte Lehrkraft, die vor der Reservierung von
+    ".demo" so hieß, zählt nicht: Dann bricht build_demo über foreign_name_holders ab."""
+    if SchoolClass.query.filter_by(teacher_id=teacher.id, name=CLASS_NAME).first():
+        return True
+    start = as_utc(teacher.created_at)
+    return any(start <= as_utc(u.created_at) <= start + DEMO_RUN_WINDOW
+               for u in User.query.filter(User.username.in_([PLAYER, CITY]), User.role == "student"))
+
+
+def legacy_demo_users():
+    """Demo einer älteren Version von demo.py (ohne demo_accounts): die Demo-Lehrkraft und die
+    Schülerkonten, die derselbe Lauf angelegt hat.
 
     Ein Schülerkonto mit einem Namen aus STUDENT_NAMES zählt nur, wenn es im Zeitraum des Laufs
     angelegt wurde (run_window) und außerdem
-      - einen Namen auf ".demo" hat (den vergibt nur demo.py; Klasse egal, denn schueler.demo kann
-        nach dem Löschen der Demo-Klasse über "Klasse beitreten" in einer anderen Klasse sein), oder
+      - einen Namen auf ".demo" hat (Klasse egal, denn schueler.demo kann nach dem Löschen der
+        Demo-Klasse über "Klasse beitreten" in einer anderen Klasse sein), oder
       - in einer Klasse der Demo-Lehrkraft ist, oder
       - keine Klasse hat (die Demo-Klasse wurde gelöscht) und der Lauf fertig wurde.
-    Warum echte Konten nie dazugehören:
-      - Wer sich vor dem Lauf registriert hat, ist älter als die Demo-Lehrkraft. Sein Name gilt als
-        vergeben (Ersatzname oder Abbruch vor dem Löschen), auch wenn er später der Demo-Klasse beitritt.
-      - Wer sich nach einem fertigen Lauf registriert, ist jünger als stadt.demo, mit oder ohne Klasse.
-      - Wer sich während eines Laufs mit einem noch freien Demo-Namen registriert, fällt am Ende des
-        Laufs auf (fill_demo): Der Lauf wird zurückgenommen, das Konto bleibt und ist danach älter.
-      - Nach einem abgebrochenen Lauf zählen Konten ohne Klasse nie. In die halb fertige Demo-Klasse
-        kommt niemand: ihr Klassencode wurde nie ausgegeben.
+    Echte Konten, die sich vor dem Lauf oder nach einem fertigen Lauf registriert haben, liegen außerhalb
+    des Zeitraums. Grenze dieser Regel: Wer sich während eines solchen alten Laufs (einige Sekunden) mit
+    einem freien Demo-Namen registriert hat, zählt als Demo-Konto, sobald er in der Demo-Klasse ist
+    oder ohne Klasse und stadt.demo dieses Laufs besteht (auch wenn der Lauf danach abgeschossen wurde).
+    Das erste --reset mit dieser Version ersetzt solche Demos; danach gilt nur noch demo_accounts.
     """
     teacher = User.query.filter_by(username=TEACHER, role="teacher").first()
-    if not teacher:
+    if not teacher or not is_legacy_demo_teacher(teacher):
         return []
     start, end, complete = run_window(teacher)
     class_ids = {c.id for c in SchoolClass.query.filter_by(teacher_id=teacher.id)}
@@ -165,6 +206,7 @@ def remove_users(users):
         return 0
     BuildingInstance.query.filter(BuildingInstance.user_id.in_(ids)).delete(synchronize_session=False)
     LevelProgress.query.filter(LevelProgress.user_id.in_(ids)).delete(synchronize_session=False)
+    DemoAccount.query.filter(DemoAccount.user_id.in_(ids)).delete(synchronize_session=False)
     teacher_ids = [u.id for u in users if u.role == "teacher" and u.username == TEACHER]
     classes = SchoolClass.query.filter(SchoolClass.teacher_id.in_(teacher_ids)).all() if teacher_ids else []
     class_ids = [c.id for c in classes]
@@ -206,11 +248,17 @@ class Api:
         return response.get_json()
 
     def register(self, name, password, role, class_code=None):
-        """Registrieren: Lehrkräfte mit dem Code dieser App-Instanz (ACCESS_CODE), Schüler ohne Code."""
+        """Registrieren: Lehrkräfte mit dem Code dieser App-Instanz (ACCESS_CODE), Schüler ohne Code.
+        Das neue Konto steht in derselben Transaktion in demo_accounts (record_demo_account)."""
+        global _recording
         body = {"name": name, "password": password, "role": role, "class_code": class_code}
         if role == "teacher":
             body["access_code"] = self.app.config.get("ACCESS_CODE")
-        result = self.call("POST", "/auth/register", body=body)
+        _recording = True
+        try:
+            result = self.call("POST", "/auth/register", body=body)
+        finally:
+            _recording = False
         self.created.append(result["id"])
         return result["access_token"]
 
@@ -337,11 +385,16 @@ def fill_demo(app, api, password, rng, names):
         user.last_active_at = None if days is None else now - timedelta(days=days, hours=rng.randint(1, 8))
     db.session.commit()
 
-    # Hat sich während des Laufs jemand mit einem noch freien Demo-Namen registriert, läge sein Konto im
-    # Zeitraum des Laufs und zählte später als Demo-Konto. Dann den Lauf zurücknehmen (build_demo entfernt
-    # nur die Konten dieses Laufs); beim nächsten Lauf ist das Konto älter und damit geschützt.
+    # Hat sich während des Laufs jemand mit einem noch freien Demo-Namen registriert, egal in welcher
+    # Klasse und mit welcher Rolle, liegt sein Konto im Zeitraum des Laufs. Für diese Version ist das
+    # harmlos (demo_users zählt nur demo_accounts), aber eine Version ohne demo_accounts (Zurückrollen)
+    # hielte es später für ein Demo-Konto, sobald es ohne Klasse oder in der Demo-Klasse ist. Deshalb den
+    # Lauf zurücknehmen (build_demo entfernt nur die Konten dieses Laufs); beim nächsten Lauf ist das
+    # Konto älter als die Demo-Lehrkraft und damit auch nach der alten Regel geschützt.
     created = set(api.created)
-    others = sorted(u.username for u in demo_users() if u.id not in created)
+    start, end = as_utc(db.session.get(User, api.created[0]).created_at), utcnow()
+    others = sorted(u.username for u in User.query.filter(User.username.in_(STUDENT_NAMES))
+                    if u.id not in created and start <= as_utc(u.created_at) <= end)
     if others:
         raise SystemExit("Abbruch: Während des Laufs hat sich jemand mit einem Demo-Namen registriert ("
                          + ", ".join(others) + "). Die Demo wurde wieder entfernt, dieses Konto bleibt. "
@@ -382,8 +435,8 @@ Betreff: City of Code – Zugang zum Prototyp
 
 Guten Tag,
 
-hier ist der Zugang zu City of Code, unserem Python-Lernspiel. Es ist ein
-Prototyp mit den ersten 5 Missionen.
+hier ist der Zugang zu City of Code, unserem Python-Lernspiel. Es ist
+ein Prototyp mit den ersten 5 Missionen.
 
 Adresse:              {SITE}
 Code für Lehrkräfte:  {code}
@@ -391,8 +444,9 @@ Code für Lehrkräfte:  {code}
                       Schüler; Groß- und Kleinschreibung zählt)
 
 Demo-Konten, Passwort für alle drei: {password}
-  {TEACHER:<15} Lehrkraft mit der Klasse „{CLASS_NAME}“ ({result["students"]} Schülerinnen
-                  und Schüler, {len(CLASSMATES)} davon mit Beispiel-Fortschritt)
+  {TEACHER:<15} Lehrkraft mit der Klasse „{CLASS_NAME}“
+                  ({result["students"]} Schülerinnen und Schüler, {len(CLASSMATES)} davon mit
+                  Beispiel-Fortschritt)
   {PLAYER:<15} neues Schülerkonto, beginnt bei Mission 1
   {CITY:<15} alle 5 Missionen gelöst, fertige Stadt
 
@@ -408,7 +462,8 @@ oben rechts.
 
 Ein kurzes Video mit einem Rundgang ist angehängt.
 
-Über eine Rückmeldung freuen wir uns, eine Antwort auf diese Nachricht genügt.
+Über eine Rückmeldung freuen wir uns, eine Antwort auf diese
+Nachricht genügt.
 
 Viele Grüße
 Ihr City-of-Code-Team
