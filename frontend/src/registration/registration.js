@@ -2,6 +2,7 @@ import { router } from "../core/router.js";
 import { t, getLanguage, setLanguage } from "../core/language.js";
 import { api, homePage } from "../core/api.js";
 import { brandHTML } from "../components/logo.js";
+import { ICONS } from "../components/icons.js";
 import { createCityModel } from "../components/cityModel.js";
 import "../styles/auth.css";
 
@@ -77,7 +78,7 @@ export function showRegistration(app) {
                             <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
                             <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
                         </div>
-                        <button type="button" class="btn btn-ghost btn-sm" data-start>${t("ui_home")}</button>
+                        <button type="button" class="btn btn-sm au-back" data-start aria-label="${t("ui_home")}">${ICONS.arrowLeft}<span>${t("ui_home")}</span></button>
                     </div>
                 </div>
             </header>

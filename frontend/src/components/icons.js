@@ -16,6 +16,7 @@ export const ICONS = {
     hammer: svg('<path d="M9.5 2.5 13.5 6.5 11.8 8.2 7.8 4.2z"/><path d="M8.6 5 2.5 11.1a1.3 1.3 0 0 0 1.9 1.9L10.5 7"/>'),
     chevronDown: svg('<path d="M4 6l4 4 4-4"/>'),
     chevronLeft: svg('<path d="M10 3.5 5.5 8l4.5 4.5"/>'),
+    arrowLeft: svg('<path d="M13 8H3.5M7.5 4 3.5 8l4 4"/>'),
     chevronRight: svg('<path d="M6 3.5 10.5 8 6 12.5"/>'),
     plus: svg('<path d="M8 3v10M3 8h10"/>'),
     minus: svg('<path d="M3 8h10"/>'),

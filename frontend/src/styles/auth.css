@@ -135,7 +135,9 @@
 
 @media (max-width: 560px) {
     .ui-auth .au-header-inner { padding: 0 16px; }
-    .ui-auth .au-header [data-start] { display: none; }
+    /* Handy: nur der Pfeil, als quadratische Schaltfläche (Text bleibt für Screenreader im aria-label) */
+    .ui-auth .au-back { width: 32px; padding: 0; justify-content: center; }
+    .ui-auth .au-back span { display: none; }
     .ui-auth .au-main { max-width: none; padding: 32px 16px; }
     /* Handy: Bild als flacher Streifen, nur mit Beschriftung */
     /* unten bündig: so fällt der leere Himmel über dem Modell weg, nicht die Grundplatte */
