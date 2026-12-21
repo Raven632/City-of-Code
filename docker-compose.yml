@@ -27,10 +27,12 @@ services:
     environment:
       # leer = der Server erzeugt einen zufälligen Schlüssel und speichert ihn im Volume
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
-      # Zugangscode vom Team für jede Registrierung (Prototyp); leer = Registrierung geschlossen
+      # Code vom Team, nur für die Registrierung von Lehrkräften; leer = für Lehrkräfte geschlossen
       ACCESS_CODE: ${ACCESS_CODE:-}
       # alter Name, wird nur gelesen, wenn ACCESS_CODE leer ist
       TEACHER_CODE: ${TEACHER_CODE:-}
+      # closed = auch Schüler können sich nicht mehr registrieren (Notschalter); leer = offen
+      STUDENT_REGISTRATION: ${STUDENT_REGISTRATION:-}
     volumes:
       - db-data:/app/instance
     healthcheck:

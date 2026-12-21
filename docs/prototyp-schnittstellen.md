@@ -97,16 +97,19 @@ Gelb (gültig, aber ungünstig) wird nur im Frontend angezeigt und blockiert nic
 
 Bestehend: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
 `POST|GET /api/teacher/classes`, `GET /api/teacher/classes/<id>/students`,
-`DELETE /api/teacher/classes/<id>`.
+`DELETE /api/teacher/classes/<id>`, `POST /api/student/class`.
 
-`POST /api/auth/register` mit `{name, password, role, access_code, class_code?}`: Im Prototyp brauchen
-beide Rollen `access_code` = `ACCESS_CODE` des Servers (Groß- und Kleinschreibung zählt).
-Er wird zuerst geprüft, vor Klassencode und Namen. Schüler
-können zusätzlich `class_code` angeben (Groß- und Kleinschreibung egal): gültig = Klasse, leer oder
-fehlend = Konto ohne Klasse (`class_id` null), falsch = 404 „Klassencode ungültig“. Lehrkräfte treten
-keiner Klasse bei. Die Antwort (201) enthält `class_id`. Fehler mit Kürzel `code`:
-`access_code_missing` (400), `access_code_wrong` (403), `registration_closed` (403, kein Code auf dem
-Server), `class_code_wrong` (404).
+`POST /api/auth/register` mit `{name, password, role, access_code?, class_code?}`: Zuerst wird `role`
+geprüft: nur genau `student` oder `teacher`, sonst 400. Lehrkräfte brauchen
+`access_code` = `ACCESS_CODE` des Servers (Groß- und Kleinschreibung zählt). Er wird danach geprüft,
+vor dem Namen. Schüler brauchen keinen Code; ein mitgeschicktes `access_code` wird bei ihnen nicht
+beachtet. Schüler können `class_code` angeben (Groß- und Kleinschreibung egal): gültig = Klasse, leer
+oder fehlend = Konto ohne Klasse (`class_id` null), falsch = 404 „Klassencode ungültig“ (vor der
+Namensprüfung). Ohne Klasse lässt sich der Klassencode später im Spiel nachtragen (`POST /student/class`). Lehrkräfte treten keiner Klasse bei. Die Antwort (201) enthält `class_id`. Fehler mit
+Kürzel `code`: `access_code_missing` (400), `access_code_wrong` (403), `registration_closed` (403,
+kein Code auf dem Server; nur für Lehrkräfte), `student_registration_closed` (403, Notschalter
+`STUDENT_REGISTRATION=closed`; nur für Schüler), `class_code_wrong` (404), `name_reserved` (400, Name
+endet auf `.demo`; diese Namen vergibt nur `demo.py`), `name_taken` (409, Name vergeben).
 
 ### Schüler (`/api/student`, nur Rolle `student`, sonst 403 `{"error": "Kein Zugriff"}`)
 
@@ -114,7 +117,7 @@ Server), `class_code_wrong` (404).
 
 ```json
 {
-  "user": {"id": 2, "username": "Khalil", "city_name": "Nova City", "coins": 50},
+  "user": {"id": 2, "username": "Khalil", "city_name": "Nova City", "coins": 50, "class_id": 1},
   "levels": [
     {"number": 1, "title": "Systemstart", "chapter": 1, "week": 1, "coin_reward": 25,
      "status": "completed", "attempts": 3,
@@ -137,6 +140,13 @@ Server), `class_code_wrong` (404).
 - `buildings[].x/y` = `null`, wenn noch nicht platziert.
 - `modules[].solved` = Level mit `code_passed_at`; `completed` = Level mit `completed_at` (A09 zeigt `solved/total`).
 - `current_level` = kleinste Levelnummer, die nicht `completed` ist; `null`, wenn alles fertig.
+- `user.class_id` = `null`: ohne Klasse; das Frontend zeigt dann „Klasse beitreten“ im Menü oben rechts.
+
+`POST /class` – Body `{"class_code": "PALFCU"}` (getrimmt, Groß- und Kleinschreibung egal): Konto ohne
+Klasse tritt einer Klasse bei (auch nach „Klasse löschen“). Antwort (200) `{"class_id": 4, "class_name": "HBFI 12"}`.
+Schon in einer Klasse → 409 `already_in_class` (vor der Codeprüfung, ein Wechsel ist nicht möglich),
+kein Code → 400 `class_code_missing`, falscher Code → 404 `class_code_wrong`. nginx begrenzt den Pfad
+mit eigenem Limit (60 sofort, danach 30 pro Minute und IP).
 
 `POST /levels/<n>/attempt` – zählt einen Fehlversuch (`attempts += 1`, legt Fortschritt an).
 Antwort `{"attempts": 4}`. `locked` → 409.

@@ -1,7 +1,7 @@
 # Einladung zum Ausprobieren (Text für die Lehrkraft)
 
 Ausführlichere Fassung des Textes, den `demo.py` ausgibt (zusätzlich mit Rundgang und Hinweisen zu den
-Daten). Es wird nur einer der beiden Texte gesendet. Vor dem Senden ‹Zugangscode› und ‹Passwort›
+Daten). Es wird nur einer der beiden Texte gesendet. Vor dem Senden ‹Code für Lehrkräfte› und ‹Passwort›
 ersetzen: Beides steht in der Ausgabe von `demo.py` (siehe docs/deploy.ru.md, Abschnitt „Бета: что
 отправить учителю“, Schritt 2). Das Video `City-of-Code-Rundgang.mp4` anhängen.
 
@@ -21,7 +21,7 @@ wir möchten Ihnen City of Code zeigen, unser Lernspiel für den Informatikunter
    - `lehrkraft.demo` – Lehrerbereich mit der „Demo-Klasse“ (14 Schülerinnen und Schüler mit unterschiedlichem Stand)
    - `schueler.demo` – neues Schülerkonto, beginnt bei Mission 1
    - `stadt.demo` – alle 5 Missionen gelöst, fertige Stadt
-2. Mit einem eigenen Konto: Auf der Startseite „Registrieren“ wählen und den Zugangscode ‹Zugangscode› eingeben (Groß- und Kleinschreibung zählt). Als Lehrkraft können Sie eine Klasse anlegen. Schülerinnen und Schüler brauchen ebenfalls den Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei der Registrierung zusätzlich den Klassencode Ihrer Klasse ein. Wer schon ein Konto hat, trägt den Klassencode im Spiel über das Menü oben rechts ein.
+2. Mit einem eigenen Konto: Auf der Startseite „Registrieren“ wählen, bei „Ich bin“ „Lehrkraft“ anklicken und den Code für Lehrkräfte ‹Code für Lehrkräfte› eingeben (Groß- und Kleinschreibung zählt). Diesen Code brauchen nur Sie, nicht Ihre Schülerinnen und Schüler. Danach legen Sie eine Klasse an und bekommen einen Klassencode. Schülerinnen und Schüler registrieren sich nur mit Benutzername und Passwort. Damit sie in Ihrer Übersicht erscheinen, geben sie den Klassencode bei der Registrierung ein oder später im Spiel über das Menü oben rechts.
 
 Benutzernamen bitte klein schreiben. Lehrer- und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel in einem privaten Fenster. Am besten geht es mit einem aktuellen Browser auf einem Computer oder Laptop.
 

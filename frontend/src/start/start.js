@@ -49,7 +49,7 @@ export function showStart(app) {
                             <h1>${t("ui_lp_title")}</h1>
                             <p class="lp-lead">${t("ui_lp_lead")}</p>
                             <div class="lp-actions">${heroActions}</div>
-                            ${loggedIn ? "" : `<p class="lp-access">${t("ui_lp_access")}</p>`}
+                            <p class="lp-access">${t("ui_lp_access")}</p>
                         </div>
                         <div class="lp-hero-model" data-model></div>
                     </div>

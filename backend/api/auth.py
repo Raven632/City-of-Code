@@ -34,6 +34,9 @@ def me():
 # wie eine mit falschem Passwort, und man kann vergebene Namen nicht an der Zeit erkennen.
 DUMMY_PASSWORD_HASH = generate_password_hash("city-of-code-dummy")
 
+# Endung der Demo-Konten (lehrkraft.demo, schueler.demo, stadt.demo); nur demo.py darf sie vergeben
+DEMO_SUFFIX = ".demo"
+
 
 def request_data():
     """JSON-Body als dict; alles andere (Liste, Text, kaputtes JSON) zählt als leer."""
@@ -58,23 +61,23 @@ def error_response(message, code, status):
 
 
 def check_access_code(given):
-    """None, wenn der Zugangscode stimmt; sonst die Fehlerantwort.
+    """None, wenn der Code für Lehrkräfte stimmt; sonst die Fehlerantwort.
 
-    Prototyp: alle (Lehrkräfte und Schüler) registrieren sich mit einem gemeinsamen Code vom
-    Team (ACCESS_CODE, app.py). Ohne Code auf dem Server ist die Registrierung für alle
-    geschlossen; vorhandene Konten melden sich weiter an. Vergleich in konstanter Zeit.
+    Nur Lehrkräfte brauchen diesen Code vom City-of-Code-Team (ACCESS_CODE, app.py);
+    Schülerinnen und Schüler registrieren sich ohne Code. Ohne Code auf dem Server ist nur die
+    Registrierung für Lehrkräfte geschlossen; vorhandene Konten melden sich weiter an.
+    Vergleich in konstanter Zeit.
     """
     expected = current_app.config.get("ACCESS_CODE") or ""
     if not expected:
-        return error_response("Die Registrierung ist zurzeit geschlossen. "
-                              "Vorhandene Konten können sich weiter anmelden.",
+        return error_response("Die Registrierung für Lehrkräfte ist zurzeit geschlossen.",
                               "registration_closed", 403)
     given = ("" if given is None else str(given)).strip()
     if not given:
-        return error_response("Bitte den Zugangscode eingeben.", "access_code_missing", 400)
+        return error_response("Bitte den Code für Lehrkräfte eingeben.", "access_code_missing", 400)
     # surrogatepass: auch Eingaben mit einzelnen Surrogaten lassen sich vergleichen (und passen nie)
     if not hmac.compare_digest(given.encode("utf-8", "surrogatepass"), expected.encode("utf-8", "surrogatepass")):
-        return error_response("Der Zugangscode stimmt nicht. Groß- und Kleinschreibung zählt.",
+        return error_response("Der Code für Lehrkräfte stimmt nicht. Groß- und Kleinschreibung zählt.",
                               "access_code_wrong", 403)
     return None
 
@@ -98,15 +101,28 @@ def find_class(value):
 def register():
     data = request_data()
 
-    # Zuerst der Zugangscode (für beide Rollen), erst danach Klassencode und Namensprüfung:
-    # ohne Code lässt sich nicht herausfinden, welche Namen oder Klassencodes es gibt.
-    error = check_access_code(data.get("access_code"))
-    if error:
-        return error
+    # TODO 2: если role не "student" и не "teacher" -> 400
+    # Die Rolle wird genau einmal gelesen und sofort geprüft. Die Prüfung des Codes für Lehrkräfte
+    # hängt an genau diesem Wert: "Teacher" oder " teacher" sind keine Rolle und legen nichts an.
+    role = data.get("role")
+    if role not in ("student", "teacher"):
+        return jsonify({"error": "role muss student oder teacher sein"}), 400
+
+    # Lehrkräfte: zuerst der Code vom Team, erst danach die Namensprüfung, damit sich ohne Code
+    # nicht herausfinden lässt, welche Namen es gibt. Schüler registrieren sich ohne Code;
+    # ein mitgeschicktes access_code wird bei ihnen nicht beachtet. Für Notfälle lässt sich
+    # die Registrierung für Schüler auf dem Server schließen (STUDENT_REGISTRATION=closed, app.py).
+    if role == "teacher":
+        error = check_access_code(data.get("access_code"))
+        if error:
+            return error
+    elif current_app.config.get("STUDENT_REGISTRATION_CLOSED") and not current_app.config.get("DEMO_SETUP"):
+        return error_response("Die Registrierung für Schüler ist zurzeit geschlossen. "
+                              "Vorhandene Konten können sich weiter anmelden.",
+                              "student_registration_closed", 403)
 
     name = clean_text(data.get("name"))
     password = data.get("password") if isinstance(data.get("password"), str) else ""
-    role = data.get("role")
 
     if name is None or clean_text(password) is None:
         return jsonify({"error": "Ungültige Zeichen im Benutzernamen oder Passwort"}), 400
@@ -122,11 +138,6 @@ def register():
     if len(password) < 6:
         return jsonify({"error": "Das Passwort braucht mindestens 6 Zeichen"}), 400
 
-    # TODO 2: если role не "student" и не "teacher" -> 400
-
-    if role not in ("student", "teacher"):
-        return jsonify({"error": "role muss student oder teacher sein"}), 400
-
     # Schüler: Klassencode ist freiwillig. Ohne Code ein Konto ohne Klasse (class_id NULL),
     # ein falscher Code ist ein Fehler (kein Tippfehler wird stillschweigend übergangen).
     school_class = None
@@ -136,10 +147,16 @@ def register():
         if error:
             return error
 
+    # Namen auf ".demo" gehören den Demo-Konten (demo.py). Sonst könnte jemand ohne Code
+    # "lehrkraft.demo" als Schüler belegen, und demo.py bräche ab.
+    if name.lower().endswith(DEMO_SUFFIX) and not current_app.config.get("DEMO_SETUP"):
+        return error_response("Benutzernamen mit .demo am Ende sind für die Demo reserviert",
+                              "name_reserved", 400)
+
     # TODO 3: если User с таким username уже есть -> 409
 
     if User.query.filter_by(username=name).first():
-        return jsonify({"error": "Benutzername bereits vergeben"}), 409
+        return error_response("Benutzername bereits vergeben", "name_taken", 409)
 
     user = User(username=name, password_hash=generate_password_hash(password), role=role)
 

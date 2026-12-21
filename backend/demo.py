@@ -14,15 +14,19 @@ Auf dem Server (im Projektordner, nach dem Aktualisieren des Backends):
     docker compose exec -e DEMO_PASSWORD=... backend python demo.py  # eigenes Passwort
     docker compose exec backend python demo.py --reset               # Demo-Konten neu anlegen
 Lokal im Ordner backend: python demo.py (gleiche Optionen).
-Nur die Demo-Konten werden angefasst: die Demo-Lehrkraft, Konten mit Demo-Namen in ihren Klassen und,
-falls die Lehrkraft die Demo-Klasse gelöscht hat, Konten mit Demo-Namen ohne Klasse, die demo.py im selben
-Lauf wie die Demo-Lehrkraft angelegt hat (siehe demo_users).
-Gehört ein Demo-Name schon einem anderen Konto, bricht das Skript ab, ohne etwas zu ändern.
-Die Demo-Konten registrieren sich mit ACCESS_CODE (wie alle anderen auch). Ist er nicht gesetzt, gilt nur
-für diesen Lauf und nur in dieser App-Instanz ein zufälliger Code; für alle anderen bleibt die
-Registrierung geschlossen.
+Nur die Demo-Konten werden angefasst (siehe demo_users): die Demo-Lehrkraft und die Schülerkonten,
+die derselbe Lauf von demo.py angelegt hat, auch wenn die Demo-Klasse inzwischen gelöscht wurde.
+Echte Konten bleiben, auch mit einem Demo-Namen und auch in der Demo-Klasse.
+Namen auf ".demo" kann sich auf der Seite niemand registrieren (api/auth.py), nur dieses Skript.
+Gehört trotzdem einer der drei Anmeldenamen schon einem anderen Konto (angelegt vor dieser Regel),
+bricht das Skript ab, bevor es etwas löscht. Ist ein Name aus CLASSMATES vergeben, nimmt das Skript
+einen Ersatznamen aus SPARE_NAMES.
+Die Demo-Lehrkraft registriert sich mit ACCESS_CODE (wie jede Lehrkraft), die Demo-Schüler ohne Code.
+Ist ACCESS_CODE nicht gesetzt, gilt nur für diesen Lauf und nur in dieser App-Instanz ein zufälliger
+Code; für alle anderen Lehrkräfte bleibt die Registrierung geschlossen. Ebenso nur für diesen Lauf:
+Namen auf ".demo" und Schüler-Registrierung trotz STUDENT_REGISTRATION=closed.
 
-Am Ende steht ein fertiger Text für die Lehrkraft (Adresse, Zugangscode, Demo-Konten, Passwort).
+Am Ende steht ein fertiger Text für die Lehrkraft (Adresse, Code für Lehrkräfte, Demo-Konten, Passwort).
 """
 import os
 import random
@@ -56,6 +60,9 @@ CLASSMATES = [
     ("lina.zimmermann", 0, "trying", 2),
     ("luca.braun", 0, None, 9),
 ]
+# Ersatz, falls ein Name aus CLASSMATES schon einem echten Konto gehört (normale Namen ohne ".demo")
+SPARE_NAMES = ["tim.krause", "lara.fischer", "finn.weber", "marie.lange", "max.schulz", "clara.vogel",
+               "leon.hartmann", "ida.kraus", "moritz.frank", "greta.berger", "anton.roth", "nele.peters"]
 CITY_NAMES = ["Neustadt", "Codeburg", "Pythonia", "Nova City", "Bitstadt", "Lindenau"]
 
 
@@ -63,8 +70,11 @@ def readable_password():
     return "-".join(secrets.token_hex(2) for _ in range(3))
 
 
-DEMO_NAMES = [TEACHER, PLAYER, CITY] + [name for name, *_ in CLASSMATES]
-STUDENT_NAMES = set(DEMO_NAMES) - {TEACHER}
+LOGIN_NAMES = [TEACHER, PLAYER, CITY]
+CLASSMATE_NAMES = [name for name, *_ in CLASSMATES]
+# alle Namen, die ein Demo-Schülerkonto haben kann (welche Ersatznamen ein Lauf nimmt, ändert sich)
+STUDENT_NAMES = [PLAYER, CITY] + CLASSMATE_NAMES + SPARE_NAMES
+DEMO_NAMES = [TEACHER] + STUDENT_NAMES
 
 
 # So lange darf ein Lauf von demo.py höchstens dauern (lokal etwa 5 Sekunden, auf dem kleinen Server länger).
@@ -76,57 +86,87 @@ def as_utc(dt):
     return dt.replace(tzinfo=timezone.utc) if dt is not None and dt.tzinfo is None else dt
 
 
-def demo_users(classless=True):
-    """Nur echte Demo-Konten: die Demo-Lehrkraft und Konten mit Demo-Namen in ihren Klassen.
+def run_window(teacher):
+    """Zeitraum, in dem der Lauf von demo.py mit dieser Demo-Lehrkraft seine Konten angelegt hat.
 
-    Hat die Lehrkraft die Demo-Klasse gelöscht, sind die Demo-Schüler ohne Klasse. Konten ohne Klasse
-    mit Demo-Namen zählen nur dann als Demo-Konten, wenn beides gilt:
-      - Sie wurden nach der Demo-Lehrkraft und höchstens DEMO_RUN_WINDOW danach angelegt, also im
-        selben Lauf von demo.py. Ein echtes Konto, das den Namen vorher hatte, ist älter. Mit ihm bricht
-        demo.py ab und legt die Lehrkraft gar nicht erst an.
-      - Der Demo-Satz ist vollständig: Jeder Schülername aus DEMO_NAMES gehört einem Schülerkonto in
-        einer Klasse der Lehrkraft oder einem solchen Konto ohne Klasse. Ein fertiger Lauf legt alle
-        Namen an. Ein abgebrochener Lauf (Fehler, Strg+C, abgeschossener Prozess) nicht; dann zählen
-        Konten ohne Klasse als fremd, und demo.py bricht ab, statt sie zu löschen. So kann ein echter
-        Schüler, der sich nach einem abgebrochenen Lauf einen noch freien Demo-Namen nimmt, nie als
-        Demo-Konto gelöscht werden.
-      - Ein Name, der später frei wird (etwa wenn ein Demo-Konto gelöscht wird) und dann von jemand
-        anderem registriert wird, liegt außerhalb des Fensters und bleibt geschützt.
-    classless=False: nur die Konten in den Klassen (Aufräumen nach einem abgebrochenen Lauf, siehe build_demo).
+    Beginn: die Demo-Lehrkraft (sie wird als Erstes angelegt). Ende: stadt.demo, das letzte Konto
+    eines fertigen Laufs. Ohne stadt.demo im Fenster wurde der Lauf abgebrochen (Fehler, Strg+C,
+    abgeschossener Prozess); dann gilt höchstens DEMO_RUN_WINDOW. Rückgabe: (Beginn, Ende, fertig).
+    """
+    start = as_utc(teacher.created_at)
+    latest = start + DEMO_RUN_WINDOW
+    for city in User.query.filter_by(username=CITY, role="student"):
+        if start <= as_utc(city.created_at) <= latest:
+            return start, as_utc(city.created_at), True
+    return start, latest, False
+
+
+def demo_users():
+    """Die Demo-Lehrkraft und die Schülerkonten, die derselbe Lauf von demo.py angelegt hat.
+
+    Ein Schülerkonto mit einem Namen aus STUDENT_NAMES zählt nur, wenn es im Zeitraum des Laufs
+    angelegt wurde (run_window) und außerdem
+      - einen Namen auf ".demo" hat (den vergibt nur demo.py; Klasse egal, denn schueler.demo kann
+        nach dem Löschen der Demo-Klasse über "Klasse beitreten" in einer anderen Klasse sein), oder
+      - in einer Klasse der Demo-Lehrkraft ist, oder
+      - keine Klasse hat (die Demo-Klasse wurde gelöscht) und der Lauf fertig wurde.
+    Warum echte Konten nie dazugehören:
+      - Wer sich vor dem Lauf registriert hat, ist älter als die Demo-Lehrkraft. Sein Name gilt als
+        vergeben (Ersatzname oder Abbruch vor dem Löschen), auch wenn er später der Demo-Klasse beitritt.
+      - Wer sich nach einem fertigen Lauf registriert, ist jünger als stadt.demo, mit oder ohne Klasse.
+      - Wer sich während eines Laufs mit einem noch freien Demo-Namen registriert, fällt am Ende des
+        Laufs auf (fill_demo): Der Lauf wird zurückgenommen, das Konto bleibt und ist danach älter.
+      - Nach einem abgebrochenen Lauf zählen Konten ohne Klasse nie. In die halb fertige Demo-Klasse
+        kommt niemand: ihr Klassencode wurde nie ausgegeben.
     """
     teacher = User.query.filter_by(username=TEACHER, role="teacher").first()
     if not teacher:
         return []
-    class_ids = [c.id for c in SchoolClass.query.filter_by(teacher_id=teacher.id)]
-    students = User.query.filter(User.username.in_(DEMO_NAMES), User.role == "student",
-                                 User.class_id.in_(class_ids)).all() if class_ids else []
-    if not classless:
-        return [teacher] + students
-    start = as_utc(teacher.created_at)
-    without_class = [u for u in User.query.filter(User.username.in_(DEMO_NAMES), User.role == "student",
-                                                  User.class_id.is_(None))
-                     if start <= as_utc(u.created_at) <= start + DEMO_RUN_WINDOW]
-    if {u.username for u in students + without_class} != STUDENT_NAMES:
-        return [teacher] + students
-    return [teacher] + students + without_class
+    start, end, complete = run_window(teacher)
+    class_ids = {c.id for c in SchoolClass.query.filter_by(teacher_id=teacher.id)}
+    students = [u for u in User.query.filter(User.username.in_(STUDENT_NAMES), User.role == "student")
+                if start <= as_utc(u.created_at) <= end
+                and (u.username in LOGIN_NAMES or u.class_id in class_ids
+                     or (complete and u.class_id is None))]
+    return [teacher] + students
 
 
 def foreign_name_holders():
-    """Demo-Namen, die schon anderen (echten) Konten gehören – diese werden nie gelöscht."""
+    """Anmeldenamen der Demo (lehrkraft.demo usw.), die schon anderen Konten gehören.
+    Diese Konten werden nie gelöscht. Neu registrieren lassen sich solche Namen nicht mehr."""
     own = {u.id for u in demo_users()}
-    return sorted(u.username for u in User.query.filter(User.username.in_(DEMO_NAMES)) if u.id not in own)
+    return sorted(u.username for u in User.query.filter(User.username.in_(LOGIN_NAMES)) if u.id not in own)
 
 
-def remove_demo(classless=True):
-    """Löscht nur die Demo-Konten, ihre Klasse, Fortschritte und Gebäude."""
-    users = demo_users(classless)
+def classmate_names(own_ids=()):
+    """Namen für die Beispiel-Schüler. Gehört ein Name schon einem anderen Konto, kommt ein Ersatz
+    aus SPARE_NAMES. Konten in own_ids (die alten Demo-Konten, die gleich gelöscht werden) zählen
+    nicht als vergeben. Läuft vor dem Löschen, damit ein Abbruch hier nichts ändert."""
+    taken = {u.username for u in User.query.filter(User.username.in_(CLASSMATE_NAMES + SPARE_NAMES))
+             if u.id not in own_ids}
+    spares = [name for name in SPARE_NAMES if name not in taken]
+    names = []
+    for name in CLASSMATE_NAMES:
+        if name not in taken:
+            names.append(name)
+        elif spares:
+            names.append(spares.pop(0))
+        else:
+            raise SystemExit("Abbruch: zu viele Namen der Demo-Klasse sind vergeben (nichts geändert): "
+                             + ", ".join(sorted(taken)))
+    return names
+
+
+def remove_users(users):
+    """Löscht genau diese Konten mit Fortschritt und Gebäuden, dazu die Klassen der Demo-Lehrkraft,
+    falls sie dabei ist. Andere Konten in diesen Klassen verlieren nur die Klasse."""
     ids = [u.id for u in users]
     if not ids:
         return 0
     BuildingInstance.query.filter(BuildingInstance.user_id.in_(ids)).delete(synchronize_session=False)
     LevelProgress.query.filter(LevelProgress.user_id.in_(ids)).delete(synchronize_session=False)
-    teacher = next((u for u in users if u.username == TEACHER), None)
-    classes = SchoolClass.query.filter_by(teacher_id=teacher.id).all() if teacher else []
+    teacher_ids = [u.id for u in users if u.role == "teacher" and u.username == TEACHER]
+    classes = SchoolClass.query.filter(SchoolClass.teacher_id.in_(teacher_ids)).all() if teacher_ids else []
     class_ids = [c.id for c in classes]
     # Konten anderer Personen, die sich in die Demo-Klasse eingetragen haben, verlieren nur die Klasse
     if class_ids:
@@ -144,12 +184,19 @@ def remove_demo(classless=True):
     return len(users)
 
 
+def remove_demo():
+    """Löscht nur die Demo-Konten (demo_users), ihre Klassen, Fortschritte und Gebäude."""
+    return remove_users(demo_users())
+
+
 class Api:
     """Ruft die echte API auf (Flask-Testclient), damit alle Spielregeln gelten."""
 
     def __init__(self, app):
         self.app = app
         self.client = app.test_client()
+        # IDs der Konten, die dieser Lauf angelegt hat (nur sie werden nach einem Fehler entfernt)
+        self.created = []
 
     def call(self, method, path, token=None, body=None, expect=(200, 201)):
         headers = {"Authorization": f"Bearer {token}"} if token else {}
@@ -159,10 +206,13 @@ class Api:
         return response.get_json()
 
     def register(self, name, password, role, class_code=None):
-        """Registrieren mit dem Zugangscode dieser App-Instanz (ACCESS_CODE)."""
-        body = {"name": name, "password": password, "role": role, "class_code": class_code,
-                "access_code": self.app.config.get("ACCESS_CODE")}
-        return self.call("POST", "/auth/register", body=body)["access_token"]
+        """Registrieren: Lehrkräfte mit dem Code dieser App-Instanz (ACCESS_CODE), Schüler ohne Code."""
+        body = {"name": name, "password": password, "role": role, "class_code": class_code}
+        if role == "teacher":
+            body["access_code"] = self.app.config.get("ACCESS_CODE")
+        result = self.call("POST", "/auth/register", body=body)
+        self.created.append(result["id"])
+        return result["access_token"]
 
 
 def place_all(app, api, token, rng):
@@ -233,40 +283,43 @@ def build_demo(app, password, reset=False, seed=7):
         existing = demo_users()
         if existing and not reset:
             return None
-        # vor dem Löschen prüfen, damit bei einem Abbruch auch die alten Demo-Konten bleiben
+        # alles prüfen, bevor etwas gelöscht wird: bei einem Abbruch bleiben auch die alten Demo-Konten
         taken = foreign_name_holders()
         if taken:
             raise SystemExit("Abbruch: Diese Namen gehören schon anderen Konten (nichts geändert): " + ", ".join(taken))
+        names = classmate_names({u.id for u in existing})
         if existing:
-            remove_demo()
+            remove_users(existing)
+        api = Api(app)
         try:
-            return create_demo(app, password, rng)
+            return create_demo(app, api, password, rng, names)
         except BaseException:
-            # nichts Halbfertiges zurücklassen, auch nicht bei Strg+C. Alles, was dieser Lauf angelegt
-            # hat, steht in der Demo-Klasse; ein Konto ohne Klasse mit Demo-Namen hat sich währenddessen
-            # jemand anderes registriert (daran ist der Lauf gescheitert) und bleibt.
+            # nichts Halbfertiges zurücklassen, auch nicht bei Strg+C. Entfernt wird nur, was dieser Lauf
+            # selbst angelegt hat (api.created); wer sich währenddessen registriert hat, bleibt.
             db.session.rollback()
-            remove_demo(classless=False)
+            remove_users(User.query.filter(User.id.in_(api.created)).all())
             raise
 
 
-def create_demo(app, password, rng):
-    """Ohne ACCESS_CODE gilt für diesen Lauf ein zufälliger Code, nur in dieser App-Instanz;
-    danach ist alles wieder wie vorher (Registrierung für alle anderen geschlossen)."""
-    before = app.config.get("ACCESS_CODE")
-    app.config["ACCESS_CODE"] = before or secrets.token_hex(16)
+def create_demo(app, api, password, rng, names):
+    """Ohne ACCESS_CODE gilt für diesen Lauf ein zufälliger Code, nur in dieser App-Instanz.
+    DEMO_SETUP erlaubt nur für diesen Lauf Namen auf ".demo" und Schüler trotz
+    STUDENT_REGISTRATION=closed. Danach ist alles wieder wie vorher."""
+    before = app.config.get("ACCESS_CODE"), app.config.get("DEMO_SETUP")
+    app.config["ACCESS_CODE"] = before[0] or secrets.token_hex(16)
+    app.config["DEMO_SETUP"] = True
     try:
-        return fill_demo(app, Api(app), password, rng)
+        return fill_demo(app, api, password, rng, names)
     finally:
-        app.config["ACCESS_CODE"] = before
+        app.config["ACCESS_CODE"], app.config["DEMO_SETUP"] = before
 
 
-def fill_demo(app, api, password, rng):
+def fill_demo(app, api, password, rng, names):
     teacher_token = api.register(TEACHER, password, "teacher")
     school_class = api.call("POST", "/teacher/classes", teacher_token, {"name": CLASS_NAME})
     code = school_class["class_code"]
 
-    for i, (name, completed, after, days) in enumerate(CLASSMATES):
+    for i, (name, (_, completed, after, days)) in enumerate(zip(names, CLASSMATES)):
         token = api.register(name, secrets.token_urlsafe(16), "student", code)
         play(app, api, token, completed, after, rng, CITY_NAMES[i % len(CITY_NAMES)])
 
@@ -276,13 +329,23 @@ def fill_demo(app, api, password, rng):
 
     # letzte Aktivität wie in einer echten Klasse verteilen (die API setzt sie sonst auf "jetzt")
     now = utcnow()
-    activity = {name: days for name, _, _, days in CLASSMATES}
+    activity = {name: days for name, (_, _, _, days) in zip(names, CLASSMATES)}
     activity[PLAYER] = None
     activity[CITY] = 0
     for user in User.query.filter(User.username.in_(list(activity))).all():
         days = activity[user.username]
         user.last_active_at = None if days is None else now - timedelta(days=days, hours=rng.randint(1, 8))
     db.session.commit()
+
+    # Hat sich während des Laufs jemand mit einem noch freien Demo-Namen registriert, läge sein Konto im
+    # Zeitraum des Laufs und zählte später als Demo-Konto. Dann den Lauf zurücknehmen (build_demo entfernt
+    # nur die Konten dieses Laufs); beim nächsten Lauf ist das Konto älter und damit geschützt.
+    created = set(api.created)
+    others = sorted(u.username for u in demo_users() if u.id not in created)
+    if others:
+        raise SystemExit("Abbruch: Während des Laufs hat sich jemand mit einem Demo-Namen registriert ("
+                         + ", ".join(others) + "). Die Demo wurde wieder entfernt, dieses Konto bleibt. "
+                         "Bitte demo.py noch einmal starten.")
 
     return {"class_code": code, "students": len(CLASSMATES) + 2}
 
@@ -307,9 +370,10 @@ def teacher_message(password, result, access_code):
     note = ""
     if not access_code:
         note = ("Hinweis für das Team: ACCESS_CODE fehlt oder erfüllt die Regel nicht (mindestens 10 Zeichen,\n"
-                "nur Buchstaben, Ziffern, Bindestriche), die Registrierung ist geschlossen.\n"
-                "Vor dem Senden ACCESS_CODE in .env setzen, das Backend neu starten und ‹Zugangscode› ersetzen.\n\n")
-    code = access_code or "‹Zugangscode›"
+                "nur Buchstaben, Ziffern, Bindestriche), die Registrierung für Lehrkräfte ist geschlossen\n"
+                "(Schüler können sich weiter registrieren). Vor dem Senden ACCESS_CODE in .env setzen,\n"
+                "das Backend neu starten und ‹Code für Lehrkräfte› ersetzen.\n\n")
+    code = access_code or "‹Code für Lehrkräfte›"
     line = "-" * 72
     return f"""
 {note}Text für die Lehrkraft (zwischen den Linien kopieren):
@@ -321,9 +385,10 @@ Guten Tag,
 hier ist der Zugang zu City of Code, unserem Python-Lernspiel. Es ist ein
 Prototyp mit den ersten 5 Missionen.
 
-Adresse:      {SITE}
-Zugangscode:  {code}
-              (für eigene Konten; Groß- und Kleinschreibung zählt)
+Adresse:              {SITE}
+Code für Lehrkräfte:  {code}
+                      (nur für Sie, nicht für Ihre Schülerinnen und
+                      Schüler; Groß- und Kleinschreibung zählt)
 
 Demo-Konten, Passwort für alle drei: {password}
   {TEACHER:<15} Lehrkraft mit der Klasse „{CLASS_NAME}“ ({result["students"]} Schülerinnen
@@ -331,11 +396,13 @@ Demo-Konten, Passwort für alle drei: {password}
   {PLAYER:<15} neues Schülerkonto, beginnt bei Mission 1
   {CITY:<15} alle 5 Missionen gelöst, fertige Stadt
 
-Sie können auch ein eigenes Konto anlegen: „Registrieren“, Rolle Lehrkraft,
-mit dem Zugangscode. Schülerinnen und Schüler brauchen ebenfalls den
-Zugangscode. Damit sie in Ihrer Klassenübersicht erscheinen, geben sie bei
-der Registrierung zusätzlich den Klassencode Ihrer Klasse ein. Wer schon ein
-Konto hat, trägt den Klassencode im Spiel über das Menü oben rechts ein.
+Sie können auch ein eigenes Konto anlegen: „Registrieren“, bei „Ich bin“
+„Lehrkraft“ wählen und den Code für Lehrkräfte eingeben.
+
+Schülerinnen und Schüler brauchen nur Benutzername und Passwort. Damit
+sie in Ihrer Übersicht erscheinen, geben sie den Klassencode Ihrer
+Klasse bei der Registrierung ein oder später im Spiel über das Menü
+oben rechts.
 
 Ein kurzes Video mit einem Rundgang ist angehängt.
 
