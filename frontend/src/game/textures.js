@@ -71,6 +71,10 @@ const MODEL_WATER_MIX = 0.5;
 export const TREE_KEYS = ["tree_round_a", "tree_round_b", "tree_round_c", "tree_birch", "tree_pine_a", "tree_pine_b", "bush_a", "bush_b", "bush_c", "tuft"];
 const CAR_COLORS = [0xa8574c, 0x5d7291, 0xe9e6df, 0x5f7a62];
 export const CAR_KEYS = CAR_COLORS.flatMap((c, i) => [`car_${i}_x`, `car_${i}_y`]);
+// Fahrende Autos: Bild je Fahrtrichtung 0..3 (+x, +y, -x, -y). "x" zeigt die Front (+x), "y" das Heck (fährt nach -y);
+// dazu die beiden Gegenrichtungen mit Rücklicht bzw. Scheinwerfer an der sichtbaren Stirnseite.
+export const CAR_DIR_KEYS = ["x", "yp", "xn", "y"];
+export const BIKE_VARIANTS = 4;
 const WATER_KEYS = new Set();      // Texturen, die im Modell Wasser bleiben (nur blasser); der Wasserfall wird weiß
 const modelKey = key => `${key}_model`;
 
@@ -876,18 +880,42 @@ export function createTextures(scene) {
         });
     });
 
-    // Autos (geparkt), entlang x oder y, 4 Farben
+    // Autos (geparkt und fahrend), entlang x oder y, 4 Farben; Licht von links wie alles andere (nicht gespiegelt)
     CAR_COLORS.forEach((c, i) => {
         carTexture(scene, `car_${i}_x`, c, "x");
         carTexture(scene, `car_${i}_y`, c, "y");
+        carTexture(scene, `car_${i}_xn`, c, "x", -1);
+        carTexture(scene, `car_${i}_yp`, c, "y", 1);
     });
+
+    // Radfahrer: Rad mit Fahrer im Stil der Bürger (gleicher Maßstab, CITIZEN_SCALE), 4 Varianten × 4 Richtungen
+    SPRITE_ORIGIN.bike = [BIKE_OX / BIKE_W, BIKE_OY / BIKE_H];
+    for (let i = 0; i < BIKE_VARIANTS; i++) {
+        for (let d = 0; d < 4; d++) sprite(scene, `bike_${i}_${d}`, BIKE_W, BIKE_H, ctx => drawBike(ctx, i, d));
+    }
+    // Scheinwerferlicht nachts: weicher, warmer Fleck auf der Fahrbahn vor dem Auto (additiv), entlang x bzw. y
+    for (const axis of ["x", "y"]) {
+        sprite(scene, `beam_${axis}`, BEAM_W, BEAM_H, ctx => {
+            const ux = axis === "x" ? 1 : -1;
+            // Einheitskreis -> Ellipse auf dem Boden: lange Achse entlang der Fahrtrichtung
+            ctx.setTransform(ctx.getTransform().multiply(new DOMMatrix([ux * TW / 2 * 0.2, TH / 2 * 0.2, -ux * TW / 2 * 0.075, TH / 2 * 0.075, BEAM_W / 2, BEAM_H / 2])));
+            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+            g.addColorStop(0, "rgba(255,226,160,0.9)");
+            g.addColorStop(0.55, "rgba(255,214,140,0.45)");
+            g.addColorStop(1, "rgba(255,206,130,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+        });
+    }
 
     buildSpriteAtlas(scene, spriteDefs);
     spriteDefs = null;
 }
 
-// Auto, Mittelpunkt = Ursprung. dir "x": Längsachse entlang x
-function carTexture(scene, key, color, dir) {
+// Auto, Mittelpunkt = Ursprung. dir "x": Längsachse entlang x. facing: Richtung der Front entlang der Achse
+// (Standard wie bisher: "x" fährt nach +x, "y" nach -y). Sichtbar ist nur die Stirnseite bei +x bzw. +y:
+// dort Scheinwerfer, wenn die Front dorthin zeigt, sonst Rücklichter.
+function carTexture(scene, key, color, dir, facing = dir === "x" ? 1 : -1) {
     const w = 46, h = 28;
     const ox = 18, oy = 16;        // Rasterpunkt (0,0) = Mitte des Autos
     SPRITE_ORIGIN[key] = [ox / w, oy / h];
@@ -902,17 +930,90 @@ function carTexture(scene, key, color, dir) {
         const wheel = (x, y) => p.fill(p.rect(x - 0.035, y - 0.012, x + 0.035, y + 0.012, 0.3), 0x2c2f33);
         if (dir === "x") { wheel(x0 + 0.08, y1); wheel(x1 - 0.08, y1); } else { wheel(x1, y1 - 0.08); wheel(x1, y0 + 0.08); }
         p.box(x0, y0, x1, y1, 1.2, 4.2, color, { edges: false, ao: 0.05 });
-        // Kabine
-        const [cx0, cx1, cy0, cy1] = dir === "x" ? [x0 + 0.12, x1 - 0.1, y0 + 0.012, y1 - 0.012] : [x0 + 0.012, x1 - 0.012, y0 + 0.12, y1 - 0.1];
+        // Kabine (etwas zum Heck hin, die Motorhaube ist länger)
+        const back = facing > 0 ? 0.12 : 0.1, front = facing > 0 ? 0.1 : 0.12;
+        const [cx0, cx1, cy0, cy1] = dir === "x" ? [x0 + back, x1 - front, y0 + 0.012, y1 - 0.012] : [x0 + 0.012, x1 - 0.012, y0 + 0.12, y1 - 0.1];
         const glass = 0x4f6070;
         p.fill(p.wallY(cy1, cx0, cx1, 4.2, 7), lit(glass, "left"));
         p.fill(p.wallX(cx1, cy0, cy1, 4.2, 7), lit(glass, "right"));
         p.fill(p.rect(cx0, cy0, cx1, cy1, 7), lit(color, "top"));
         p.line(p.P(cx0, cy1, 7), p.P(cx1, cy1, 7), 0xffffff, 0.35, 0.6);
-        // Scheinwerfer/Rücklicht
-        if (dir === "x") p.fill(p.wallX(x1, y0 + 0.01, y1 - 0.01, 2.6, 3.4), 0xf5eccf);
-        else p.fill(p.wallY(y1, x0 + 0.01, x1 - 0.01, 2.6, 3.4), 0xc65b52);
+        // Scheinwerfer (Front sichtbar) bzw. Rücklicht (Heck sichtbar) an der sichtbaren Stirnseite
+        const lamp = facing > 0 ? 0xf5eccf : 0xc65b52;
+        if (dir === "x") p.fill(p.wallX(x1, y0 + 0.01, y1 - 0.01, 2.6, 3.4), lamp);
+        else p.fill(p.wallY(y1, x0 + 0.01, x1 - 0.01, 2.6, 3.4), lamp);
     }, RB);
+}
+
+// ---------------------------------------------------------------------------
+// Radfahrer, gezeichnet im Maßstab der Bürger (die Szene stellt beide mit CITIZEN_SCALE dar). Fahrtrichtung d:
+// 0 = +x (zum Betrachter, rechts unten), 1 = +y (links unten), 2 = -x, 3 = -y (vom Betrachter weg).
+// Fußpunkt (Mitte zwischen den Rädern am Boden) = Ursprung. Rahmen und Fahrer als feine Linien, Licht von links.
+// ---------------------------------------------------------------------------
+const BIKE_W = 22, BIKE_H = 16, BIKE_OX = 9, BIKE_OY = 14;
+const BEAM_W = 30, BEAM_H = 16;
+const BIKE_FRAMES = [0x4a5a6e, 0x7a4a44, 0x4f6a55, 0x3a3d42];
+const BIKE_SHIRTS = [0xb0715f, 0x5f7896, 0xc9a24f, 0xe6e1d6];
+const BIKE_PANTS = [0x3f4856, 0x55606e, 0x4a4f57, 0x6b5a48];
+const BIKE_SKIN = [0xe0ac79, 0xf1c9a0, 0x8d5524, 0xf6dcc0];
+const BIKE_HAIR = [0x3b2f28, 0xb48a4e, 0x1f1d1c, 0x6b4a2f];
+function drawBike(ctx, variant, d) {
+    const K = TW / 2 / 0.75;                       // Bürger-Maßstab: Raster -> Bildpunkte
+    const along = d % 2 === 0, sign = d < 2 ? 1 : -1;
+    // Punkt im Raster: a = entlang der Fahrtrichtung (Felder), c = quer (Felder), z = Höhe (Bildpunkte)
+    const P = (a, c, z) => {
+        const u = along ? a * sign : -c * sign, v = along ? c * sign : a * sign;
+        return [BIKE_OX + (u - v) * K, BIKE_OY + (u + v) * K / 2 - z];
+    };
+    const ln = (pts, color, width, alpha = 1) => {
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = css(color);
+        ctx.lineWidth = width;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    };
+    const R = 2.1, hub = 0.055, wr = 0.034;
+    const frame = BIKE_FRAMES[variant], shirt = BIKE_SHIRTS[variant], pants = BIKE_PANTS[variant];
+    // weicher Schatten nach rechts (wie bei den Bürgern)
+    soft(ctx, 0.35, () => {
+        ctx.strokeStyle = css(SHADOW_RGB, 0.28);
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        const a = P(-hub, 0, 0), b = P(hub, 0, 0);
+        ctx.beginPath(); ctx.moveTo(Math.min(a[0], b[0]) + 0.5, BIKE_OY); ctx.lineTo(Math.max(a[0], b[0]) + 7, BIKE_OY - 1.1); ctx.stroke();
+    });
+    const wheel = ac => {
+        const pts = [];
+        for (let k = 0; k <= 16; k++) { const t = k / 16 * Math.PI * 2; pts.push(P(ac + Math.cos(t) * wr, 0, R + Math.sin(t) * R)); }
+        ln(pts, 0x2c2f33, 0.55);
+    };
+    wheel(-hub);
+    wheel(hub);
+    const seat = P(-0.022, 0, 5.4), bb = P(0, 0, 2.5), head = P(0.04, 0, 5.6), bar = P(0.046, 0, 6.3);
+    // Fahrer zuerst das abgewandte Bein (dunkler), dann Rahmen, dann der Rest
+    const hip = P(-0.016, 0, 5.9), shoulder = P(0.012, 0, 9.0);
+    ln([hip, P(0.012, -0.01, 4.3), P(0.004, -0.012, 2.4)], shade(pants, 0.78), 1.0);
+    ln([P(-hub, 0, R), seat, bb, P(-hub, 0, R)], frame, 0.6);
+    ln([bb, head, P(hub, 0, R)], frame, 0.6);
+    ln([seat, head], frame, 0.6);
+    ln([P(0.046, -0.018, 6.3), P(0.046, 0.018, 6.3)], 0x2c2f33, 0.55);
+    ln([hip, P(0.018, 0.01, 4.4), P(-0.004, 0.012, 2.8)], pants, 1.05);
+    // Oberkörper leicht nach vorn geneigt, Arm zum Lenker
+    ln([hip, shoulder], shirt, 2.2);
+    ln([P(0.006, 0, 8.8), bar], shade(shirt, 0.82), 0.8);
+    // Kopf: zum Betrachter (d = 0, 1) Gesicht mit Haaransatz, vom Betrachter weg Hinterkopf
+    const h = P(0.02, 0, 10.4);
+    ctx.fillStyle = css(BIKE_SKIN[variant]);
+    ctx.beginPath(); ctx.arc(h[0], h[1], 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = css(BIKE_HAIR[variant]);
+    ctx.beginPath();
+    if (d < 2) ctx.arc(h[0], h[1] - 0.35, 1.2, Math.PI, 0);
+    else ctx.arc(h[0], h[1] - 0.1, 1.25, 0, Math.PI * 2);
+    ctx.fill();
 }
 
 // ---------------------------------------------------------------------------

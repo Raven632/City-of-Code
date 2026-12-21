@@ -5,14 +5,13 @@
 // Die Leinwand rendert in Geräteauflösung (devicePixelRatio, höchstens 2). Kamera-Zoom = logischer Zoom × dpr,
 // alle Zoomwerte in den öffentlichen Methoden (focusTile, zoomBy, ...) sind logisch wie bisher.
 import Phaser from "phaser";
-import { createTextures, buildingTexture, buildingAnchors, footprintTexture, waterfallTexture, signPanel, iso, mix, modelTexture, MODEL_WHITE, TW, TH, S, R, SPRITE_ORIGIN, SPRITES, SIGN, RB, WATERFALL_FRAMES } from "./textures.js";
+import { createTextures, buildingTexture, buildingAnchors, footprintTexture, waterfallTexture, signPanel, iso, mix, modelTexture, MODEL_WHITE, TW, TH, S, R, SPRITE_ORIGIN, SPRITES, SIGN, RB, WATERFALL_FRAMES, CAR_DIR_KEYS, BIKE_VARIANTS } from "./textures.js";
 import { describeGround, buildGroundAtlas, buildWaterField, triangulateCells, outlineCells, GROUND_ORIGIN_Y, WATER_PX } from "./ground.js";
 import { BUILDINGS } from "./buildings.js";
-import { occupiedCells } from "./cityMap.js";
+import { occupiedCells, nearestZoneGrid } from "./cityMap.js";
 import { createPlacementSession } from "./placementRules.js";
+import { createTraffic, lifeFor, vehicleDepth, pedestrianDepth, ROAD, PATH } from "./traffic.js";
 
-const WALKABLE_GROUND = new Set(["plaza"]);
-const WALKABLE = new Set(["road", "bridge", "path", "pier"]);
 const SEA = new Set(["water", "water_deep"]);
 const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 2.2;
@@ -37,8 +36,9 @@ const DRAG_EDGE = 40;                     // Ziehen auf dem Handy: Randstreifen 
 const DRAG_EDGE_SPEED = 0.2;              // ... in dem die Karte nachfährt (CSS-Pixel je ms bei vollem Tempo)
 const LABEL_RES = 3;                      // Auflösung der Bezirksschilder (Leinwand)
 const LABEL_DEPTH = GHOST_TOP + 5;        // Bezirksschilder auch über einem ungültigen Ghost lesbar
-const CARS_PER_ZONE = 5;                  // geparkte Autos je offenem Bezirk (höchstens)
-const CITIZEN_SCALE = 0.75;               // Bürger etwa 1,75 m (siehe textures.js)
+const CITIZEN_SCALE = 0.75;               // Bürger und Radfahrer etwa 1,75 m (siehe textures.js)
+const LIFE_FADE = UNLOCK_MS / 1000;       // neue Fahrzeuge blenden so lange ein (s)
+const WALK_BOB = 0.3;                     // Gehen: kaum sichtbares Wippen (Welt-Pixel), kein Hüpfen
 // Gebäudekörper sortieren minimal vor ihrem Feld-Tiefenwert: Bäume und Laternen direkt rechts oder vor dem Gebäude
 // (gleicher Tiefenwert) stehen dann sicher davor
 const BUILDING_BIAS = -1;
@@ -48,32 +48,8 @@ const MAP_FONT = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-se
 const hash = (x, y) => Math.abs((x * 73856093) ^ (y * 19349663)) % 1000;
 const whenIdle = fn => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
 const depthOf = (x, y, w = 1, h = 1) => (x + y + w + h - 1) * TH / 2;
-
-// Bezirk je Feld; Felder ohne Bezirk (Platz, Straßenstummel, Strand) zählen zum nächstgelegenen Bezirk
-function nearestZoneGrid(map) {
-    const { width, height } = map;
-    const area = new Int32Array(width * height);
-    const queue = [];
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const z = map.zoneOf(x, y);
-            area[y * width + x] = z;
-            if (z) queue.push(y * width + x);
-        }
-    }
-    for (let i = 0; i < queue.length; i++) {
-        const c = queue[i], x = c % width, y = (c - x) / width;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const nx = x + dx, ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-            const j = ny * width + nx;
-            if (area[j]) continue;
-            area[j] = area[c];
-            queue.push(j);
-        }
-    }
-    return area;
-}
+// Prüfpunkte auf dem Scheinwerferfleck (längs, quer in Feldern; der Fleck ist etwa 0.4 × 0.15 Felder groß)
+const BEAM_SAMPLES = [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.05], [0, -0.05]];
 
 // Bezirk je Feld für das Modell gesperrter Bezirke: Felder der Bezirke ab 2, dazu Straßen- und Wegstummel ohne
 // Bezirk, die direkt an einen solchen Bezirk grenzen (sonst endet das Modell mitten auf der Straße), Felsblöcke
@@ -132,7 +108,9 @@ export class CityScene extends Phaser.Scene {
         this.haze = new Map();              // zone -> { parts[], opened } (Rand und blasseres Wasser gesperrter Bezirke)
         this.zoneDim = new Map();           // zone -> { objects[], opened } (Boden und Objekte gesperrter Bezirke als Modell)
         this.carZones = new Set();          // Bezirke, in denen schon Autos parken
-        this.cars = [];
+        this.cars = [];                     // geparkte Autos (Bilder)
+        this.vehicles = [];                 // fahrende Autos und Räder: { agent, sprite, beam, fade }
+        this.traffic = null;                // traffic.js: Spuren, Gehwege, Simulation
         this.reducedMotion = false;         // reduced motion: setzt cityGame.js (core/motion.js)
     }
 
@@ -237,6 +215,9 @@ export class CityScene extends Phaser.Scene {
         // Kacheln gesperrter Bezirke zeigen denselben Ausschnitt aus der Modell-Variante des Atlas.
         const groundInfo = describeGround(map);
         this.groundKind = groundInfo.kind;
+        // Verkehr und Passanten: Fahrspuren, Gehwege und Querungen aus derselben Bodenbeschreibung. Jetzt nur die
+        // Parkplätze; die Netze baut needTraffic nach dem ersten Bild im Leerlauf, sobald es Stadtleben gibt.
+        this.traffic = createTraffic(map, { areaOf: this.areaOf, ground: groundInfo, seed: 1, lazy: true });
         const atlas = buildGroundAtlas(this, groundInfo.specs);
 
         // Wasser: ein weich gezeichnetes Tiefenfeld als EIN Bild unter der Insel (Rasterraum -> Isometrie:
@@ -421,57 +402,28 @@ export class CityScene extends Phaser.Scene {
         }
     }
 
-    // Geparkte Autos am Straßenrand (Maßstab), aus den Kartendaten und immer gleich: nur auf geraden Straßenstücken
-    // neben einem Baugrundstück, nie auf Kreuzungen, Zebrastreifen (Feld vor einer Kreuzung) oder Brücken.
-    // Nur in offenen Bezirken; beim Freischalten kommen die Autos des Bezirks dazu. Geparkt wird nur am Rand zu einem
-    // Grundstück, das im Bild HINTER der Straße liegt (nordwestlich): ein Gebäude dort kann das Auto nie verdecken.
-    parkingSpots(zone) {
-        const map = this.map;
-        const road = (x, y) => map.at("Roads", x, y) === "road";
-        const roadLike = (x, y) => road(x, y) || map.at("Roads", x, y) === "bridge";
-        const count = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => roadLike(x + dx, y + dy)).length;
-        const junction = (x, y) => roadLike(x, y) && count(x, y) >= 3;
-        const lot = (x, y) => map.inside(x, y) && map.isBuildable(x, y) && map.zoneOf(x, y) === zone;
-        const spots = [];
-        for (let y = 1; y < map.height - 1; y++) {
-            for (let x = 1; x < map.width - 1; x++) {
-                // die Straße selbst gehört zum selben Bezirk (sonst läge das Auto unter dem Schleier des Nachbarn)
-                if (!road(x, y) || (this.areaOf && this.areaOf[y * map.width + x] !== zone)) continue;
-                const alongX = road(x - 1, y) && road(x + 1, y) && !roadLike(x, y - 1) && !roadLike(x, y + 1);
-                const alongY = road(x, y - 1) && road(x, y + 1) && !roadLike(x - 1, y) && !roadLike(x + 1, y);
-                if (alongX && !junction(x - 1, y) && !junction(x + 1, y)) {
-                    if (lot(x, y - 1)) spots.push({ x, y, cx: x + 0.5, cy: y + 0.3, dir: "x" });
-                } else if (alongY && !junction(x, y - 1) && !junction(x, y + 1)) {
-                    if (lot(x - 1, y)) spots.push({ x, y, cx: x + 0.3, cy: y + 0.5, dir: "y" });
-                }
-            }
-        }
-        // feste Reihenfolge je Feld (Hash), Abstand mindestens drei Felder
-        spots.sort((a, b) => hash(a.x * 7 + a.cx * 10, a.y * 13 + a.cy * 10) - hash(b.x * 7 + b.cx * 10, b.y * 13 + b.cy * 10) || a.x - b.x || a.y - b.y);
-        const chosen = [];
-        for (const spot of spots) {
-            if (chosen.length >= CARS_PER_ZONE) break;
-            if (chosen.some(c => Math.max(Math.abs(c.x - spot.x), Math.abs(c.y - spot.y)) < 3)) continue;
-            chosen.push(spot);
-        }
-        return chosen;
-    }
-
+    // Geparkte Autos am Bordstein (Maßstab), aus den Kartendaten und immer gleich (Plätze: traffic.js, parkingSpots).
+    // Nur in offenen Bezirken; beim Freischalten kommen die Autos des Bezirks dazu. Die Fahrspur daneben rückt dort
+    // zur Mitte, fahrende Autos und Räder kommen nie hindurch.
     addParkedCars(zone, animate = false) {
         if (this.carZones.has(zone)) return;
         this.carZones.add(zone);
-        for (const spot of this.parkingSpots(zone)) {
-            const q = iso(spot.cx, spot.cy);
-            const key = `car_${hash(spot.x, spot.y) % 4}_${spot.dir}`;
-            const o = SPRITE_ORIGIN[key];
-            const img = this.sprite(q.x, q.y, key).setOrigin(o[0], o[1]).setScale(1 / RB).setDepth((spot.cx + spot.cy + 0.4) * TH / 2);
-            this.worldLayer.add(img);
-            this.cars.push(img);
-            if (animate) {
-                img.setAlpha(0);
-                this.tweens.add({ targets: img, alpha: 1, duration: UNLOCK_MS, ease: "Sine.easeInOut" });
-            }
+        for (const spot of this.traffic.parkedSpots(zone)) this.addParkedCar(spot, hash(spot.x, spot.y) % 4, animate);
+    }
+
+    addParkedCar(spot, color, animate) {
+        const q = iso(spot.cx, spot.cy);
+        const key = `car_${color}_${spot.dir}`;
+        const o = SPRITE_ORIGIN[key];
+        // Tiefe wie früher (Platz lag etwas weiter von der Bordsteinkante): x + y + 1.2
+        const img = this.sprite(q.x, q.y, key).setOrigin(o[0], o[1]).setScale(1 / RB).setDepth((spot.x + spot.y + 1.2) * TH / 2);
+        this.worldLayer.add(img);
+        this.cars.push(img);
+        if (animate) {
+            img.setAlpha(0);
+            this.tweens.add({ targets: img, alpha: 1, duration: UNLOCK_MS, ease: "Sine.easeInOut" });
         }
+        return img;
     }
 
     // Boden oder Objekt in einem gesperrten Bezirk: zeigt die Modell-Variante seiner Textur ("<key>_model",
@@ -743,6 +695,7 @@ export class CityScene extends Phaser.Scene {
 
     updateZones(unlocked, animate) {
         animate = animate && !this.reducedMotion;   // reduced motion: Bezirk sofort offen
+        this.traffic.setUnlocked(unlocked);
         for (const z of unlocked) this.addParkedCars(z, animate);
         for (const [z, haze] of this.haze) {
             const open = unlocked.includes(z);
@@ -1012,7 +965,7 @@ export class CityScene extends Phaser.Scene {
     }
 
     // ------------------------------------------------------------------
-    // Stadtleben: Bürger, Laternen, Ampeln (keine Fahrzeuge in V1)
+    // Stadtleben: Bürger, Autos, Räder (traffic.js), Laternen, Ampeln
     // ------------------------------------------------------------------
 
     updateAmbience(state, firstTime = false) {
@@ -1020,17 +973,9 @@ export class CityScene extends Phaser.Scene {
         const completed = done.length;
         const has = n => done.includes(n);
 
-        // Bürgerzahl wächst mit dem Fortschritt (Production Master, Ambiente-Stufen)
-        let target = 0;
-        if (completed >= 3) target = 4;
-        if (completed >= 4) target = 6;
-        if (completed >= 6) target = 12;
-        if (completed >= 10) target = 18;
-        if (completed >= 11) target = 28;
-        if (completed >= 14) target = 34;
-        if (completed >= 19) target = 44;
-        if (completed >= 20) target = 52;
-        while (this.citizens.length < target) this.spawnCitizen();
+        // Bürger, Autos und Räder wachsen mit dem Fortschritt (Tabelle LIFE in traffic.js)
+        this.life = lifeFor(completed, (state.unlocked_zones || [1]).length);
+        this.syncLife(!firstTime);
 
         // Laternen: ab Level 5 (Energieversorgung) an. Beim Abschluss von Level 5 schaltet sie
         // die Reaktion "power" nacheinander ein, deshalb hier nur beim ersten Laden.
@@ -1040,69 +985,211 @@ export class CityScene extends Phaser.Scene {
         if (has(10) && !this.signals.length) this.placeSignals();
     }
 
-    walkable(x, y) {
-        const map = this.map;
-        if (!map.inside(x, y)) return false;
-        if (!(WALKABLE.has(map.at("Roads", x, y)) || WALKABLE.has(map.at("Paths", x, y)) || WALKABLE_GROUND.has(map.at("Ground", x, y)))) return false;
-        // Bürger bleiben in offenen Bezirken. Felder ohne Bezirk (Platz, Straßenstummel) zählen zum nächsten Bezirk.
-        return (this.state?.unlocked_zones || [1]).includes(this.areaOf ? this.areaOf[y * map.width + x] : map.zoneOf(x, y));
+    // Stadtleben bis zu den Mengen aus this.life. Spuren und Gehwege (traffic.js) entstehen erst, wenn es Leben gibt,
+    // und dann im Leerlauf nach dem ersten Bild (needTraffic); bis dahin wartet alles außer den geparkten Autos.
+    syncLife(animate) {
+        const life = this.life;
+        if (!life || !this.traffic) return;
+        this.updateTraffic(life, animate);
+        if (!this.needTraffic(life)) return;
+        while (this.citizens.length < life.citizens) if (!this.spawnCitizen()) break;
     }
 
-    spawnCitizen() {
-        const map = this.map;
-        // Startpunkte aus der Karte, aber nur in offenen Bezirken; sonst ein begehbares Feld eines offenen Bezirks
-        const spawns = [];
-        for (let y = 0; y < map.height; y++) {
-            for (let x = 0; x < map.width; x++) {
-                if (map.at("Spawnpoints", x, y) && this.walkable(x, y)) spawns.push([x, y]);
+    // true, wenn die Netze stehen; sonst (bei Bedarf) im Leerlauf bauen und dann syncLife (neue blenden ein)
+    needTraffic(life) {
+        const traffic = this.traffic;
+        if (traffic.ready) return true;
+        if (this.trafficPending || !(life.cars || life.bikes || life.citizens)) return false;
+        this.trafficPending = true;
+        whenIdle(() => {
+            if (!this.sys?.isActive() || this.traffic !== traffic) return;
+            traffic.build();
+            this.syncLife(true);
+        });
+        return false;
+    }
+
+    // Fahrzeuge bis zur Zahl aus der Tabelle; neue starten im Bezirk mit dem wenigsten Verkehr (also im gerade
+    // geöffneten) und blenden ein. Reduced motion: keine fahrenden Fahrzeuge, ein paar Autos mehr parken.
+    updateTraffic(life, animate) {
+        if (this.reducedMotion) {
+            // reduced motion: dafür parken ein paar Autos mehr (weitere Plätze, Abstand zwei Felder statt drei),
+            // sofort da wie alles beim Freischalten. Bezirk 1 hat nur zwei solche Plätze (Missionen 1, 2, 3: 1, 2, 2).
+            const extra = this.extraParked ||= [];
+            for (const z of this.traffic.unlocked) {
+                if (extra.length >= life.cars) break;
+                const taken = Object.values(this.traffic.parked).flat().concat(extra);
+                for (const spot of this.traffic.parkingSpotsFor(z, life.cars - extra.length, taken, 2)) {
+                    extra.push(spot);
+                    this.addParkedCar(spot, (extra.length + 1) % 4, false);
+                }
             }
-        }
-        // bei nur ein, zwei offenen Startpunkten kommt jeder zweite Bürger von einem anderen Weg, sonst stehen alle auf einem Feld
-        const n = this.citizens.length;
-        let start = spawns.length >= 3 || n % 2 === 0 ? spawns[n % Math.max(1, spawns.length)] : null;
-        if (!start) {
-            const cells = [];
-            for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (this.walkable(x, y)) cells.push([x, y]);
-            if (!cells.length) return;
-            start = cells[Math.floor(Math.random() * cells.length)];
-        }
-        const p = iso(...start);
-        const o = SPRITE_ORIGIN.citizen;
-        const sprite = this.sprite(p.x, p.y + TH / 2, `citizen_${this.citizens.length % 6}`).setOrigin(o[0], o[1]).setScale(S * CITIZEN_SCALE).setDepth(p.y + TH / 2 + 2);
-        this.worldLayer.add(sprite);
-        const citizen = { sprite, x: start[0], y: start[1], prev: null };
-        this.citizens.push(citizen);
-        sprite.setAlpha(0);
-        this.tweens.add({ targets: sprite, alpha: 1, duration: 500 });
-        this.walk(citizen);
-    }
-
-    walk(citizen) {
-        const options = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-            .map(([dx, dy]) => [citizen.x + dx, citizen.y + dy])
-            .filter(([x, y]) => this.walkable(x, y) && !(citizen.prev && citizen.prev[0] === x && citizen.prev[1] === y));
-        const next = options.length ? options[Math.floor(Math.random() * options.length)] : citizen.prev;
-        if (!next) {
-            // eingeschlossen (z. B. Bezirk noch zu): später noch einmal versuchen
-            this.time.delayedCall(3000, () => { if (citizen.sprite.active) this.walk(citizen); });
             return;
         }
-        citizen.prev = [citizen.x, citizen.y];
-        citizen.x = next[0];
-        citizen.y = next[1];
-        const p = iso(next[0], next[1]);
-        const jitter = (Math.random() - 0.5) * 16;
-        this.tweens.add({
-            targets: citizen.sprite, x: p.x + jitter, y: p.y + TH / 2 + jitter / 3,
-            duration: 2600 + Math.random() * 1200,
-            delay: Math.random() < 0.2 ? 1500 : 0,
-            // Tiefe nur bei sichtbarer Änderung setzen: jedes setDepth lässt die ganze Welt neu sortieren
-            onUpdate: () => {
-                const depth = Math.round(citizen.sprite.y) + 2;
-                if (depth !== citizen.sprite.depth) citizen.sprite.setDepth(depth);
-            },
-            onComplete: () => this.walk(citizen)
-        });
+        if (!this.needTraffic(life)) return;
+        const count = kind => this.vehicles.filter(v => v.agent.kind === kind).length;
+        for (let i = count("car"); i < life.cars; i++) if (!this.addVehicle("car", { color: i % 4 }, animate)) break;
+        for (let i = count("bike"); i < life.bikes; i++) {
+            // jedes zweite Rad auf Wegen, Platz und Steg (wenn es dort offene Wege gibt), sonst auf der Straße
+            const layer = i % 2 ? PATH : ROAD;
+            if (!this.addVehicle("bike", { layer, color: i % BIKE_VARIANTS }, animate) && (layer === ROAD || !this.addVehicle("bike", { layer: ROAD, color: i % BIKE_VARIANTS }, animate))) break;
+        }
+    }
+
+    addVehicle(kind, opts, animate) {
+        const agent = this.traffic.spawnVehicle(kind, opts);
+        if (!agent) return null;
+        let sprite;
+        if (kind === "car") {
+            const key = `car_${opts.color % 4}_${CAR_DIR_KEYS[agent.dir]}`;
+            const o = SPRITE_ORIGIN[key];
+            sprite = this.sprite(0, 0, key).setOrigin(o[0], o[1]).setScale(1 / RB);
+        } else {
+            const o = SPRITE_ORIGIN.bike;
+            sprite = this.sprite(0, 0, `bike_${opts.color % BIKE_VARIANTS}_${agent.dir}`).setOrigin(o[0], o[1]).setScale(S * CITIZEN_SCALE);
+        }
+        this.worldLayer.add(sprite);
+        const entry = { agent, sprite, kind, color: opts.color % 4, dir: agent.dir, beam: null, fade: animate ? 0 : 1 };
+        sprite.setAlpha(entry.fade);
+        this.vehicles.push(entry);
+        this.syncVehicle(entry, 0);
+        return entry;
+    }
+
+    // Passant: Gehweg, Weg, Platz, Steg oder Brücke eines offenen Bezirks; reduced motion: geht sehr langsam
+    spawnCitizen() {
+        const n = this.citizens.length;
+        const ped = this.traffic?.spawnPedestrian({ color: n % 6, slow: this.reducedMotion, spawn: n % 2 === 0 });
+        if (!ped) return null;
+        const o = SPRITE_ORIGIN.citizen;
+        const sprite = this.sprite(0, 0, `citizen_${n % 6}`).setOrigin(o[0], o[1]).setScale(S * CITIZEN_SCALE);
+        this.worldLayer.add(sprite);
+        const citizen = { sprite, ped, x: Math.floor(ped.x), y: Math.floor(ped.y), fade: 0 };
+        sprite.setAlpha(0);
+        this.citizens.push(citizen);
+        this.syncCitizen(citizen, 0);
+        return citizen;
+    }
+
+    // Ein Bild der Welt neu einsortieren, ohne die ganze Welt neu zu sortieren: nur mit den Nachbarn in der Liste
+    // tauschen (bewegte Dinge ändern ihre Tiefe nur wenig). Tiefe wie bei allem anderen: (x + y) * TH / 2.
+    placeDepth(obj, depth) {
+        if (obj._depth === depth) return;
+        obj._depth = depth;
+        const list = this.worldLayer.list;
+        let i = obj.listIndex;
+        if (list[i] !== obj) i = list.indexOf(obj);
+        if (i < 0) return;
+        let j = i;
+        while (j > 0 && list[j - 1]._depth > depth) { list[j] = list[j - 1]; j--; }
+        if (j === i) while (j < list.length - 1 && list[j + 1]._depth < depth) { list[j] = list[j + 1]; j++; }
+        list[j] = obj;
+        obj.listIndex = j;
+    }
+
+    syncVehicle(entry, dt) {
+        const { agent, sprite } = entry;
+        sprite.x = (agent.x - agent.y) * TW / 2;
+        sprite.y = (agent.x + agent.y) * TH / 2;
+        if (agent.dir !== entry.dir) {
+            entry.dir = agent.dir;
+            sprite.setFrame(entry.kind === "car" ? `car_${entry.color}_${CAR_DIR_KEYS[agent.dir]}` : `bike_${entry.color}_${agent.dir}`, false, false);
+        }
+        if (entry.fade < 1) {
+            entry.fade = Math.min(1, entry.fade + dt / LIFE_FADE);
+            sprite.setAlpha(entry.fade);
+        }
+        this.placeDepth(sprite, vehicleDepth(this.traffic, agent, dt) * TH / 2);
+        // Scheinwerfer nur nachts und nur bei Autos: warmer Fleck vor dem Auto über dem Nachtschleier. Er liegt über
+        // der ganzen Welt: wo ein Gebäude davor steht, blendet er aus (beamCover), sonst leuchtet er auf dessen Mauer.
+        if (entry.kind !== "car") return;
+        const night = this.nightOverlay ? this.nightOverlay.alpha / 0.55 : 0;
+        if (night > 0.02) {
+            if (!entry.beam) {
+                entry.beam = this.sprite(0, 0, "beam_x").setDepth(91000).setBlendMode(Phaser.BlendModes.ADD);
+                this.worldLayer.add(entry.beam);
+            }
+            const fx = agent.x + agent.tx * 0.42, fy = agent.y + agent.ty * 0.42;
+            entry.beam.setVisible(true).setFrame(agent.dir % 2 ? "beam_y" : "beam_x", false, false);
+            entry.beam.x = (fx - fy) * TW / 2;
+            entry.beam.y = (fx + fy) * TH / 2;
+            const open = 1 - this.beamCover(fx, fy, agent.tx, agent.ty);
+            entry.beamOpen = entry.beamOpen === undefined || !(dt > 0) ? open : entry.beamOpen + (open - entry.beamOpen) * Math.min(1, dt / 0.15);
+            entry.beam.setAlpha(0.5 * night * entry.fade * entry.beamOpen);
+        } else if (entry.beam?.visible) entry.beam.setVisible(false);
+    }
+
+    // Anteil (0..1) des Lichtflecks bei (fx, fy), den Gebäude davor verdecken: fünf Punkte auf dem Fleck (Mitte, längs
+    // und quer), je Punkt die Gebäude mit größerer Tiefe, deren Bild dort deckend ist (Alpha-Maske der Textur)
+    beamCover(fx, fy, tx, ty) {
+        if (!this.buildingSprites.size) return 0;
+        let covered = 0;
+        for (const [a, b] of BEAM_SAMPLES) {
+            const gx = fx + tx * a - ty * b, gy = fy + ty * a + tx * b;
+            const sx = (gx - gy) * TW / 2, sy = (gx + gy) * TH / 2, depth = (gx + gy) * TH / 2;
+            for (const e of this.buildingSprites.values()) {
+                // nur Gebäude, die im Bild davor liegen (Grundstück reicht weiter nach +x bzw. +y als der Punkt)
+                if (e.x + e.size.width <= gx || e.y + e.size.height <= gy || e.image.depth <= depth) continue;
+                if (this.opaqueAt(e.image, sx, sy)) { covered++; break; }
+            }
+        }
+        return covered / BEAM_SAMPLES.length;
+    }
+
+    // Ist ein Bild an der Weltposition (sx, sy) deckend? Alpha-Maske je Textur in Welt-Pixeln, einmal gelesen.
+    opaqueAt(img, sx, sy) {
+        const w = img.displayWidth, h = img.displayHeight;
+        const u = (sx - img.x) / w + img.originX, v = (sy - img.y) / h + img.originY;
+        if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return false;
+        const mask = this.alphaMask(img.texture.key);
+        if (!mask) return false;
+        const frame = img.frame;
+        const px = Math.floor((frame.cutX + u * frame.cutWidth) / mask.step), py = Math.floor((frame.cutY + v * frame.cutHeight) / mask.step);
+        return mask.data[py * mask.w + px] > 96;
+    }
+
+    alphaMask(key) {
+        const masks = this.alphaMasks ||= new Map();
+        if (masks.has(key)) return masks.get(key);
+        let mask = null;
+        const src = this.textures.get(key)?.getSourceImage();
+        if (src && src.getContext) {
+            const step = RB, w = Math.ceil(src.width / step), h = Math.ceil(src.height / step);
+            const pixels = src.getContext("2d").getImageData(0, 0, src.width, src.height).data;
+            const data = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const sx = Math.min(src.width - 1, x * step + (step >> 1)), sy = Math.min(src.height - 1, y * step + (step >> 1));
+                    data[y * w + x] = pixels[(sy * src.width + sx) * 4 + 3];
+                }
+            }
+            mask = { w, h, step, data };
+        }
+        masks.set(key, mask);
+        return mask;
+    }
+
+    syncCitizen(citizen, dt) {
+        const { ped, sprite } = citizen;
+        const bob = ped.moving && !this.reducedMotion ? -WALK_BOB * Math.sin(ped.phase) ** 2 : 0;
+        sprite.x = (ped.x - ped.y) * TW / 2;
+        sprite.y = (ped.x + ped.y) * TH / 2 + bob;
+        citizen.x = Math.floor(ped.x);
+        citizen.y = Math.floor(ped.y);
+        if (citizen.fade < 1) {
+            citizen.fade = Math.min(1, citizen.fade + dt / 0.5);
+            sprite.setAlpha(citizen.fade);
+        }
+        this.placeDepth(sprite, pedestrianDepth(this.traffic, ped, dt) * TH / 2);
+    }
+
+    // Ein Schritt Stadtleben (aus update); dt in ms. Nicht bei verborgener Seite (dann steht auch Phaser).
+    stepLife(delta) {
+        if (!this.traffic || (typeof document !== "undefined" && document.hidden)) return;
+        const dt = Math.min(delta || 16, 100) / 1000;
+        this.traffic.step(dt);
+        for (const entry of this.vehicles) this.syncVehicle(entry, dt);
+        for (const citizen of this.citizens) this.syncCitizen(citizen, dt);
     }
 
     setLamp(lamp, on, animate = true) {
@@ -1788,6 +1875,7 @@ export class CityScene extends Phaser.Scene {
 
     update(time, delta) {
         this.dragEdgeScroll(delta);
+        this.stepLife(delta);
         // Beschriftungen der Bezirke bleiben bei jedem Zoom gleich groß und lesbar (CSS-Größe)
         const zoom = this.cameras.main.zoom;
         if (zoom !== this.lastZoom) {

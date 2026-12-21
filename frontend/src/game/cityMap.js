@@ -201,3 +201,29 @@ export function findPlacement(map, item, unlockedZones, occupied, prefer = null)
     }
     return candidates[0];
 }
+
+// Bezirk je Feld; Felder ohne Bezirk (Platz, Straßenstummel, Strand) zählen zum nächstgelegenen Bezirk
+export function nearestZoneGrid(map) {
+    const { width, height } = map;
+    const area = new Int32Array(width * height);
+    const queue = [];
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const z = map.zoneOf(x, y);
+            area[y * width + x] = z;
+            if (z) queue.push(y * width + x);
+        }
+    }
+    for (let i = 0; i < queue.length; i++) {
+        const c = queue[i], x = c % width, y = (c - x) / width;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const j = ny * width + nx;
+            if (area[j]) continue;
+            area[j] = area[c];
+            queue.push(j);
+        }
+    }
+    return area;
+}
