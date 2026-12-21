@@ -63,7 +63,9 @@ export default {
     ui_chapter_3_topic: "Schleifen",
     ui_chapter_4_title: "Die intelligente Stadt",
     ui_chapter_4_topic: "Funktionen",
-    ui_start_footer: "Projekt der Friedrich-Dessauer-Schule Limburg von Khalil, Leon und Vladislav",
+    ui_start_footer: "Projekt der Friedrich-Dessauer-Schule Limburg von Khalil, Leon und Vladyslav",
+    ui_lp_about: "Über das Projekt",
+    ui_lp_footer_links: "Weitere Links",
 
     // Anmeldung / Registrierung
     ui_auth_title_login: "Anmelden",

@@ -7,7 +7,13 @@ import { homePage } from "../core/api.js";
 import { brandHTML } from "../components/logo.js";
 import { createCityModel } from "../components/cityModel.js";
 import { skylineTimeline } from "../components/illustrations.js";
+import { ICONS } from "../components/icons.js";
 import "../styles/start.css";
+
+// Projektakte des Teams (Ablauf, Pflichtenheft, Netzplan, Protokolle), von Leon gepflegt, öffnet in neuem Tab
+const PROJECT_URL = "https://city-of-code-codequest.leonbach1.chatgpt.site/";
+const projectLink = cls =>
+    `<a class="${cls}" href="${PROJECT_URL}" target="_blank" rel="noopener">${t("ui_lp_about")}${ICONS.external}</a>`;
 
 // Aufnahmen in public/assets/screens mit ihrer Größe in Pixeln (Breite, Höhe). Jede liegt auf Deutsch
 // (name.webp) und Englisch (name.en.webp), dazu als Handy-Aufnahme (name-mobil.webp, name-mobil.en.webp)
@@ -50,6 +56,7 @@ export function showStart(app) {
                 <div class="lp-wrap lp-nav-inner">
                     ${brandHTML("button")}
                     <div class="lp-nav-right">
+                        ${projectLink("lp-nav-link")}
                         <div class="lang-switch" role="group" aria-label="${t("ui_language")}">
                             <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
                             <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
@@ -149,7 +156,10 @@ export function showStart(app) {
             </main>
 
             <footer class="lp-footer">
-                <div class="lp-wrap">${t("ui_start_footer")}</div>
+                <div class="lp-wrap lp-footer-inner">
+                    <span>${t("ui_start_footer")}</span>
+                    <nav class="lp-footer-links" aria-label="${t("ui_lp_footer_links")}">${projectLink("lp-footer-link")}</nav>
+                </div>
             </footer>
         </div>
     `;

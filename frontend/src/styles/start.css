@@ -125,6 +125,21 @@
 /* ---------- Fußzeile ---------- */
 
 .ui-start .lp-footer { padding: 24px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.ui-start .lp-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.ui-start .lp-footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+
+/* Link zur Projektakte: leiser Textlink mit Pfeil nach außen, oben in der Kopfzeile und unten in der Fußzeile */
+.ui-start .lp-nav-link,
+.ui-start .lp-footer-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--text-2); text-decoration: none;
+    transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+.ui-start .lp-nav-link { height: 32px; padding: 0 8px; margin-right: 8px; border-radius: var(--radius); font-size: 14px; }
+.ui-start .lp-nav-link:hover { color: var(--text); background: var(--surface-hover); }
+.ui-start .lp-footer-link:hover { color: var(--text); }
+.ui-start .lp-nav-link svg,
+.ui-start .lp-footer-link svg { width: 14px; height: 14px; flex: none; }
 
 /* ---------- Ruhiges Einblenden beim Scrollen ---------- */
 
@@ -201,6 +216,8 @@
 }
 /* Schmal: in Lesereihenfolge untereinander – Text, Knöpfe, dann das Modell */
 @media (max-width: 900px) {
+    /* Kopfzeile wird eng: der Projekt-Link bleibt dann nur in der Fußzeile */
+    .ui-start .lp-nav-link { display: none; }
     .ui-start h1 { font-size: 44px; letter-spacing: -0.02em; }
     .ui-start h2 { font-size: 28px; }
     .ui-start .lp-intro, .ui-start .lp-split { grid-template-columns: 1fr; gap: 32px; }
