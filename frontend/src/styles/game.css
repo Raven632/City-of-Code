@@ -60,9 +60,10 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* gemeinsame Oberfläche der schwebenden Fenster */
+/* gemeinsame Oberfläche der schwebenden Fenster: deckend, sonst scheinen helle Teile der Karte (weiße Modell-Bezirke,
+   Bezirksschilder) als Geisterschrift durch */
 .g-goalcard, .g-window, .g-banner, .g-maptools .g-zoom, .g-window-pill {
-    background: rgba(18, 21, 27, .96); border: 1px solid var(--border-strong);
+    background: rgb(18, 21, 27); border: 1px solid var(--border-strong);
     box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
 }
 

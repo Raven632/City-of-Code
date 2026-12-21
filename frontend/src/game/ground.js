@@ -3,29 +3,33 @@
 // Uferlinie, gestrichelte Grundstücksgrenze). Alle Ansichten landen einmalig in EINEM Atlas (Canvas),
 // damit die ganze Fläche in einem Zug gezeichnet wird und keine Kachel eine eigene Kante hat.
 import Phaser from "phaser";
-import { TW, TH, R, iso } from "./textures.js";
+import { TW, TH, R, iso, toModel } from "./textures.js";
 
 // Farben (Tageslicht, gedämpft, keine knalligen Töne). Je Oberfläche genau EIN Grundton:
 // Abwechslung nur über verstreute Halme/Körner im selben Ton, damit keine Kachelkante eine Tonstufe hat.
 export const GROUND_COLORS = {
-    grass: "#a6ba8c",
-    meadow: "#9ab082",
-    lot: "#b7c49c",
-    sand: "#e4dac0",
-    plaza: "#e0dcd3",
-    plazaJoint: "#d1ccc2",
-    path: "#d9d0bb",
+    grass: "#a1b886",
+    meadow: "#96ad7c",
+    lot: "#b8c79c",
+    sand: "#e6dbbd",
+    plaza: "#e2ded5",
+    plazaJoint: "#cfc9bf",
+    path: "#dbd1ba",
     pier: "#c7ad88",
-    pierLine: "#ad9270",
-    asphalt: "#878c92",
-    sidewalk: "#dcd8cf",
-    curb: "#b9b4aa",
+    pierLine: "#a88d6b",
+    asphalt: "#8e9297",
+    sidewalk: "#e1ddd4",
+    curb: "#c9c4ba",
+    curbFace: "#aaa59b",
     parapet: "#ebe8e1",
-    marking: "#f2f0ea",
-    water: ["#a2c3cc", "#8cb3c0", "#7ba4b5"],     // flach, mittel, tief (stufenlos gemischt)
-    shore: "#eef4f2",
-    plan: "#5f7896"
+    marking: "#f4f2ec",
+    water: ["#acd3cf", "#87b8c3", "#6b9db4"],     // flach, mittel, tief (stufenlos gemischt)
+    shore: "#f4f8f6",
+    plan: "#5f7896",
+    plotEdge: "#d9d3c6"
 };
+const SHADOW_CSS = "rgba(42,51,80,";        // gleicher Schattenton wie bei Gebäuden (textures.js)
+const STEP = 1.5;                            // Stufe: Gehweg und Baugrundstück liegen etwas höher (Welt-Pixel)
 const SCATTER_VARIANTS = 3;      // Streumuster je Oberfläche (gleicher Grundton)
 
 const SEA = new Set(["water", "water_deep"]);
@@ -153,9 +157,13 @@ export function describeGround(map) {
     return { tiles, specs, kind: at, depth };
 }
 
-// Zeichnet alle Ansichten in einen Atlas. Rückgabe: Name der Textur
+// Zeichnet alle Ansichten in einen Atlas. Rückgabe: Name der Textur.
+// Dazu "<key>_model" mit denselben Ausschnitten als weißes Modell (gesperrte Bezirke), aus denselben Pixeln auf der
+// CPU umgerechnet: kein Zurücklesen des großen Atlas von der Grafikkarte.
 export function buildGroundAtlas(scene, specs, key = "ground") {
+    const modelKey = `${key}_model`;
     if (scene.textures.exists(key)) scene.textures.remove(key);
+    if (scene.textures.exists(modelKey)) scene.textures.remove(modelKey);
     const cols = Math.floor(2048 / CW);
     const rows = Math.ceil([...specs.values()].filter(spec => !spec.empty).length / cols);
     let height = 256;
@@ -163,6 +171,9 @@ export function buildGroundAtlas(scene, specs, key = "ground") {
     const texture = scene.textures.createCanvas(key, 2048, height);
     const ctx = texture.getContext();
     ctx.clearRect(0, 0, 2048, height);
+    const model = scene.textures.createCanvas(modelKey, 2048, height);
+    const modelCtx = model.getContext();
+    modelCtx.clearRect(0, 0, 2048, height);
     // Jede Ansicht zuerst in eine eigene kleine Leinwand, dort den Rand nach außen fortsetzen (Extrusion),
     // dann in den Atlas. So mischen auch die kleinen Mipmap-Stufen am Kachelrand keine Transparenz ein.
     const cell = document.createElement("canvas");
@@ -176,12 +187,16 @@ export function buildGroundAtlas(scene, specs, key = "ground") {
         const oy = Math.floor(i / cols) * CH;
         cellCtx.clearRect(0, 0, CW, CH);
         drawTile(cellCtx, 0, 0, spec);
-        if (spec.type !== "water") extrude(cellCtx, CW, CH, EXTRUDE);
+        const image = spec.type !== "water" ? extrude(cellCtx, CW, CH, EXTRUDE) : cellCtx.getImageData(0, 0, CW, CH);
         ctx.drawImage(cell, ox, oy);
+        toModel(image.data, false);
+        modelCtx.putImageData(image, ox, oy);
         texture.add(spec.key, 0, ox, oy, CW, CH);
+        model.add(spec.key, 0, ox, oy, CW, CH);
         i++;
     }
     texture.refresh();
+    model.refresh();
     return key;
 }
 
@@ -190,36 +205,58 @@ export function buildGroundAtlas(scene, specs, key = "ground") {
 // Linie weitergeführt. Jedes Pixel bekommt die mittlere Farbe seiner voll deckenden Nachbarn.
 const EXTRUDE = Math.max(2, Math.min(3, R));
 function extrude(ctx, width, height, steps) {
+    // nur die Randpixel je Durchgang (Frontier) und ohne Zwischen-Arrays
     const image = ctx.getImageData(0, 0, width, height);
     const d = image.data;
-    const solid = new Uint8Array(width * height);
-    for (let i = 0; i < width * height; i++) solid[i] = d[i * 4 + 3] === 255 ? 1 : 0;
-    for (let pass = 0; pass <= steps; pass++) {
-        const fill = [];
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                const i = y * width + x;
-                if (solid[i]) continue;
-                let r = 0, g = 0, b = 0, n = 0;
-                for (let dy = -1; dy <= 1; dy++) {
-                    for (let dx = -1; dx <= 1; dx++) {
-                        const nx = x + dx, ny = y + dy;
-                        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                        const j = ny * width + nx;
-                        if (!solid[j]) continue;
-                        r += d[j * 4]; g += d[j * 4 + 1]; b += d[j * 4 + 2]; n++;
-                    }
-                }
-                if (n) fill.push(i, Math.round(r / n), Math.round(g / n), Math.round(b / n));
+    const n = width * height;
+    const solid = new Uint8Array(n);
+    const queued = new Uint8Array(n);
+    for (let i = 0; i < n; i++) solid[i] = d[i * 4 + 3] === 255 ? 1 : 0;
+    let frontier = [];
+    const pushNeighbours = (i, list) => {
+        const x = i % width, y = (i / width) | 0;
+        for (let dy = -1; dy <= 1; dy++) {
+            const ny = y + dy;
+            if (ny < 0 || ny >= height) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if ((!dx && !dy) || nx < 0 || nx >= width) continue;
+                const j = ny * width + nx;
+                if (!solid[j] && !queued[j]) { queued[j] = 1; list.push(j); }
             }
         }
-        for (let k = 0; k < fill.length; k += 4) {
-            const i = fill[k];
-            d[i * 4] = fill[k + 1]; d[i * 4 + 1] = fill[k + 2]; d[i * 4 + 2] = fill[k + 3]; d[i * 4 + 3] = 255;
+    };
+    for (let i = 0; i < n; i++) if (solid[i]) pushNeighbours(i, frontier);
+    const fill = new Int32Array(4 * n);
+    for (let pass = 0; pass <= steps && frontier.length; pass++) {
+        let count = 0;
+        for (const i of frontier) {
+            const x = i % width, y = (i / width) | 0;
+            let r = 0, g = 0, b = 0, k = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= height) continue;
+                for (let dx = -1; dx <= 1; dx++) {
+                    const nx = x + dx;
+                    if ((!dx && !dy) || nx < 0 || nx >= width) continue;
+                    const j = ny * width + nx;
+                    if (!solid[j]) continue;
+                    r += d[j * 4]; g += d[j * 4 + 1]; b += d[j * 4 + 2]; k++;
+                }
+            }
+            if (k) { fill[count * 4] = i; fill[count * 4 + 1] = Math.round(r / k); fill[count * 4 + 2] = Math.round(g / k); fill[count * 4 + 3] = Math.round(b / k); count++; }
+        }
+        const next = [];
+        for (let c = 0; c < count; c++) {
+            const i = fill[c * 4];
+            d[i * 4] = fill[c * 4 + 1]; d[i * 4 + 1] = fill[c * 4 + 2]; d[i * 4 + 2] = fill[c * 4 + 3]; d[i * 4 + 3] = 255;
             solid[i] = 1;
         }
+        for (let c = 0; c < count; c++) pushNeighbours(fill[c * 4], next);
+        frontier = next;
     }
     ctx.putImageData(image, 0, 0);
+    return image;
 }
 
 // --------------------------------------------------------------------------
@@ -279,14 +316,32 @@ function drawTile(ctx, ox, oy, spec) {
             const color = C[spec.type];
             base(color);
             clip();
-            // feine Halme im Grundton, sehr zurückhaltend; nur das Streumuster wechselt je Kachel
             const random = seeded(11 + spec.variant * 37 + spec.type.length * 5);
-            const count = spec.type === "meadow" ? 16 : 10;
-            for (let j = 0; j < count; j++) {
-                const u = 0.08 + random() * 0.84, v = 0.08 + random() * 0.84;
-                rect(u, v, u + 0.05, v + 0.02, j % 2 ? shadeHex(color, 1.05) : shadeHex(color, 0.95), 0.8);
+            if (spec.type === "lot") {
+                // gepflegter Rasen: Mähstreifen quer über das ganze Grundstück (2 je Kachel, Takt läuft durch)
+                rect(0, 0, 1, 0.25, shadeHex(color, 1.045), 0.9);
+                rect(0, 0.5, 1, 0.75, shadeHex(color, 1.045), 0.9);
+                for (let j = 0; j < 8; j++) {
+                    const u = 0.08 + random() * 0.84, v = 0.08 + random() * 0.84;
+                    rect(u, v, u + 0.04, v + 0.015, shadeHex(color, j % 2 ? 1.05 : 0.95), 0.7);
+                }
+            } else {
+                // Rasen: Halme in drei Tönen, ein paar Kleepunkte; nur das Streumuster wechselt je Kachel
+                const count = spec.type === "meadow" ? 30 : 22;
+                for (let j = 0; j < count; j++) {
+                    const u = 0.05 + random() * 0.9, v = 0.05 + random() * 0.9;
+                    const tone = [0.93, 1.06, 0.97][j % 3];
+                    rect(u, v, u + 0.045, v + 0.018, shadeHex(color, tone), 0.85);
+                }
+                for (let j = 0; j < (spec.type === "meadow" ? 5 : 2); j++) {
+                    const u = 0.1 + random() * 0.8, v = 0.1 + random() * 0.8;
+                    rect(u, v, u + 0.02, v + 0.02, spec.type === "meadow" ? "#efe9d6" : shadeHex(color, 1.12), 0.9);
+                }
             }
-            if (spec.type === "lot") drawPlotLine(spec, line);
+            if (spec.type === "lot") {
+                drawPlotLine(spec, line);
+                drawStep(spec.edge, { poly, Q, ctx }, C.plotEdge);
+            }
             ctx.restore();
             break;
         }
@@ -335,15 +390,15 @@ function drawTile(ctx, ox, oy, spec) {
         }
         case "water": {
             clip();
-            // etwas eingerückt: die davor liegende Landkachel überdeckt den äußersten Rand (Extrusion)
-            if (spec.shoreS) line(0, 0.95, 1, 0.95, C.shore, 1.4, 0.9);
-            if (spec.shoreE) line(0.95, 0, 0.95, 1, C.shore, 1.4, 0.9);
+            // Schaum am Ufer: kräftige Linie direkt an der Kante, eine zarte zweite etwas weiter draußen
+            if (spec.shoreS) { line(0, 0.95, 1, 0.95, C.shore, 1.5, 0.9); line(0.05, 0.8, 0.95, 0.8, C.shore, 0.6, 0.35); }
+            if (spec.shoreE) { line(0.95, 0, 0.95, 1, C.shore, 1.5, 0.9); line(0.8, 0.05, 0.8, 0.95, C.shore, 0.6, 0.35); }
             ctx.restore();
             break;
         }
         case "road":
         case "bridge":
-            drawRoad(spec, { base, clip, rect, line, poly, C });
+            drawRoad(spec, { base, clip, rect, line, poly, C, Q, ctx, seeded });
             ctx.restore();
             break;
         default:
@@ -351,13 +406,41 @@ function drawTile(ctx, ox, oy, spec) {
     }
 }
 
-function drawRoad(spec, { base, clip, rect, line, C }) {
+// Stufe an den sichtbaren Kanten (Süd und Ost) einer erhöhten Fläche: schmale Seitenfläche, oben eine helle Kante
+function drawStep(edge, { poly, Q, ctx }, color) {
+    const up = STEP * R;
+    const face = (a, b, fillStyle) => {
+        const [ax, ay] = Q(...a), [bx, by] = Q(...b);
+        ctx.fillStyle = fillStyle;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay - up); ctx.lineTo(bx, by - up); ctx.lineTo(bx, by); ctx.lineTo(ax, ay);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.lineWidth = 0.5 * R;
+        ctx.beginPath(); ctx.moveTo(ax, ay - up); ctx.lineTo(bx, by - up); ctx.stroke();
+    };
+    if (edge.s) face([0, 1], [1, 1], shadeHex(color, 0.9));
+    if (edge.e) face([1, 0], [1, 1], shadeHex(color, 0.74));
+}
+
+function drawRoad(spec, { base, clip, rect, line, poly, C, Q, ctx, seeded }) {
     base(C.asphalt);
     clip();
     const bridge = spec.type === "bridge";
     const s = bridge ? 0.1 : 0.15;                 // Breite Gehweg / Brüstung
     const side = bridge ? C.parapet : C.sidewalk;
     const { n, s: south, w, e } = spec.edge;
+    // Asphaltkorn (immer gleich, damit keine Kachelkanten sichtbar werden)
+    const random = seeded(91);
+    for (let j = 0; j < 40; j++) {
+        const u = random(), v = random();
+        rect(u, v, u + 0.018, v + 0.018, shadeHex(C.asphalt, j % 2 ? 1.1 : 0.9), 0.6);
+    }
+    // Schatten der Bordsteine auf der Fahrbahn (Sonne von links: an westlichen und südlichen Gehwegen)
+    const shadow = (u0, v0, u1, v1) => rect(u0, v0, u1, v1, `${SHADOW_CSS}0.16)`);
+    if (w) shadow(s, 0, s + 0.05, 1);
+    if (south) shadow(0, 1 - s - 0.04, 1, 1 - s);
 
     // Gehwege an Kanten zu Nicht-Straße
     if (n) rect(0, 0, 1, s, side);
@@ -382,6 +465,31 @@ function drawRoad(spec, { base, clip, rect, line, C }) {
     if (nub.ne) { line(1 - s, s, 1, s, C.curb, cw); line(1 - s, 0, 1 - s, s, C.curb, cw); }
     if (nub.sw) { line(0, 1 - s, s, 1 - s, C.curb, cw); line(s, 1 - s, s, 1, C.curb, cw); }
     if (nub.se) { line(1 - s, 1 - s, 1, 1 - s, C.curb, cw); line(1 - s, 1 - s, 1 - s, 1, C.curb, cw); }
+
+    // Plattenfugen im Gehweg (drei je Kachel)
+    if (!bridge) {
+        for (const t of [1 / 3, 2 / 3, 1]) {
+            if (n) line(t, 0, t, s, C.curb, 0.35, 0.8);
+            if (south) line(t, 1 - s, t, 1, C.curb, 0.35, 0.8);
+            if (w) line(0, t, s, t, C.curb, 0.35, 0.8);
+            if (e) line(1 - s, t, 1, t, C.curb, 0.35, 0.8);
+        }
+    }
+    // sichtbare Bordsteinkante (Gehweg liegt höher): an nördlichen Gehwegen hell, an westlichen im Schatten
+    const down = STEP * R;
+    const curbFace = (a, b, color) => {
+        const [ax, ay] = Q(...a), [bx, by] = Q(...b);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by + down); ctx.lineTo(ax, ay + down);
+        ctx.closePath();
+        ctx.fill();
+    };
+    if (n) curbFace([a0, s], [a1, s], C.curbFace);
+    if (w) curbFace([s, b0], [s, b1], shadeHex(C.curbFace, 0.82));
+    if (nub.nw) { curbFace([0, s], [s, s], C.curbFace); curbFace([s, 0], [s, s], shadeHex(C.curbFace, 0.82)); }
+    if (nub.ne) curbFace([1 - s, s], [1, s], C.curbFace);
+    if (nub.sw) curbFace([s, 1 - s], [s, 1], shadeHex(C.curbFace, 0.82));
 
     if (!spec.along) return;
     const [zebraStart, zebraEnd] = spec.zebra;
@@ -447,7 +555,7 @@ function shadeHex(color, factor) {
 // gestuften Küste, sondern einen ruhigen Verlauf von flach (am Ufer) zu tief.
 // --------------------------------------------------------------------------
 
-export const WATER_PX = 4;
+export const WATER_PX = 12;
 
 // Grundton einer Landoberfläche unter den Kacheln (falls zwischen zwei Kacheln eine Fuge entsteht)
 const LAND_UNDER = { road: "asphalt" };
@@ -500,6 +608,28 @@ export function buildWaterField(scene, map, depth, kind = null, key = "water_fie
         const f = t - a;
         for (let c = 0; c < 3; c++) image.data[i * 4 + c] = Math.round(tones[a][c] * (1 - f) + tones[a + 1][c] * f);
         image.data[i * 4 + 3] = 255;
+    }
+    // Lichtglitzer auf tieferem Wasser: kurze Striche entlang (1, -1) im Raster = waagerecht auf dem Bildschirm
+    {
+        let seed = 7;
+        const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const count = Math.round(width * height * 0.5);
+        for (let k = 0; k < count; k++) {
+            const x0 = Math.floor(rand() * w), y0 = Math.floor(rand() * h);
+            const depthHere = field[y0 * w + x0];
+            if (depthHere < 0.25) continue;
+            const len = 5 + Math.floor(rand() * 7);
+            const strength = (rand() < 0.6 ? 20 : -10) * Math.min(1, depthHere * 1.4);
+            // zwei benachbarte Diagonalen: der Strich ist geschlossen, keine Punktreihe
+            for (let j = 0; j < len; j++) {
+                const fade = Math.sin(Math.PI * (j + 0.5) / len);
+                for (const [x, y] of [[x0 + j, y0 - j], [x0 + j + 1, y0 - j]]) {
+                    if (x >= w || y < 0) continue;
+                    const i = (y * w + x) * 4;
+                    for (let c = 0; c < 3; c++) image.data[i + c] = Math.max(0, Math.min(255, image.data[i + c] + strength * fade));
+                }
+            }
+        }
     }
     // Landzellen im Grundton ihrer Oberfläche: Fugen zwischen Kacheln zeigen dann Rasen/Sand/Asphalt statt Wasser.
     // Randpixel zur Wasserseite bleiben Wasser, damit die Filterung kein Land ins Wasser mischt.
