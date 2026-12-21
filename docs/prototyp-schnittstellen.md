@@ -96,7 +96,8 @@ Gelb (gültig, aber ungünstig) wird nur im Frontend angezeigt und blockiert nic
 ## 4. REST-API (JSON, JWT im Header `Authorization: Bearer …`)
 
 Bestehend: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
-`POST|GET /api/teacher/classes`, `GET /api/teacher/classes/<id>/students`.
+`POST|GET /api/teacher/classes`, `GET /api/teacher/classes/<id>/students`,
+`DELETE /api/teacher/classes/<id>`.
 
 `POST /api/auth/register` mit `{name, password, role, access_code, class_code?}`: Im Prototyp brauchen
 beide Rollen `access_code` = `ACCESS_CODE` des Servers (Groß- und Kleinschreibung zählt).
@@ -170,6 +171,17 @@ Fremdes Gebäude → 404.
 `GET /classes/<id>/export.csv` (A15) – `text/csv; charset=utf-8` mit BOM, Trennzeichen `;`, eine Zeile je Schüler:
 `Name;Variablen;Bedingungen;Schleifen;Funktionen;Level;Fortschritt (%);Zuletzt aktiv`
 (Modulspalten als `gelöst/gesamt`, z. B. `4/4`). Dateiname per `Content-Disposition`.
+
+`DELETE /classes/<id>` mit `{"class_code": "PALFCU"}` – löscht eine eigene Klasse. Der Code muss zur Klasse
+passen, sonst 404 „Klasse nicht gefunden“, ohne Code 400: SQLite vergibt die ID einer gelöschten Klasse neu, und
+ein Tab mit veralteter Liste soll nicht die neue Klasse mit derselben ID löschen. In einer Transaktion bekommen erst alle Konten der Klasse
+`class_id` null, dann wird die Klasse gelöscht. Schülerkonten, Fortschritt und Gebäude bleiben; die Schüler
+spielen ohne Klasse weiter und erscheinen in keiner Liste und keiner CSV mehr. Der Klassencode gilt danach
+nicht mehr (Registrierung → 404 `class_code_wrong`). Antwort (200): `{"id": 4, "unlinked_students": 14}`.
+Fremde oder unbekannte Klasse → 404 „Klasse nicht gefunden“ (wie bei `students` und `export.csv`, damit sich
+fremde IDs nicht erkennen lassen), Schüler → 403. Neue Codes zieht `generate_class_code` zufällig aus
+32^6 ≈ 1,07 Mrd. Möglichkeiten und prüft nur gegen bestehende Klassen; dass ein gelöschter Code zufällig
+wieder vergeben wird, ist möglich, aber praktisch ausgeschlossen.
 
 ### Allgemein
 

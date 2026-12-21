@@ -869,6 +869,119 @@ def test_teacher_activity_is_tracked(client, app, teacher):
         assert User.query.filter_by(username="frau_schmidt").first().last_active_at is not None
 
 
+# ---------- Klasse löschen ----------
+
+def class_names(client, token):
+    return [c["name"] for c in client.get("/api/teacher/classes", headers=auth(token)).get_json()]
+
+
+def delete_class(client, token, school_class, code=None):
+    # wie das Frontend: ID im Pfad, Klassencode im Body
+    return client.delete(f"/api/teacher/classes/{school_class['id']}", headers=auth(token),
+                         json={"class_code": school_class["class_code"] if code is None else code})
+
+
+def test_owner_deletes_empty_class(client, teacher, school_class):
+    response = delete_class(client, teacher, school_class)
+    assert response.status_code == 200
+    assert response.get_json() == {"id": school_class["id"], "unlinked_students": 0}
+    assert class_names(client, teacher) == []
+    # zweites Löschen: die Klasse gibt es nicht mehr
+    assert delete_class(client, teacher, school_class).status_code == 404
+
+
+def test_owner_deletes_class_with_students(client, app, teacher, student, school_class):
+    play_level(client, student, 1, 4, 2)
+    pass_level(client, student, 2, city_name="Nova City")
+    register(client, "Mia", class_code=school_class["class_code"])
+    before = get_state(client, student)
+    other = client.post("/api/teacher/classes", json={"name": "BFI 11"}, headers=auth(teacher)).get_json()
+
+    response = delete_class(client, teacher, school_class)
+    assert response.status_code == 200
+    assert response.get_json()["unlinked_students"] == 2
+
+    # Konten, Fortschritt und Stadt bleiben, nur ohne Klasse
+    for name in ("Khalil", "Mia"):
+        token = login(client, name).get_json()["access_token"]
+        me = client.get("/api/auth/me", headers=auth(token)).get_json()
+        assert me["class_id"] is None
+    token = login(client, "Khalil").get_json()["access_token"]
+    # gleicher Stand, nur ohne Klasse (der Spielstand meldet class_id für "Klasse beitreten")
+    after = get_state(client, token)
+    assert after["user"].pop("class_id") is None and before["user"].pop("class_id") == school_class["id"]
+    assert after == before
+    with app.app_context():
+        khalil = User.query.filter_by(username="Khalil").one()
+        assert khalil.city_name == "Nova City"
+        assert BuildingInstance.query.filter_by(user_id=khalil.id).count() == len(before["buildings"])
+        assert LevelProgress.query.filter_by(user_id=khalil.id).count() > 0
+        assert db.session.get(SchoolClass, school_class["id"]) is None
+    # weiterspielen geht
+    assert pass_level(client, token, 3).status_code in (200, 409)
+
+    # in keiner Liste und keiner CSV mehr
+    assert class_names(client, teacher) == ["BFI 11"]
+    classes = client.get("/api/teacher/classes", headers=auth(teacher)).get_json()
+    assert classes[0]["student_count"] == 0
+    assert client.get(f"/api/teacher/classes/{other['id']}/students", headers=auth(teacher)).get_json() == []
+    csv_lines = client.get(f"/api/teacher/classes/{other['id']}/export.csv",
+                           headers=auth(teacher)).get_data().decode("utf-8-sig").splitlines()
+    assert len(csv_lines) == 1
+    for path in ("students", "export.csv"):
+        response = client.get(f"/api/teacher/classes/{school_class['id']}/{path}", headers=auth(teacher))
+        assert response.status_code == 404
+
+    # der alte Klassencode gilt nicht mehr
+    response = register(client, "Lena", class_code=school_class["class_code"])
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "class_code_wrong"
+    with app.app_context():
+        assert User.query.filter_by(username="Lena").first() is None
+
+    # ohne Klasse geht "Klasse beitreten" wieder, aber nicht mit dem alten Code
+    assert join_class(client, token, school_class["class_code"]).get_json()["code"] == "class_code_wrong"
+    assert join_class(client, token, other["class_code"]).status_code == 200
+    assert client.get("/api/teacher/classes", headers=auth(teacher)).get_json()[0]["student_count"] == 1
+
+
+def test_only_owner_can_delete_class(client, app, teacher, student, school_class):
+    path = f"/api/teacher/classes/{school_class['id']}"
+    other = register(client, "herr_meier", role="teacher").get_json()["access_token"]
+    # fremde und unbekannte Klasse: beides 404, damit sich IDs nicht ausprobieren lassen
+    body = {"class_code": school_class["class_code"]}
+    assert client.delete(path, headers=auth(other), json=body).status_code == 404
+    assert client.delete("/api/teacher/classes/9999", headers=auth(teacher), json=body).status_code == 404
+    assert client.delete(path, headers=auth(student), json=body).status_code == 403
+    assert client.delete(path, json=body).status_code == 401
+    # ohne oder mit falschem Klassencode bleibt die Klasse
+    assert client.delete(path, headers=auth(teacher)).status_code == 400
+    assert client.delete(path, headers=auth(teacher), json=["x"]).status_code == 400
+    assert delete_class(client, teacher, school_class, code="").status_code == 400
+    assert delete_class(client, teacher, school_class, code="AAAAAA").status_code == 404
+    with app.app_context():
+        assert db.session.get(SchoolClass, school_class["id"]) is not None
+        assert User.query.filter_by(username="Khalil").one().class_id == school_class["id"]
+    assert class_names(client, teacher) == ["HBFI 12"]
+
+
+def test_stale_tab_cannot_delete_class_that_reused_the_id(client, teacher, student, school_class):
+    # SQLite vergibt die ID der zuletzt gelöschten Klasse neu
+    assert delete_class(client, teacher, school_class).status_code == 200
+    new = client.post("/api/teacher/classes", json={"name": "8c"}, headers=auth(teacher)).get_json()
+    assert new["id"] == school_class["id"]
+    assert register(client, "Kim", class_code=new["class_code"]).status_code == 201
+
+    # ein Tab mit der alten Liste löscht mit ID und altem Code: 404, die neue Klasse bleibt
+    response = delete_class(client, teacher, school_class)
+    assert response.status_code == 404
+    assert response.get_json()["error"] == "Klasse nicht gefunden"
+    assert class_names(client, teacher) == ["8c"]
+    assert client.get("/api/teacher/classes", headers=auth(teacher)).get_json()[0]["student_count"] == 1
+    # Kleinschreibung und Leerzeichen im Code stören nicht
+    assert delete_class(client, teacher, new, code=f" {new['class_code'].lower()} ").status_code == 200
+
+
 # ---------- Persistenz ----------
 
 def test_progress_survives_new_login_and_restart(client, student, env):
@@ -1010,3 +1123,150 @@ def test_demo_never_touches_real_accounts(app, client, school_class):
         real = User.query.filter_by(username="luca.braun").one()
         assert real.class_id is not None
     assert login(client, "luca.braun").status_code == 200
+
+
+def test_demo_reset_after_demo_class_was_deleted(app, client, student):
+    import demo
+    demo.build_demo(app, "probe-1234")
+    teacher = login(client, demo.TEACHER, password="probe-1234").get_json()["access_token"]
+    demo_class = client.get("/api/teacher/classes", headers=auth(teacher)).get_json()[0]
+    with app.app_context():
+        before = User.query.count()
+    response = delete_class(client, teacher, demo_class)
+    assert response.get_json()["unlinked_students"] == len(demo.CLASSMATES) + 2
+
+    # die Demo-Schüler sind jetzt ohne Klasse und zählen trotzdem als Demo-Konten
+    result = demo.build_demo(app, "neu-5678", reset=True)
+    assert result["students"] == len(demo.CLASSMATES) + 2
+    with app.app_context():
+        assert User.query.count() == before
+        for name in demo.DEMO_NAMES:
+            assert User.query.filter_by(username=name).count() == 1
+        new_class = SchoolClass.query.filter_by(class_code=result["class_code"]).one()
+        assert User.query.filter_by(class_id=new_class.id).count() == len(demo.CLASSMATES) + 2
+    assert login(client, demo.CITY, password="neu-5678").status_code == 200
+    # echte Konten bleiben, wo sie sind
+    assert get_state(client, student)
+    assert client.get("/api/teacher/classes", headers=auth(
+        login(client, "frau_schmidt").get_json()["access_token"])).get_json()[0]["student_count"] == 1
+
+
+def test_demo_reset_protects_real_classless_account_with_demo_name(app, client):
+    import demo
+    from datetime import timedelta
+    demo.build_demo(app, "probe-1234")
+    teacher = login(client, demo.TEACHER, password="probe-1234").get_json()["access_token"]
+    demo_class = client.get("/api/teacher/classes", headers=auth(teacher)).get_json()[0]
+    assert delete_class(client, teacher, demo_class).status_code == 200
+
+    # der Name "luca.braun" wird frei (Demo-Konto entfernt) und später von einem echten Schüler belegt
+    with app.app_context():
+        old = User.query.filter_by(username="luca.braun").one()
+        LevelProgress.query.filter_by(user_id=old.id).delete()
+        BuildingInstance.query.filter_by(user_id=old.id).delete()
+        db.session.delete(old)
+        db.session.commit()
+    assert register(client, "luca.braun").status_code == 201
+    with app.app_context():
+        start = User.query.filter_by(username=demo.TEACHER).one().created_at
+        real = User.query.filter_by(username="luca.braun").one()
+        real.created_at = start + timedelta(days=2)
+        db.session.commit()
+        before = User.query.count()
+
+    with pytest.raises(SystemExit):
+        demo.build_demo(app, "neu-5678", reset=True)
+    with app.app_context():
+        assert User.query.count() == before
+        assert User.query.filter_by(username="luca.braun").one().class_id is None
+    assert login(client, "luca.braun").status_code == 200
+    assert login(client, demo.TEACHER, password="probe-1234").status_code == 200
+
+
+def test_demo_real_classless_account_older_than_demo_is_protected(app, client):
+    import demo
+    # ein echter Schüler ohne Klasse heißt zufällig wie ein Demo-Konto
+    assert register(client, "mia.schneider").status_code == 201
+    for reset in (False, True):
+        with pytest.raises(SystemExit):
+            demo.build_demo(app, "probe-1234", reset=reset)
+    with app.app_context():
+        assert User.query.count() == 1
+    assert login(client, "mia.schneider").status_code == 200
+
+
+def test_demo_failed_run_keeps_account_registered_meanwhile(app, client, monkeypatch):
+    import demo
+    # während des Laufs registriert sich jemand (ohne Klasse) mit einem Demo-Namen
+    original = demo.Api.register
+
+    def register_with_race(self, name, password, role, class_code=None):
+        if name == demo.PLAYER:
+            assert register(client, demo.PLAYER).status_code == 201
+        return original(self, name, password, role, class_code)
+
+    monkeypatch.setattr(demo.Api, "register", register_with_race)
+    with pytest.raises(RuntimeError):
+        demo.build_demo(app, "probe-1234")
+    with app.app_context():
+        assert [u.username for u in User.query.all()] == [demo.PLAYER]
+    assert login(client, demo.PLAYER).status_code == 200
+
+
+def test_demo_interrupted_run_never_deletes_real_account(app, client, monkeypatch):
+    import demo
+    # Strg+C mitten im Lauf, bei luca.braun: der Lauf räumt auf
+    original = demo.Api.register
+
+    def interrupted(self, name, password, role, class_code=None):
+        if name == "luca.braun":
+            raise KeyboardInterrupt
+        return original(self, name, password, role, class_code)
+
+    monkeypatch.setattr(demo.Api, "register", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        demo.build_demo(app, "probe-1234")
+    with app.app_context():
+        assert User.query.count() == 0
+        assert SchoolClass.query.count() == 0
+
+
+def test_demo_killed_run_never_deletes_real_account(app, client, monkeypatch):
+    import demo
+    # Prozess abgeschossen (SIGKILL): kein Aufräumen, Lehrkraft und halbe Demo-Klasse bleiben
+    original = demo.Api.register
+    monkeypatch.setattr(demo, "remove_demo", lambda classless=True: 0)
+
+    def killed(self, name, password, role, class_code=None):
+        if name == "luca.braun":
+            raise KeyboardInterrupt
+        return original(self, name, password, role, class_code)
+
+    monkeypatch.setattr(demo.Api, "register", killed)
+    with pytest.raises(KeyboardInterrupt):
+        demo.build_demo(app, "probe-1234")
+    monkeypatch.undo()
+    with app.app_context():
+        assert User.query.filter_by(username=demo.TEACHER).count() == 1
+        assert User.query.filter_by(username="luca.braun").count() == 0
+
+    # ein echter Schüler nimmt sich den freien Demo-Namen, ohne Klasse, und spielt
+    token = register(client, "luca.braun").get_json()["access_token"]
+    assert pass_level(client, token, 1).status_code == 200
+    with app.app_context():
+        real = User.query.filter_by(username="luca.braun").one()
+        real_id = real.id
+        progress = LevelProgress.query.filter_by(user_id=real_id).count()
+        assert progress > 0
+        before = User.query.count()
+
+    # --reset löscht ihn nicht, sondern bricht ab
+    with pytest.raises(SystemExit, match="luca.braun"):
+        demo.build_demo(app, "neu-5678", reset=True)
+    with app.app_context():
+        assert User.query.count() == before
+        real = User.query.filter_by(username="luca.braun").one()
+        assert real.id == real_id and real.class_id is None
+        assert LevelProgress.query.filter_by(user_id=real_id).count() == progress
+    assert login(client, "luca.braun").status_code == 200
+

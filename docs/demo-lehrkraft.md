@@ -54,6 +54,7 @@ Tipp: Lehrkraft und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel 
 - **Sprache:** Deutsch und Englisch, im Menü oben rechts.
 - **Rollen:** Ein Schülerkonto, das die Lehrerseite (`cityofcode.de/#/teacher`) aufruft, bekommt „Kein Zugriff“.
 - **Eigene Klasse:** Als Lehrkraft eine neue Klasse anlegen. Dann abmelden oder ein privates Fenster nutzen und sich über „Registrieren“ → „Schüler“ mit dem Zugangscode und dem neuen Klassencode registrieren.
+- **Klasse löschen:** „Klasse löschen“ steht unten im Lehrerbereich. Die Schülerkonten bleiben mit ihrem Fortschritt bestehen, sie gehören danach nur keiner Klasse mehr an. Zum Ausprobieren am besten eine eigene Klasse anlegen und diese löschen. Wird die Demo-Klasse gelöscht, kann nur das City-of-Code-Team sie wiederherstellen.
 - **Eigenes Konto:** Im Prototyp braucht jede Registrierung den Zugangscode, den Sie vom City-of-Code-Team bekommen, als Lehrkraft wie als Schüler. Der Klassencode ist für Schülerinnen und Schüler freiwillig: Ohne ihn spielen sie zunächst ohne Klasse und erscheinen in keiner Tabelle, bis sie den Klassencode im Spiel über das Menü oben rechts eintragen. In eine andere Klasse wechseln können sie danach nicht.
 
 ---

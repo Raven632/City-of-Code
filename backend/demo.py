@@ -14,7 +14,9 @@ Auf dem Server (im Projektordner, nach dem Aktualisieren des Backends):
     docker compose exec -e DEMO_PASSWORD=... backend python demo.py  # eigenes Passwort
     docker compose exec backend python demo.py --reset               # Demo-Konten neu anlegen
 Lokal im Ordner backend: python demo.py (gleiche Optionen).
-Nur die Demo-Konten werden angefasst (die Demo-Lehrkraft und Konten mit Demo-Namen in ihrer Klasse).
+Nur die Demo-Konten werden angefasst: die Demo-Lehrkraft, Konten mit Demo-Namen in ihren Klassen und,
+falls die Lehrkraft die Demo-Klasse gelöscht hat, Konten mit Demo-Namen ohne Klasse, die demo.py im selben
+Lauf wie die Demo-Lehrkraft angelegt hat (siehe demo_users).
 Gehört ein Demo-Name schon einem anderen Konto, bricht das Skript ab, ohne etwas zu ändern.
 Die Demo-Konten registrieren sich mit ACCESS_CODE (wie alle anderen auch). Ist er nicht gesetzt, gilt nur
 für diesen Lauf und nur in dieser App-Instanz ein zufälliger Code; für alle anderen bleibt die
@@ -26,7 +28,7 @@ import os
 import random
 import secrets
 import sys
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from app import create_app
 from citymap import get_city_map
@@ -62,17 +64,51 @@ def readable_password():
 
 
 DEMO_NAMES = [TEACHER, PLAYER, CITY] + [name for name, *_ in CLASSMATES]
+STUDENT_NAMES = set(DEMO_NAMES) - {TEACHER}
 
 
-def demo_users():
-    """Nur echte Demo-Konten: die Demo-Lehrkraft und Konten mit Demo-Namen in ihren Klassen."""
+# So lange darf ein Lauf von demo.py höchstens dauern (lokal etwa 5 Sekunden, auf dem kleinen Server länger).
+DEMO_RUN_WINDOW = timedelta(minutes=10)
+
+
+def as_utc(dt):
+    # SQLite liefert Zeitstempel ohne Zeitzone; gespeichert wird immer UTC
+    return dt.replace(tzinfo=timezone.utc) if dt is not None and dt.tzinfo is None else dt
+
+
+def demo_users(classless=True):
+    """Nur echte Demo-Konten: die Demo-Lehrkraft und Konten mit Demo-Namen in ihren Klassen.
+
+    Hat die Lehrkraft die Demo-Klasse gelöscht, sind die Demo-Schüler ohne Klasse. Konten ohne Klasse
+    mit Demo-Namen zählen nur dann als Demo-Konten, wenn beides gilt:
+      - Sie wurden nach der Demo-Lehrkraft und höchstens DEMO_RUN_WINDOW danach angelegt, also im
+        selben Lauf von demo.py. Ein echtes Konto, das den Namen vorher hatte, ist älter. Mit ihm bricht
+        demo.py ab und legt die Lehrkraft gar nicht erst an.
+      - Der Demo-Satz ist vollständig: Jeder Schülername aus DEMO_NAMES gehört einem Schülerkonto in
+        einer Klasse der Lehrkraft oder einem solchen Konto ohne Klasse. Ein fertiger Lauf legt alle
+        Namen an. Ein abgebrochener Lauf (Fehler, Strg+C, abgeschossener Prozess) nicht; dann zählen
+        Konten ohne Klasse als fremd, und demo.py bricht ab, statt sie zu löschen. So kann ein echter
+        Schüler, der sich nach einem abgebrochenen Lauf einen noch freien Demo-Namen nimmt, nie als
+        Demo-Konto gelöscht werden.
+      - Ein Name, der später frei wird (etwa wenn ein Demo-Konto gelöscht wird) und dann von jemand
+        anderem registriert wird, liegt außerhalb des Fensters und bleibt geschützt.
+    classless=False: nur die Konten in den Klassen (Aufräumen nach einem abgebrochenen Lauf, siehe build_demo).
+    """
     teacher = User.query.filter_by(username=TEACHER, role="teacher").first()
     if not teacher:
         return []
     class_ids = [c.id for c in SchoolClass.query.filter_by(teacher_id=teacher.id)]
     students = User.query.filter(User.username.in_(DEMO_NAMES), User.role == "student",
                                  User.class_id.in_(class_ids)).all() if class_ids else []
-    return [teacher] + students
+    if not classless:
+        return [teacher] + students
+    start = as_utc(teacher.created_at)
+    without_class = [u for u in User.query.filter(User.username.in_(DEMO_NAMES), User.role == "student",
+                                                  User.class_id.is_(None))
+                     if start <= as_utc(u.created_at) <= start + DEMO_RUN_WINDOW]
+    if {u.username for u in students + without_class} != STUDENT_NAMES:
+        return [teacher] + students
+    return [teacher] + students + without_class
 
 
 def foreign_name_holders():
@@ -81,9 +117,9 @@ def foreign_name_holders():
     return sorted(u.username for u in User.query.filter(User.username.in_(DEMO_NAMES)) if u.id not in own)
 
 
-def remove_demo():
+def remove_demo(classless=True):
     """Löscht nur die Demo-Konten, ihre Klasse, Fortschritte und Gebäude."""
-    users = demo_users()
+    users = demo_users(classless)
     ids = [u.id for u in users]
     if not ids:
         return 0
@@ -194,19 +230,23 @@ def play(app, api, token, completed, after, rng, city_name):
 def build_demo(app, password, reset=False, seed=7):
     rng = random.Random(seed)
     with app.app_context():
-        if demo_users():
-            if not reset:
-                return None
-            remove_demo()
+        existing = demo_users()
+        if existing and not reset:
+            return None
+        # vor dem Löschen prüfen, damit bei einem Abbruch auch die alten Demo-Konten bleiben
         taken = foreign_name_holders()
         if taken:
             raise SystemExit("Abbruch: Diese Namen gehören schon anderen Konten (nichts geändert): " + ", ".join(taken))
+        if existing:
+            remove_demo()
         try:
             return create_demo(app, password, rng)
-        except Exception:
-            # nichts Halbfertiges zurücklassen
+        except BaseException:
+            # nichts Halbfertiges zurücklassen, auch nicht bei Strg+C. Alles, was dieser Lauf angelegt
+            # hat, steht in der Demo-Klasse; ein Konto ohne Klasse mit Demo-Namen hat sich währenddessen
+            # jemand anderes registriert (daran ist der Lauf gescheitert) und bleibt.
             db.session.rollback()
-            remove_demo()
+            remove_demo(classless=False)
             raise
 
 

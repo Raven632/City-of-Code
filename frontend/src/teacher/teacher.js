@@ -28,6 +28,15 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 // Platzhalter in Texten füllen: fill("ui_teacher_class_students", { n: 3 }) -> "3 Schüler"
 const fill = (key, values) => t(key).replace(/\{(\w+)\}/g, (match, name) => values[name] ?? "");
 
+// Text für 0, 1 oder mehrere: byCount("ui_teacher_deleted", 14) -> "ui_teacher_deleted_many"
+const byCount = (key, n) => `${key}_${n === 0 ? "none" : n === 1 ? "one" : "many"}`;
+
+// Klassenname zur Bestätigung: Leerzeichen am Rand und Groß-/Kleinschreibung zählen nicht
+const sameName = (a, b) => {
+    const norm = value => String(value).trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    return norm(a) === norm(b);
+};
+
 // ---------- Datum und Zeit ----------
 
 const locale = () => getLanguage() === "en" ? "en-GB" : "de-DE";
@@ -214,8 +223,14 @@ export function showTeacher(app) {
                         <div class="tc-table-wrap" data-students></div>
                         <p class="tc-footnote">${t("ui_teacher_footnote")}</p>
                     </section>
+
+                    <footer class="tc-class-foot" data-class-foot hidden>
+                        <button type="button" class="tc-delete" data-delete>${t("ui_teacher_delete")}</button>
+                    </footer>
                 </main>
             </div>
+            <p class="tc-toast" role="status" data-toast></p>
+            <div data-modal></div>
         </div>
     `;
 
@@ -374,6 +389,7 @@ export function showTeacher(app) {
         $(".tc-footnote").hidden = !item || !state.students.length;
         // ohne Klasse gibt es keine Tabelle; der Hinweis steht dann oben
         $(".tc-students").hidden = !item;
+        $("[data-class-foot]").hidden = !item;
 
         let html;
         if (!item) html = "";
@@ -471,6 +487,9 @@ export function showTeacher(app) {
             run(() => teacherApi.exportCsv(state.selectedId));
         }
 
+        const deleteButton = event.target.closest("[data-delete]");
+        if (deleteButton) openDelete(deleteButton);
+
         const copyButton = event.target.closest("[data-copy]");
         if (copyButton) {
             copyText(selected().class_code).then(() => {
@@ -481,6 +500,178 @@ export function showTeacher(app) {
             });
         }
     });
+
+    // ---------- Klasse löschen ----------
+
+    function toast(text) {
+        const box = $("[data-toast]");
+        box.textContent = text;
+        box.classList.add("is-shown");
+        clearTimeout(box.timer);
+        box.timer = setTimeout(() => box.classList.remove("is-shown"), 6000);
+    }
+
+    // Klasse aus der Liste nehmen, die nächste wählen (sonst die vorige oder den leeren Zustand), Zahlen neu laden.
+    // notice: Hinweis, der danach oben steht (z. B. "gibt es nicht mehr")
+    function removeClass(id, notice = "") {
+        const index = state.classes.findIndex(c => c.id === id);
+        state.classes = state.classes.filter(c => c.id !== id);
+        const next = state.classes[Math.max(0, Math.min(index, state.classes.length - 1))];
+        state.selectedId = null;
+        state.students = [];
+        sessionStorage.removeItem("teacherClassId");
+        return run(async () => {
+            state.classes = await teacherApi.getClasses();
+            const keep = next && state.classes.find(c => c.id === next.id);
+            const target = keep || state.classes[0];
+            if (target) await selectClass(target.id);
+            state.error = notice;
+        }).then(() => {
+            const focus = $("[data-class-list] [aria-current='true']") || newClassInput;
+            focus?.focus();
+        });
+    }
+
+    async function openDelete(opener) {
+        const item = selected();
+        if (!item) return;
+        userMenu.close();
+
+        // frische Liste und Schülerzahl: vielleicht hat sich gerade noch jemand registriert,
+        // oder die Klasse wurde in einem anderen Tab gelöscht (ihre ID kann schon eine neue Klasse haben)
+        opener.disabled = true;
+        const [classes, fresh] = await Promise.allSettled([teacherApi.getClasses(), teacherApi.getStudents(item.id)]);
+        opener.disabled = false;
+        // inzwischen eine andere Klasse gewählt: deren Ansicht nicht überschreiben
+        if (!root.isConnected || selected() !== item) return;
+        if (classes.status === "fulfilled"
+            && !classes.value.some(c => c.id === item.id && c.class_code === item.class_code)) {
+            removeClass(item.id, t("ui_teacher_delete_gone"));
+            return;
+        }
+        // schlägt das Laden fehl, gilt die zuletzt geladene Zahl; ein echter Fehler zeigt sich beim Löschen
+        if (fresh.status === "fulfilled") {
+            state.students = fresh.value;
+            render();
+        }
+
+        const students = state.students.length;
+        const needsName = students > 0;
+        const textHTML = escapeHTML(fill(byCount("ui_teacher_delete_text", students), { name: item.name, n: students }));
+        const modalRoot = $("[data-modal]");
+        modalRoot.innerHTML = `
+            <div class="tc-modal-backdrop">
+                <form class="tc-modal" role="alertdialog" aria-modal="true" aria-labelledby="tc-delete-title" aria-describedby="tc-delete-text" novalidate>
+                    <h2 id="tc-delete-title">${t("ui_teacher_delete_title")}</h2>
+                    <div id="tc-delete-text">
+                        <p>${textHTML}</p>
+                        <p>${escapeHTML(fill("ui_teacher_delete_code", { code: item.class_code }))}</p>
+                    </div>
+                    ${needsName ? `
+                    <label class="field tc-modal-field">
+                        <span>${t("ui_teacher_delete_type_name")}</span>
+                        <input data-confirm-name maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    </label>` : ""}
+                    <p class="tc-modal-error" role="alert" data-delete-error hidden></p>
+                    <div class="tc-modal-actions">
+                        <button type="button" class="btn" data-cancel>${t("ui_teacher_delete_cancel")}</button>
+                        <button type="submit" class="btn btn-danger" data-confirm${needsName ? " disabled" : ""}>${t("ui_teacher_delete")}</button>
+                    </div>
+                </form>
+            </div>`;
+
+        const form = modalRoot.querySelector("form");
+        const nameInput = form.querySelector("[data-confirm-name]");
+        const confirmButton = form.querySelector("[data-confirm]");
+        const cancelButton = form.querySelector("[data-cancel]");
+        const errorBox = form.querySelector("[data-delete-error]");
+        let busy = false;
+
+        const close = () => {
+            modalRoot.innerHTML = "";
+            document.removeEventListener("keydown", onKey, true);
+        };
+        const cancel = () => {
+            if (busy) return;
+            close();
+            if (opener.isConnected) opener.focus();
+        };
+        const showError = text => {
+            errorBox.textContent = text;
+            errorBox.hidden = !text;
+        };
+
+        nameInput?.addEventListener("input", () => {
+            confirmButton.disabled = !sameName(nameInput.value, item.name);
+            showError("");
+        });
+        cancelButton.addEventListener("click", cancel);
+
+        // Esc bricht ab, Tab bleibt im Dialog (auch nach einem Klick neben den Dialog)
+        function onKey(event) {
+            if (!form.isConnected) {
+                document.removeEventListener("keydown", onKey, true);
+                return;
+            }
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                cancel();
+                return;
+            }
+            if (event.key !== "Tab") return;
+            const focusable = [...form.querySelectorAll("input, button:not(:disabled)")];
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (!form.contains(document.activeElement)) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+            } else if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+        document.addEventListener("keydown", onKey, true);
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (busy || confirmButton.disabled) return;
+            busy = true;
+            confirmButton.disabled = true;
+            cancelButton.disabled = true;
+            confirmButton.setAttribute("aria-busy", "true");
+            showError("");
+            try {
+                const result = await teacherApi.deleteClass(item.id, item.class_code);
+                const n = Number(result.unlinked_students) || 0;
+                close();
+                toast(fill(byCount("ui_teacher_deleted", n), { name: item.name, n }));
+                removeClass(item.id);
+            } catch (error) {
+                busy = false;
+                if (error.status === 404) {
+                    // schon gelöscht (anderer Tab) oder nicht mehr vorhanden: Liste neu laden
+                    close();
+                    removeClass(item.id, t("ui_teacher_delete_gone"));
+                    return;
+                }
+                if ([401, 403, 422].includes(error.status)) {
+                    close();
+                    run(() => Promise.reject(error));
+                    return;
+                }
+                cancelButton.disabled = false;
+                confirmButton.removeAttribute("aria-busy");
+                confirmButton.disabled = Boolean(nameInput) && !sameName(nameInput.value, item.name);
+                showError(t("ui_teacher_delete_failed"));
+            }
+        });
+
+        cancelButton.focus();
+    }
 
     newClassForm.addEventListener("submit", event => {
         event.preventDefault();

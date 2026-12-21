@@ -57,6 +57,15 @@ export const teacherApi = {
         return data.students ?? data;
     },
 
+    // Klasse löschen; die Schülerkonten bleiben ohne Klasse bestehen. Antwort: { id, unlinked_students }
+    // Der Code legt die Klasse fest: IDs gelöschter Klassen vergibt SQLite neu (sonst 404)
+    async deleteClass(classId, classCode) {
+        return request(`/teacher/classes/${classId}`, {
+            method: "DELETE",
+            body: JSON.stringify({ class_code: classCode }),
+        });
+    },
+
     async removeStudent(studentId) {
         return request(`/teacher/students/${studentId}`, {
             method: "DELETE",
