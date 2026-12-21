@@ -63,7 +63,7 @@ export default {
     ui_chapter_3_topic: "Loops",
     ui_chapter_4_title: "The smart city",
     ui_chapter_4_topic: "Functions",
-    ui_start_footer: "A project of the Friedrich-Dessauer-Schule Limburg",
+    ui_start_footer: "A project of the Friedrich-Dessauer-Schule Limburg by Khalil, Leon and Vladislav",
 
     // Login / sign up
     ui_auth_title_login: "Log in",
