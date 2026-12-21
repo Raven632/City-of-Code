@@ -18,7 +18,7 @@ const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 2.2;
 const PS = 2 / R;            // Partikel: Texturen sind R-fach aufgelöst, Größen waren für R = 2 gedacht
 
-export const TABLE_COLOR = "#e6e2da";     // Tisch / Karton um das Modell
+export const TABLE_COLOR = "#e4e3df";     // Tisch / Karton um das Modell
 const ZONE_EDGE_DEPTH = -90000;           // Rand gesperrter Bezirke: über Boden und Inselkanten, unter allen Objekten
 const ZONE_WATER_DEPTH = -149000;         // blasseres Wasser gesperrter Bezirke: direkt über dem Wasserbild
 // Farben beim Platzieren: grün = Standort gut oder geht, gelb = erlaubt, aber ungünstig, rot = nicht erlaubt
@@ -34,6 +34,7 @@ const GHOST_ALPHA_BAD = 0.66;
 const GHOST_LIFT = 0.3;                   // Ghost-Modell etwas heller als gesperrte Bezirke, kühl getönt, mit Kante
 const GHOST_TOP = 170000;                 // ungültiger Platz: Ghost und rote Fläche über allem (sonst verdeckt der Nachbar)
 const LABEL_RES = 3;                      // Auflösung der Bezirksschilder (Leinwand)
+const LABEL_DEPTH = GHOST_TOP + 5;        // Bezirksschilder auch über einem ungültigen Ghost lesbar
 const CARS_PER_ZONE = 5;                  // geparkte Autos je offenem Bezirk (höchstens)
 const CITIZEN_SCALE = 0.75;               // Bürger etwa 1,75 m (siehe textures.js)
 // Gebäudekörper sortieren minimal vor ihrem Feld-Tiefenwert: Bäume und Laternen direkt rechts oder vor dem Gebäude
@@ -574,6 +575,33 @@ export class CityScene extends Phaser.Scene {
         this.viewInset = right;
     }
 
+    // Flächen über der Karte (Bauleiste, Zielkarte, Codefenster): Funktion, die ihre DOMRects liefert
+    setHudRects(fn) {
+        this.hudRects = fn;
+    }
+
+    // Ein Bezirksschild unter einer dieser Flächen oder an der Oberkante wird ausgeblendet statt angeschnitten.
+    // Die Textur hat ringsum 8 px Rand, der Abstand zur Fläche ist damit schon drin.
+    coverLabels() {
+        if (!this.hudRects || !this.zoneLabels.size) return;
+        const cam = this.cameras.main, canvas = this.game.canvas.getBoundingClientRect();
+        if (!canvas.width || !cam.width) return;
+        const k = cam.zoom * canvas.width / cam.width;     // Welteinheiten -> CSS-Pixel
+        const view = cam.worldView, rects = this.hudRects();
+        for (const label of this.zoneLabels.values()) {
+            if (label.opened || !label.visible) continue;
+            const b = label.getBounds();
+            const left = canvas.left + (b.x - view.x) * k, top = canvas.top + (b.y - view.y) * k;
+            const right = left + b.width * k, bottom = top + b.height * k;
+            const covered = top < canvas.top
+                || rects.some(r => r.width && left < r.right && right > r.left && top < r.bottom && bottom > r.top);
+            if (covered === !!label.covered) continue;
+            label.covered = covered;
+            this.tweens.killTweensOf(label);
+            this.tweens.add({ targets: label, alpha: covered ? 0 : 1, duration: 160, ease: "Cubic.easeOut" });
+        }
+    }
+
     focusTile(x, y, zoom = 0.85, duration = 900) {
         const p = iso(x, y);
         const cam = this.cameras.main;
@@ -642,7 +670,7 @@ export class CityScene extends Phaser.Scene {
             const at = best && best.d > 1.5 ? best : { x: zone.cx, y: zone.cy };
             const p = iso(at.x + 0.5, at.y + 0.5);
             const name = map.props[`zone_${z}_name`] || `Bezirk ${z}`;
-            const label = this.add.image(p.x, p.y + TH / 2, "__WHITE").setOrigin(0.5, 1).setDepth(150001);
+            const label = this.add.image(p.x, p.y + TH / 2, "__WHITE").setOrigin(0.5, 1).setDepth(LABEL_DEPTH);
             label.zoneName = name;
             label.number = Number(z);
             this.worldLayer.add(label);
@@ -710,6 +738,8 @@ export class CityScene extends Phaser.Scene {
                 else haze.parts.forEach(g => g.setVisible(false));
                 this.undimZone(z, animate);
                 if (label) {
+                    label.opened = true;
+                    this.tweens.killTweensOf(label);
                     if (animate) this.tweens.add({ targets: label, alpha: 0, duration: 700, onComplete: () => label.setVisible(false) });
                     else label.setVisible(false);
                 }
@@ -950,15 +980,6 @@ export class CityScene extends Phaser.Scene {
         chips.explode(9);
         this.worldLayer.add([dust, chips]);
         this.time.delayedCall(1500, () => { dust.destroy(); chips.destroy(); });
-    }
-
-    floatText(x, y, text, color = "#ffffff") {
-        const p = iso(x, y);
-        const label = this.add.text(p.x, p.y, text, {
-            fontFamily: MAP_FONT, fontSize: "15px", color,
-            stroke: "#3a4048", strokeThickness: 4
-        }).setOrigin(0.5).setDepth(160000).setResolution(2);
-        this.tweens.add({ targets: label, y: p.y - 60, alpha: 0, duration: 1800, ease: "Sine.easeOut", onComplete: () => label.destroy() });
     }
 
     // ------------------------------------------------------------------
@@ -1291,7 +1312,7 @@ export class CityScene extends Phaser.Scene {
         g.fillStyle(COVER_COLOR, 0.2);
         for (const t of triangulateCells(cover)) g.fillTriangle(t[0], t[1], t[2], t[3], t[4], t[5]);
         // feines Raster innerhalb der Fläche
-        g.lineStyle(1, 0xffffff, 0.35);
+        g.lineStyle(1, 0xffffff, 0.18);
         for (const key of cover) {
             const [x, y] = key.split(",").map(Number);
             if (cover.has(`${x + 1},${y}`)) { const a = iso(x + 1, y), b = iso(x + 1, y + 1); g.lineBetween(a.x, a.y, b.x, b.y); }
@@ -1708,12 +1729,16 @@ export class CityScene extends Phaser.Scene {
         });
     }
 
-    update() {
+    update(time) {
         // Beschriftungen der Bezirke bleiben bei jedem Zoom gleich groß und lesbar (CSS-Größe)
         const zoom = this.cameras.main.zoom;
         if (zoom !== this.lastZoom) {
             this.lastZoom = zoom;
             for (const label of this.zoneLabels.values()) label.setScale(this.dpr / zoom / LABEL_RES);
+        }
+        if (time - (this.lastCoverCheck || 0) > 100) {
+            this.lastCoverCheck = time;
+            this.coverLabels();
         }
     }
 

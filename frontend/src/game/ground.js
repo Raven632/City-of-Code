@@ -318,9 +318,9 @@ function drawTile(ctx, ox, oy, spec) {
             clip();
             const random = seeded(11 + spec.variant * 37 + spec.type.length * 5);
             if (spec.type === "lot") {
-                // gepflegter Rasen: Mähstreifen quer über das ganze Grundstück (2 je Kachel, Takt läuft durch)
-                rect(0, 0, 1, 0.25, shadeHex(color, 1.045), 0.9);
-                rect(0, 0.5, 1, 0.75, shadeHex(color, 1.045), 0.9);
+                // gepflegter Rasen: nur ein Hauch Mähstreifen (1 je Kachel, Takt läuft durch); kräftiger wirkte jedes
+                // freie Grundstück wie ein Sportplatz
+                rect(0, 0, 1, 0.5, shadeHex(color, 1.02), 0.6);
                 for (let j = 0; j < 8; j++) {
                     const u = 0.08 + random() * 0.84, v = 0.08 + random() * 0.84;
                     rect(u, v, u + 0.04, v + 0.015, shadeHex(color, j % 2 ? 1.05 : 0.95), 0.7);

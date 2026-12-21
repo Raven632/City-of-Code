@@ -647,8 +647,9 @@ export function createTextures(scene) {
         const stone = 0xb9b2a5;
         p.fill(p.wallY(1, 0, 1, -CLIFF, 0), p.grad(p.P(0, 1, 0), p.P(0, 1, -CLIFF), [[0, lit(stone, "left")], [1, shade(lit(stone, "left"), 0.85)]]));
         p.fill(p.wallX(1, 0, 1, -CLIFF, 0), p.grad(p.P(1, 1, 0), p.P(1, 1, -CLIFF), [[0, lit(stone, "right")], [1, shade(lit(stone, "right"), 0.85)]]));
+        // Spalten nur am bemalten Felsen: am weißen Modell standen sie an jeder Kante gleich da (Stempelmuster)
         const rand = rng(77 + Math.max(0, variant) * 31);
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < (variant < 0 ? 0 : 5); i++) {
             const t = 0.1 + rand() * 0.8;
             p.line(p.P(t, 1, -3 - rand() * 4), p.P(t + 0.04, 1, -CLIFF + 2), shade(stone, 0.7), 0.5, 0.7);
             p.line(p.P(1, 1 - t, -2 - rand() * 4), p.P(1, 1 - t - 0.04, -CLIFF + 3), shade(stone, 0.55), 0.5, 0.7);
