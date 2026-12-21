@@ -79,7 +79,7 @@ Summe: 30 Pflichtobjekte, 310 Tiles. Level 11 schaltet 9 Wohnhäuser und 1 Wohnk
 | `Spawnpoints` | `spawn` = Startpunkte für Bürger-NPCs |
 
 - Map-Properties (`properties` am Map-Objekt): `start_x`, `start_y` (int, Tile, auf das die Kamera zuerst zeigt),
-  `zone_1_name` … `zone_4_name` (string).
+  `zone_1_name` … `zone_4_name` (string), englisch `zone_1_name_en` … `zone_4_name_en` (string, optional).
 
 ### Platzierungsregeln (Backend und Frontend identisch)
 

@@ -43,6 +43,7 @@ LAYERS = ["Ground", "Water", "Cliffs", "Roads", "Paths", "Nature", "Decorations"
           "Buildable", "Blocked", "Access", "Zones", "Spawnpoints"]
 
 ZONE_NAMES = ["Gründerviertel", "Neue Mitte", "Wohnstadt", "Zukunftsviertel"]
+ZONE_NAMES_EN = ["Founders' Quarter", "New Centre", "Residential Town", "Future Quarter"]
 
 # ---------------------------------------------------------------------------
 # Stadtplan (Raster: x nach Osten, y nach Sueden; Norden = oben).
@@ -553,8 +554,9 @@ def write_tmj(k, path):
         })
     props = [{"name": "start_x", "type": "int", "value": START[0]},
              {"name": "start_y", "type": "int", "value": START[1]}]
-    for i, name in enumerate(ZONE_NAMES):
+    for i, (name, name_en) in enumerate(zip(ZONE_NAMES, ZONE_NAMES_EN)):
         props.append({"name": f"zone_{i + 1}_name", "type": "string", "value": name})
+        props.append({"name": f"zone_{i + 1}_name_en", "type": "string", "value": name_en})
     doc = {
         "type": "map",
         "version": "1.10",

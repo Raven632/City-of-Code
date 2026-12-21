@@ -35,6 +35,9 @@ export function createCityGame(parent) {
         },
         render: { antialias: true, roundPixels: false, mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
         disableContextMenu: true,
+        // Die Karte spielt keine Töne über Phaser (sound.js hat einen eigenen Kontext). Ohne das legt Phaser beim
+        // Start einen AudioContext an, den Chrome vor der ersten Eingabe blockiert und im Log anmahnt.
+        audio: { noAudio: true },
         banner: false,
         scene
     });

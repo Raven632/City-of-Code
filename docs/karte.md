@@ -63,7 +63,9 @@ Die Markierungsebenen (`Buildable` bis `Spawnpoints`) sind in Tiled ausgeblendet
 damit die Karte im Editor sauber aussieht. Das Spiel liest sie trotzdem.
 
 Map-Properties: `start_x`, `start_y` (int), `zone_1_name` = "Gründerviertel", `zone_2_name` = "Neue Mitte",
-`zone_3_name` = "Wohnstadt", `zone_4_name` = "Zukunftsviertel".
+`zone_3_name` = "Wohnstadt", `zone_4_name` = "Zukunftsviertel"; dazu die englischen Namen `zone_1_name_en` …
+`zone_4_name_en` ("Founders' Quarter", "New Centre", "Residential Town", "Future Quarter"), die das Spiel bei
+englischer Oberfläche zeigt.
 
 ## Tile-Typen
 

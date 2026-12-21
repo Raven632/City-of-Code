@@ -58,6 +58,10 @@ export function parseCityMap(json) {
         },
         isAccess(x, y) {
             return this.at("Access", x, y) === "access";
+        },
+        // Name eines Bezirks in der Sprache der Oberfläche (zone_N_name_en, sonst der deutsche zone_N_name)
+        zoneName(z, lang = "de") {
+            return props[`zone_${z}_name_${lang}`] || props[`zone_${z}_name`] || null;
         }
     };
 

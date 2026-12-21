@@ -33,6 +33,8 @@ const GHOST_ALPHA = 0.74;                 // Platzieren: Modell des Gebäudes ü
 const GHOST_ALPHA_BAD = 0.66;
 const GHOST_LIFT = 0.3;                   // Ghost-Modell etwas heller als gesperrte Bezirke, kühl getönt, mit Kante
 const GHOST_TOP = 170000;                 // ungültiger Platz: Ghost und rote Fläche über allem (sonst verdeckt der Nachbar)
+const DRAG_EDGE = 40;                     // Ziehen auf dem Handy: Randstreifen unter der Bauleiste (CSS-Pixel) ...
+const DRAG_EDGE_SPEED = 0.2;              // ... in dem die Karte nachfährt (CSS-Pixel je ms bei vollem Tempo)
 const LABEL_RES = 3;                      // Auflösung der Bezirksschilder (Leinwand)
 const LABEL_DEPTH = GHOST_TOP + 5;        // Bezirksschilder auch über einem ungültigen Ghost lesbar
 const CARS_PER_ZONE = 5;                  // geparkte Autos je offenem Bezirk (höchstens)
@@ -576,9 +578,16 @@ export class CityScene extends Phaser.Scene {
         cam.centerOn((left + right) / 2, (top + bottom) / 2);
     }
 
-    // Rechts liegt das Codefenster über der Karte (Breite in CSS-Pixeln): Ziel in die Mitte des sichtbaren Bereichs rücken
-    setViewInset(right = 0) {
+    // Rechts liegt das Codefenster über der Karte, auf dem Handy oben die Bauleiste (CSS-Pixel):
+    // Ziel in die Mitte des sichtbaren Bereichs rücken
+    setViewInset(right = 0, top = 0) {
         this.viewInset = right;
+        this.viewInsetTop = top;
+    }
+
+    // Verschiebung der Kameramitte gegenüber der Mitte des sichtbaren Bereichs (Welteinheiten bei logischem Zoom)
+    insetShift(zoom) {
+        return { x: (this.viewInset || 0) / 2 / zoom, y: -(this.viewInsetTop || 0) / 2 / zoom };
     }
 
     // Flächen über der Karte (Bauleiste, Zielkarte, Codefenster): Funktion, die ihre DOMRects liefert
@@ -586,7 +595,7 @@ export class CityScene extends Phaser.Scene {
         this.hudRects = fn;
     }
 
-    // Ein Bezirksschild unter einer dieser Flächen oder an der Oberkante wird ausgeblendet statt angeschnitten.
+    // Ein Bezirksschild unter einer dieser Flächen oder am Rand der Karte wird ausgeblendet statt angeschnitten.
     // Die Textur hat ringsum 8 px Rand, der Abstand zur Fläche ist damit schon drin.
     coverLabels() {
         if (!this.hudRects || !this.zoneLabels.size) return;
@@ -599,7 +608,7 @@ export class CityScene extends Phaser.Scene {
             const b = label.getBounds();
             const left = canvas.left + (b.x - view.x) * k, top = canvas.top + (b.y - view.y) * k;
             const right = left + b.width * k, bottom = top + b.height * k;
-            const covered = top < canvas.top
+            const covered = top < canvas.top || left < canvas.left || right > canvas.right || bottom > canvas.bottom
                 || rects.some(r => r.width && left < r.right && right > r.left && top < r.bottom && bottom > r.top);
             if (covered === !!label.covered) continue;
             label.covered = covered;
@@ -613,8 +622,8 @@ export class CityScene extends Phaser.Scene {
         const cam = this.cameras.main;
         zoom = this.clampZoom(zoom);
         duration = this.motion(duration);   // reduced motion
-        const shift = (this.viewInset || 0) / 2 / zoom;      // CSS-Pixel / logischer Zoom = Welteinheiten
-        cam.pan(p.x + shift, p.y + TH / 2, duration, "Sine.easeInOut");
+        const shift = this.insetShift(zoom);      // CSS-Pixel / logischer Zoom = Welteinheiten
+        cam.pan(p.x + shift.x, p.y + TH / 2 + shift.y, duration, "Sine.easeInOut");
         cam.zoomTo(zoom * this.dpr, duration, "Sine.easeInOut");
     }
 
@@ -623,7 +632,8 @@ export class CityScene extends Phaser.Scene {
         if (!zone) return;
         const span = zone.span + 4;
         const cam = this.cameras.main;
-        const zoom = Phaser.Math.Clamp(Math.min(cam.width, cam.height * 2) / this.dpr / (span * TW), 0.45, 1.2);
+        const height = cam.height - (this.viewInsetTop || 0) * this.dpr;      // ohne die Bauleiste oben (Handy)
+        const zoom = Phaser.Math.Clamp(Math.min(cam.width, height * 2) / this.dpr / (span * TW), 0.45, 1.2);
         this.focusTile(zone.cx, zone.cy, zoom, duration);
     }
 
@@ -676,9 +686,7 @@ export class CityScene extends Phaser.Scene {
             }
             const at = best && best.d > 1.5 ? best : { x: zone.cx, y: zone.cy };
             const p = iso(at.x + 0.5, at.y + 0.5);
-            const name = map.props[`zone_${z}_name`] || `Bezirk ${z}`;
             const label = this.add.image(p.x, p.y + TH / 2, "__WHITE").setOrigin(0.5, 1).setDepth(LABEL_DEPTH);
-            label.zoneName = name;
             label.number = Number(z);
             this.worldLayer.add(label);
             this.zoneLabels.set(Number(z), label);
@@ -753,7 +761,9 @@ export class CityScene extends Phaser.Scene {
                 }
             } else if (label) {
                 const chapter = ["", "I", "II", "III", "IV"][z];
-                label.labelSub = this.lang === "en" ? `Chapter ${chapter} · locked` : `Kapitel ${chapter} · gesperrt`;
+                const en = this.lang === "en";
+                label.zoneName = this.map.zoneName(z, this.lang) || `${en ? "District" : "Bezirk"} ${z}`;
+                label.labelSub = en ? `Chapter ${chapter} · locked` : `Kapitel ${chapter} · gesperrt`;
                 label.labelKey = this.zoneLabelTexture(z, label.zoneName, label.labelSub);
                 label.setTexture(label.labelKey);
                 this.lastZoom = null;
@@ -1480,23 +1490,25 @@ export class CityScene extends Phaser.Scene {
         return prefer;
     }
 
-    // Ghost außerhalb der Ansicht (und keine Kamerafahrt unterwegs): Kamera hinfahren
+    // Ghost außerhalb des sichtbaren Bereichs (ohne Codefenster und Bauleiste): Kamera hinfahren.
+    // Läuft schon eine Kamerafahrt, zählt ihr Ziel.
     keepGhostInView() {
         const item = this.placing;
         if (!item?.last) return;
         const cam = this.cameras.main;
         const c = iso(item.last.x + item.w / 2, item.last.y + item.h / 2);
+        const zoom = cam.zoom / this.dpr;
+        const shift = this.insetShift(zoom);
+        const half = {
+            x: (cam.worldView.width - (this.viewInset || 0) / zoom) / 2,
+            y: (cam.worldView.height - (this.viewInsetTop || 0) / zoom) / 2
+        };
         const pan = cam.panEffect;
-        if (pan?.isRunning) {
-            const d = pan.destination;
-            const half = { x: cam.worldView.width / 2, y: cam.worldView.height / 2 };
-            if (Math.abs(c.x - d.x) < half.x * 0.8 && Math.abs(c.y - d.y) < half.y * 0.8) return;
-        } else {
-            const view = cam.worldView;
-            const mx = view.width * 0.12, my = view.height * 0.12;
-            if (c.x > view.x + mx && c.x < view.right - mx && c.y > view.y + my && c.y < view.bottom - my) return;
-        }
-        cam.pan(c.x, c.y, this.motion(400), "Sine.easeInOut", true);   // reduced motion
+        const mid = pan?.isRunning ? pan.destination : cam.midPoint;
+        const inner = pan?.isRunning ? 0.8 : 0.76;      // ohne Fahrt: 12 % Rand
+        if (half.x > 0 && half.y > 0 && Math.abs(c.x - (mid.x - shift.x)) < half.x * inner
+            && Math.abs(c.y - (mid.y - shift.y)) < half.y * inner) return;
+        cam.pan(c.x + shift.x, c.y + shift.y, this.motion(400), "Sine.easeInOut", true);   // reduced motion
     }
 
     cancelPlacement(notify = true, reason = null) {
@@ -1774,7 +1786,8 @@ export class CityScene extends Phaser.Scene {
         });
     }
 
-    update(time) {
+    update(time, delta) {
+        this.dragEdgeScroll(delta);
         // Beschriftungen der Bezirke bleiben bei jedem Zoom gleich groß und lesbar (CSS-Größe)
         const zoom = this.cameras.main.zoom;
         if (zoom !== this.lastZoom) {
@@ -1785,6 +1798,25 @@ export class CityScene extends Phaser.Scene {
             this.lastCoverCheck = time;
             this.coverLabels();
         }
+    }
+
+    // Gebäude ziehen auf dem Handy: oben liegt die Bauleiste über der Karte (viewInsetTop), und über ihr nimmt
+    // Phaser keine Fingerbewegung an (der Ghost bliebe am Rand stehen). Steht der Finger am Rand der Leiste oder
+    // darüber, fährt die Karte nach unten nach und der Ghost wandert mit; Loslassen legt ihn dort ab.
+    dragEdgeScroll(delta) {
+        const item = this.placing, top = this.viewInsetTop || 0;
+        if (!item?.drag || item.busy || !top || !this.map) return;
+        const pointer = this.input.activePointer;
+        if (!pointer?.isDown) return;
+        const edge = top + DRAG_EDGE;
+        const y = pointer.y / this.dpr;            // CSS-Pixel ab Oberkante der Karte
+        if (y >= edge) return;
+        const cam = this.cameras.main;
+        const speed = Math.min(1, (edge - y) / DRAG_EDGE) * DRAG_EDGE_SPEED;   // CSS-Pixel je ms
+        cam.scrollY -= speed * Math.min(delta || 16, 50) * this.dpr / cam.zoom;
+        pointer.updateWorldPoint(cam);
+        const a = this.anchorFor(this.tileAt(pointer.worldX, pointer.worldY));
+        this.moveGhost(a.x, a.y);
     }
 
     zoomBy(factor) {

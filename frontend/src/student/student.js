@@ -236,7 +236,7 @@ export function showStudent(app) {
         if (!first && before) {
             const newZones = (state.unlocked_zones || []).filter(z => !(before.unlocked_zones || []).includes(z));
             for (const z of newZones) {
-                const name = ui.map?.props[`zone_${z}_name`] || `${t("g_chapter")} ${z}`;
+                const name = ui.map?.zoneName(z, lang) || `${t("g_chapter")} ${z}`;
                 later(() => {
                     sound.unlock();
                     toast(`${t("g_new_zone")}: ${name}`, "success", 5000);
@@ -314,10 +314,17 @@ export function showStudent(app) {
     const phoneLayout = () => window.matchMedia?.("(max-width: 640px)").matches;
 
     // wie viel der Karte rechts vom Codefenster verdeckt ist (auf dem Handy nichts: das Blatt liegt unten)
+    // und auf dem Handy oben von der Bauleiste (sie nimmt dort die ganze Breite ein)
     function updateViewInset() {
-        const covered = ui.tab === "learn" && !root.classList.contains("window-closed") && !phoneLayout();
+        const phone = phoneLayout();
+        const covered = ui.tab === "learn" && !root.classList.contains("window-closed") && !phone;
         const width = covered ? panel.getBoundingClientRect().width + 24 : 0;
-        scene?.setViewInset(width);
+        let top = 0;
+        if (phone && !banner.hidden && banner.offsetParent) {
+            const canvasTop = $("[data-canvas]").getBoundingClientRect().top;
+            top = Math.max(0, Math.round(banner.getBoundingClientRect().bottom - canvasTop));
+        }
+        scene?.setViewInset(width, top);
     }
 
     function setTab(tab) {
@@ -1108,11 +1115,6 @@ export function showStudent(app) {
         }
 
         scene.setFutureNeed(futureNeedFor(levelNumber, next.id));
-        // Kamera einmal pro Mission auf den passenden offenen Bezirk richten
-        if (ui.focusedFor !== levelNumber) {
-            ui.focusedFor = levelNumber;
-            scene.focusZone(zone, 700);
-        }
         releaseEditorFocus();
         showBanner(`
             <b>${t("g_build_mode")}</b>
@@ -1122,6 +1124,12 @@ export function showStudent(app) {
                 <button type="button" class="btn btn-small btn-ghost" data-cancel>${t("g_cancel")}</button>
             </span>
             ${spotHTML()}`, "placing");
+        // Kamera einmal pro Mission auf den passenden offenen Bezirk richten (nach der Leiste: auf dem Handy
+        // zählt ihre Höhe, damit der Bezirk unter ihr in der Mitte steht)
+        if (ui.focusedFor !== levelNumber) {
+            ui.focusedFor = levelNumber;
+            scene.focusZone(zone, 700);
+        }
 
         let busy = false;
         const place = async (x, y) => {
@@ -1205,12 +1213,14 @@ export function showStudent(app) {
         banner.innerHTML = html;
         banner.hidden = false;
         banner.classList.toggle("is-placing", mode === "placing");
+        updateViewInset();
     }
 
     function hideBanner() {
         banner.hidden = true;
         banner.innerHTML = "";
         banner.classList.remove("is-placing");
+        updateViewInset();
     }
 
     function completeLevel(levelNumber) {

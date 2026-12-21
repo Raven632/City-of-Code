@@ -29,9 +29,19 @@
    "value": "Gründerviertel"
   },
   {
+   "name": "zone_1_name_en",
+   "type": "string",
+   "value": "Founders' Quarter"
+  },
+  {
    "name": "zone_2_name",
    "type": "string",
    "value": "Neue Mitte"
+  },
+  {
+   "name": "zone_2_name_en",
+   "type": "string",
+   "value": "New Centre"
   },
   {
    "name": "zone_3_name",
@@ -39,9 +49,19 @@
    "value": "Wohnstadt"
   },
   {
+   "name": "zone_3_name_en",
+   "type": "string",
+   "value": "Residential Town"
+  },
+  {
    "name": "zone_4_name",
    "type": "string",
    "value": "Zukunftsviertel"
+  },
+  {
+   "name": "zone_4_name_en",
+   "type": "string",
+   "value": "Future Quarter"
   }
  ],
  "tilesets": [
