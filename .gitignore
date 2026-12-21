@@ -19,3 +19,4 @@ backups/
 *.tgz
 *.key
 .claude/
+deploy/.server

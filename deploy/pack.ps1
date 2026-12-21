@@ -51,7 +51,7 @@ $exclude = @(
     "--exclude=frontend/public/pyodide", "--exclude=backups", "--exclude=.env",
     "--exclude=*.db", "--exclude=*.db-wal", "--exclude=*.db-shm",
     # Git-Verlauf und lokale Einstellungen braucht der Server nicht
-    "--exclude=.git", "--exclude=.claude"
+    "--exclude=.git", "--exclude=.claude", "--exclude=.server"
 )
 # ohne -Prebuilt kein dist mitschicken (der Server baut selbst)
 if (-not $Prebuilt) { $exclude += "--exclude=dist" }
