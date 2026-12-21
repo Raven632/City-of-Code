@@ -7,6 +7,8 @@
 # Kleiner Server (1 GB RAM): Seite lokal bauen (deploy/pack.ps1 -Prebuilt) und in .env
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.micro.yml  setzen
 #
+# Passwort vergessen:  docker compose exec backend python reset_password.py <benutzername>
+#
 # Testkonten (optional, nur auf leerer Datenbank):
 #   eigener Rechner:  docker compose exec backend python seed.py --demo   (herr_mueller/lehrer123, Code AB12CD)
 #   Server:           docker compose exec -e SEED_TEACHER_PASSWORD=... -e SEED_STUDENT_PASSWORD=... backend python seed.py
@@ -31,7 +33,8 @@ services:
       ACCESS_CODE: ${ACCESS_CODE:-}
       # alter Name, wird nur gelesen, wenn ACCESS_CODE leer ist
       TEACHER_CODE: ${TEACHER_CODE:-}
-      # closed = auch Schüler können sich nicht mehr registrieren (Notschalter); leer = offen
+      # leer = offen; class_code = Schüler nur mit gültigem Klassencode;
+      # closed = auch Schüler können sich nicht mehr registrieren (Notschalter)
       STUDENT_REGISTRATION: ${STUDENT_REGISTRATION:-}
     volumes:
       - db-data:/app/instance

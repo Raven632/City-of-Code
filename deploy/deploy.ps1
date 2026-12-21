@@ -11,12 +11,14 @@
 #   -SkipBuild           vorhandenes Archiv nehmen, nicht neu bauen
 #   -Rollback            zurück zur vorigen Version (die Datenbank bleibt)
 #   -DryRun              nur anzeigen, was passieren würde
+#   -Force               nicht nachfragen, wenn Impressum/Datenschutz noch Platzhalter haben
 param(
     [string]$Server,
     [string]$Key = (Join-Path $env:USERPROFILE ".ssh\oracle-city.key"),
     [switch]$SkipBuild,
     [switch]$Rollback,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$Force
 )
 $ErrorActionPreference = "Stop"
 
@@ -71,6 +73,31 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
         Write-Host "Stand: $branch, $commit" -ForegroundColor Cyan
         if ($dirty) { Write-Warning "Es gibt nicht eingecheckte Änderungen, sie gehen mit auf den Server." }
     } finally { Pop-Location }
+}
+
+# Impressum und Datenschutz: Platzhalter "‹bitte ausfüllen: …›" in frontend/src/legal/angaben.js?
+# Dann fehlen auf der Seite Pflichtangaben (verantwortliche Person, Anschrift, Kontakt). Warnen und nachfragen;
+# -Force fragt nicht, -DryRun warnt nur.
+$angaben = Join-Path $root "frontend\src\legal\angaben.js"
+if (Test-Path $angaben) {
+    $marker = [string][char]0x2039 + "bitte ausf"
+    $open = @(Get-Content -Path $angaben -Encoding UTF8 | Where-Object { $_.Contains($marker) -and $_ -match '^\s*\w+\s*:' })
+    if ($open.Count -gt 0) {
+        Write-Warning ("Impressum/Datenschutz: frontend\src\legal\angaben.js hat noch $($open.Count) Platzhalter. " +
+            "Ohne diese Angaben fehlen auf cityofcode.de Pflichtangaben:")
+        foreach ($line in $open) { Write-Host ("    " + $line.Trim()) -ForegroundColor Yellow }
+        if ($DryRun) {
+            Write-Host "(DryRun: nur Warnung)" -ForegroundColor DarkGray
+        } elseif ($Force) {
+            Write-Host "-Force: geht trotzdem hoch." -ForegroundColor DarkGray
+        } else {
+            $answer = (Read-Host "Trotzdem hochladen? (j/n)").Trim().ToLower()
+            if ($answer -ne "j") {
+                Write-Host "Abgebrochen. Erst angaben.js ausfüllen, dann noch einmal starten." -ForegroundColor Cyan
+                exit 1
+            }
+        }
+    }
 }
 
 # 1. Bauen und packen

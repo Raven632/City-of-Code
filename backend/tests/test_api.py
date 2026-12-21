@@ -122,7 +122,7 @@ def auth(token):
 UNSET = object()
 
 
-def register(client, name, role="student", class_code=None, password="geheim123", access_code=UNSET):
+def register(client, name, role="student", class_code=None, password="Bauamt-am-Fluss-7", access_code=UNSET):
     """Ohne access_code: Lehrkräfte schicken den richtigen Code mit, Schüler gar keinen."""
     body = {"name": name, "password": password, "role": role, "class_code": class_code}
     if access_code is UNSET:
@@ -133,7 +133,7 @@ def register(client, name, role="student", class_code=None, password="geheim123"
     return client.post("/api/auth/register", json=body)
 
 
-def login(client, name, password="geheim123"):
+def login(client, name, password="Bauamt-am-Fluss-7"):
     return client.post("/api/auth/login", json={"name": name, "password": password})
 
 
@@ -231,11 +231,11 @@ def test_auth_errors_carry_codes(client, student):
         (login(client, "niemand_xyz", password="falsch"), 401, "credentials_wrong"),
         (login(client, "", password=""), 400, "fields_missing"),
         (login(client, "Khalil", password=""), 400, "fields_missing"),
-        (register(client, "", password="geheim123"), 400, "fields_missing"),
+        (register(client, "", password="Bauamt-am-Fluss-7"), 400, "fields_missing"),
         (register(client, "Mia", password=""), 400, "fields_missing"),
         (register(client, "x" * 33), 400, "name_too_long"),
         (register(client, "Mia", password="abc12"), 400, "password_too_short"),
-        (client.post("/api/auth/register", json={"name": "Mia", "password": "geheim123", "role": "admin"}),
+        (client.post("/api/auth/register", json={"name": "Mia", "password": "Bauamt-am-Fluss-7", "role": "admin"}),
          400, "role_invalid"),
     ]
     for response, status, code in cases:
@@ -245,18 +245,18 @@ def test_auth_errors_carry_codes(client, student):
         # der deutsche Text bleibt für ältere Clients; ganze Sätze enden mit Punkt
         assert data["error"]
     assert login(client, "Khalil", password="falsch").get_json()["error"] == "Benutzername oder Passwort stimmt nicht."
-    assert register(client, "Mia", password="abc12").get_json()["error"] == "Das Passwort braucht mindestens 6 Zeichen."
-    body = '{"name":"a\\ud800","password":"geheim123","role":"student"}'
+    assert register(client, "Mia", password="abc12").get_json()["error"] == "Das Passwort braucht mindestens 8 Zeichen."
+    body = '{"name":"a\\ud800","password":"Bauamt-am-Fluss-7","role":"student"}'
     assert raw_post(client, "/api/auth/register", body).get_json()["code"] == "invalid_chars"
-    # 32 Zeichen und 6 Zeichen sind noch erlaubt
-    assert register(client, "y" * 32, password="abc123").status_code == 201
+    # 32 Zeichen (Name) und 8 Zeichen (Passwort) sind noch erlaubt
+    assert register(client, "y" * 32, password="Zug-4711").status_code == 201
 
 
 # ---------- Registrierung: Lehrkräfte mit dem Code vom Team, Schüler ohne Code ----------
 
 def test_student_registers_without_any_code(client, app):
     # weder Code vom Team noch Klassencode: ein Konto ohne Klasse
-    response = client.post("/api/auth/register", json={"name": "Mia", "password": "geheim123", "role": "student"})
+    response = client.post("/api/auth/register", json={"name": "Mia", "password": "Bauamt-am-Fluss-7", "role": "student"})
     assert response.status_code == 201
     data = response.get_json()
     assert data["role"] == "student" and data["class_id"] is None and data["access_token"]
@@ -291,7 +291,7 @@ def test_teacher_without_or_with_wrong_access_code(client, app):
         before = User.query.count()
     missing = [{"access_code": code} for code in (None, "", "   ")] + [{}]
     for extra in missing:
-        body = {"name": "neu", "password": "geheim123", "role": "teacher", **extra}
+        body = {"name": "neu", "password": "Bauamt-am-Fluss-7", "role": "teacher", **extra}
         response = client.post("/api/auth/register", json=body)
         assert response.status_code == 400, extra
         assert response.get_json() == {"error": "Bitte den Code für Lehrkräfte eingeben.",
@@ -317,7 +317,7 @@ ODD_ROLES = ["Teacher", " teacher", "teacher ", "TEACHER", ["teacher"], {"teache
 def test_only_exact_roles_create_accounts(client, app, role, code):
     # Code für Lehrkräfte und Rolle hängen am selben Wert: was nicht genau "student" oder "teacher"
     # ist, legt nie ein Konto an, auch nicht mit dem richtigen Code
-    body = {"name": "neu", "password": "geheim123"}
+    body = {"name": "neu", "password": "Bauamt-am-Fluss-7"}
     if role is not UNSET:
         body["role"] = role
     if code is not UNSET:
@@ -334,7 +334,7 @@ def test_only_exact_roles_create_accounts(client, app, role, code):
 def test_demo_names_are_reserved(client, app, school_class):
     # Namen auf ".demo" vergibt nur demo.py; sonst ließe sich demo.py ohne Code blockieren
     for name, role in (("lehrkraft.demo", "student"), ("schueler.demo", "student"), ("Stadt.DEMO", "student"),
-                       ("irgendwer.demo", "student"), ("lehrkraft.demo", "teacher")):
+                       ("irgendwer.demo", "student"), ("lehrkraft.demo", "teacher"), ("Stadt.DEMÖ", "student")):
         response = register(client, name, role=role, class_code=school_class["class_code"] if role == "student" else None)
         assert response.status_code == 400, name
         assert response.get_json()["code"] == "name_reserved"
@@ -417,7 +417,7 @@ def test_teacher_registration_closed_without_server_code(env, monkeypatch, value
         assert app.config["ACCESS_CODE"] == ""
         client = app.test_client()
         with app.app_context():
-            lehrer = User(username="herr_mueller", password_hash=generate_password_hash("geheim123"), role="teacher")
+            lehrer = User(username="herr_mueller", password_hash=generate_password_hash("Bauamt-am-Fluss-7"), role="teacher")
             db.session.add(lehrer)
             db.session.flush()
             school_class = SchoolClass(name="HBFI 12", class_code="AB12CD", teacher_id=lehrer.id)
@@ -477,7 +477,7 @@ def raw_post(client, path, body):
 
 def test_access_code_with_lone_surrogate_is_wrong_not_500(client, app):
     for code in ("\\ud800abc", TEST_ACCESS_CODE + "\\udfff"):
-        body = '{"name":"t_sur","password":"geheim123","role":"teacher","access_code":"%s"}' % code
+        body = '{"name":"t_sur","password":"Bauamt-am-Fluss-7","role":"teacher","access_code":"%s"}' % code
         response = raw_post(client, "/api/auth/register", body)
         assert response.status_code == 403, code
         assert response.get_json()["code"] == "access_code_wrong"
@@ -643,15 +643,15 @@ def test_auth_rejects_odd_bodies_without_500(client, school_class):
     # ein Klassencode, der kein Text ist, ist ein falscher Code (nicht "kein Code")
     for code in (["AB12CD"], {"a": 1}, 12, "\ud800"):
         response = client.post("/api/auth/register", data=json.dumps({
-            "name": "Mia", "password": "geheim123", "role": "student",
+            "name": "Mia", "password": "Bauamt-am-Fluss-7", "role": "student",
             "class_code": code}), content_type="application/json")
         assert response.status_code == 404, code
-    body = ('{"name":"a\\ud800","password":"geheim123","role":"student","class_code":"%s"}'
+    body = ('{"name":"a\\ud800","password":"Bauamt-am-Fluss-7","role":"student","class_code":"%s"}'
             % school_class["class_code"])
     response = raw_post(client, "/api/auth/register", body)
     assert response.status_code == 400
     assert "Ungültige Zeichen" in response.get_json()["error"]
-    body = '{"name":"a\\ud800","password":"geheim123"}'
+    body = '{"name":"a\\ud800","password":"Bauamt-am-Fluss-7"}'
     assert raw_post(client, "/api/auth/login", body).status_code in (400, 401)
 
 
@@ -1309,7 +1309,7 @@ def test_demo_stops_if_a_login_name_is_taken(app, client, school_class):
     import demo
     # ein Anmeldename der Demo gehört einem Konto von vor der Reservierung (direkt in der Datenbank)
     with app.app_context():
-        db.session.add(User(username=demo.TEACHER, password_hash=generate_password_hash("geheim123"),
+        db.session.add(User(username=demo.TEACHER, password_hash=generate_password_hash("Bauamt-am-Fluss-7"),
                             role="student"))
         db.session.commit()
         before = User.query.count()
@@ -1762,7 +1762,7 @@ def test_demo_stops_for_real_teacher_named_like_the_demo_teacher(app, client):
     # eine echte Lehrkraft hieß vor der Reservierung von ".demo" schon lehrkraft.demo (direkt in der
     # Datenbank), mit echter Klasse und echtem Schüler: demo.py darf sie nicht für die Demo-Lehrkraft halten
     with app.app_context():
-        db.session.add(User(username=demo.TEACHER, password_hash=generate_password_hash("geheim123"),
+        db.session.add(User(username=demo.TEACHER, password_hash=generate_password_hash("Bauamt-am-Fluss-7"),
                             role="teacher"))
         db.session.commit()
     token = login(client, demo.TEACHER).get_json()["access_token"]
@@ -1803,3 +1803,548 @@ def test_demo_from_older_version_without_records_is_replaced(app, client):
             assert User.query.count() == count
             assert DemoAccount.query.count() == count
         assert login(client, demo.TEACHER, password="neu-5678").status_code == 200
+
+
+# ---------- Registrierung und Anmeldung: Abmelden, Namen, Passwörter, Modi ----------
+
+def wait_for_next_second():
+    """Tokens haben iat in ganzen Sekunden, und ein Token aus der Sekunde des Abmeldens gilt weiter.
+    Damit ein Test zuverlässig ein "altes" Token hat, bis zur nächsten vollen Sekunde warten."""
+    import time
+    start = int(time.time())
+    while int(time.time()) == start:
+        time.sleep(0.02)
+
+
+def me(client, token):
+    return client.get("/api/auth/me", headers=auth(token))
+
+
+def test_logout_ends_all_sessions_of_the_account(client, app, teacher, student):
+    laptop = login(client, "Khalil").get_json()["access_token"]
+    wait_for_next_second()
+    response = client.post("/api/auth/logout", headers=auth(student))
+    assert response.status_code == 200
+    assert response.get_json() == {"ok": True}
+    # beide alten Tokens (zwei Geräte) gelten nicht mehr
+    for token in (student, laptop):
+        assert me(client, token).status_code == 401
+        assert client.get("/api/student/state", headers=auth(token)).status_code == 401
+    # sofort neu anmelden geht, auch in derselben Sekunde wie das Abmelden
+    fresh = login(client, "Khalil").get_json()["access_token"]
+    assert me(client, fresh).status_code == 200
+    # andere Konten sind nicht betroffen
+    assert client.get("/api/teacher/classes", headers=auth(teacher)).status_code == 200
+    # zweimal abmelden geht auch (die Zeile in session_cutoff wird nur geändert)
+    wait_for_next_second()
+    assert client.post("/api/auth/logout", headers=auth(fresh)).status_code == 200
+    assert me(client, fresh).status_code == 401
+    assert me(client, login(client, "Khalil").get_json()["access_token"]).status_code == 200
+
+
+def test_logout_needs_a_valid_token(client, student):
+    assert client.post("/api/auth/logout").status_code == 401
+    assert client.post("/api/auth/logout", headers=auth("kein.gueltiges.token")).status_code in (401, 422)
+    # ohne gültiges Token ändert sich nichts
+    assert me(client, student).status_code == 200
+
+
+def test_session_cutoff_compares_whole_seconds(app):
+    from accounts import token_still_valid
+    from models import SessionCutoff
+    with app.app_context():
+        user = User(username="zeit", password_hash="x", role="student")
+        db.session.add(user)
+        db.session.commit()
+        assert token_still_valid(user.id, 999) is True  # noch nie abgemeldet
+        db.session.add(SessionCutoff(user_id=user.id, valid_after=1000))
+        db.session.commit()
+        assert token_still_valid(user.id, 999) is False
+        assert token_still_valid(user.id, 1000) is True
+        assert token_still_valid(user.id, 1001) is True
+        assert token_still_valid(user.id, None) is False
+
+
+def test_register_race_gives_409_without_hash_in_log(client, app, monkeypatch, caplog):
+    # zwei gleichzeitige Registrierungen: die Vorprüfung sieht den Namen noch nicht, erst die
+    # Datenbank (UNIQUE) merkt es. Das ergibt 409 statt 500, und kein Hash landet im Log.
+    import api.auth as auth_module
+    monkeypatch.setattr(auth_module, "name_taken", lambda name: False)
+    with caplog.at_level("INFO"):
+        assert register(client, "Mia").status_code == 201
+        response = register(client, "Mia")
+    assert response.status_code == 409
+    assert response.get_json()["code"] == "name_taken"
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "scrypt:" not in text and "pbkdf2:" not in text and "Bauamt-am-Fluss-7" not in text
+    with app.app_context():
+        assert db.engine.hide_parameters is True
+        assert User.query.filter_by(username="Mia").count() == 1
+    # die Sitzung ist nach dem Rollback wieder benutzbar
+    assert register(client, "Ben").status_code == 201
+
+
+def test_api_errors_are_json(client, app):
+    @app.get("/api/test-fehler")
+    def boom():
+        raise RuntimeError("absichtlich")
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    response = client.get("/api/gibt-es-nicht")
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+    response = client.get("/api/auth/login")
+    assert response.status_code == 405
+    assert response.get_json()["code"] == "method_not_allowed"
+    assert "POST" in response.headers["Allow"]
+    response = client.post("/api/auth/login", data=json.dumps({"name": "x" * 100_000, "password": "y"}),
+                           content_type="application/json")
+    assert response.status_code == 413
+    assert response.get_json()["code"] == "too_large"
+    response = client.get("/api/test-fehler")
+    assert response.status_code == 500
+    assert response.get_json()["code"] == "server_error"
+    assert "absichtlich" not in response.get_data(as_text=True)
+    # außerhalb von /api bleibt die normale Seite (das Frontend liefert nginx aus)
+    response = client.get("/gibt-es-nicht")
+    assert response.status_code == 404 and not response.is_json
+
+
+def test_api_responses_are_not_cached(client, student):
+    for response in (login(client, "Khalil"), me(client, student), client.get("/api/health"),
+                     client.get("/api/auth/config"), client.get("/api/gibt-es-nicht")):
+        assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_no_cors_for_foreign_sites(client, student):
+    origin = {"Origin": "https://evil.example"}
+    preflight = client.open("/api/auth/login", method="OPTIONS",
+                            headers={**origin, "Access-Control-Request-Method": "POST",
+                                     "Access-Control-Request-Headers": "content-type"})
+    assert "Access-Control-Allow-Origin" not in preflight.headers
+    response = client.post("/api/auth/login", json={"name": "Khalil", "password": "Bauamt-am-Fluss-7"}, headers=origin)
+    assert response.status_code == 200
+    assert "Access-Control-Allow-Origin" not in response.headers
+    assert "Access-Control-Allow-Origin" not in me(client, student).headers
+
+
+def add_account(app, name, password, role="student"):
+    """Konto direkt in die Datenbank, wie ein älteres Konto von vor den neuen Regeln."""
+    with app.app_context():
+        user = User(username=name, password_hash=generate_password_hash(password), role=role)
+        db.session.add(user)
+        db.session.commit()
+        return user.id
+
+
+def test_names_are_unique_ignoring_case(client, app, school_class):
+    assert register(client, "Lena").status_code == 201
+    for name in ("lena", "LENA", " lEnA "):
+        response = register(client, name)
+        assert response.status_code == 409, name
+        assert response.get_json()["code"] == "name_taken"
+    with app.app_context():
+        assert User.query.count() == 2  # frau_schmidt und Lena
+
+
+def test_login_ignores_case_when_unambiguous(client, app):
+    assert register(client, "lena.schmidt").status_code == 201
+    response = login(client, "Lena.Schmidt")
+    assert response.status_code == 200
+    token = response.get_json()["access_token"]
+    assert me(client, token).get_json()["username"] == "lena.schmidt"
+    assert login(client, "LENA.SCHMIDT").status_code == 200
+    assert login(client, "Lena.Schmidt", password="falsch-falsch").status_code == 401
+
+
+def test_old_accounts_differing_only_in_case_keep_working(client, app, monkeypatch):
+    # vor dieser Regel konnten "Tom" und "tom" zwei Konten sein
+    add_account(app, "Tom", "passwort-gross")
+    add_account(app, "tom", "passwort-klein")
+    assert login(client, "Tom", password="passwort-gross").status_code == 200
+    assert login(client, "tom", password="passwort-klein").status_code == 200
+    assert login(client, "Tom", password="passwort-klein").status_code == 401
+    # "TOM" passt zu beiden: keine Anmeldung, aber dieselbe Arbeit wie bei einem unbekannten Namen
+    import api.auth as auth_module
+    calls = []
+    real = auth_module.check_password_hash
+    monkeypatch.setattr(auth_module, "check_password_hash", lambda h, p: calls.append(h) or real(h, p))
+    for password in ("passwort-gross", "passwort-klein"):
+        response = login(client, "TOM", password=password)
+        assert response.status_code == 401
+        assert response.get_json()["code"] == "credentials_wrong"
+    assert calls == [auth_module.DUMMY_PASSWORD_HASH] * 2
+    # ein drittes "TOM" gibt es nicht
+    assert register(client, "TOM").get_json()["code"] == "name_taken"
+
+
+def test_old_short_names_and_passwords_still_log_in(client, app):
+    add_account(app, "Jo", "abc")
+    assert login(client, "Jo", password="abc").status_code == 200
+    assert register(client, "Al").get_json()["code"] == "name_too_short"
+
+
+@pytest.mark.parametrize("name", [
+    "Le\u200bna",          # Leerzeichen ohne Breite
+    "\u202eanel",          # Schrift von rechts nach links
+    "Lena\u200d",          # Zero-Width-Joiner am Ende (wird nicht weggetrimmt)
+    "Le\tna",              # Tabulator
+    "Le\x00na",            # Nullzeichen
+    "Lena\ue000",          # privater Bereich
+    "\u2066Lena\u2069",    # Isolate (Bidi)
+    # leere Zeichen außerhalb von Kategorie C (Default_Ignorable_Code_Point, Braille-Leerzeichen)
+    "\u3164\u3164\u3164",  # Hangul-Füllzeichen (gilt als Buchstabe)
+    "\u2800\u2800\u2800",  # Braille ohne Punkte
+    "\u115f\u1160\u3164",
+    "Lena\u3164", "Lena\uffa0", "\u115fLena", "Lena\u2800", "Le\u034fna", "Lena\ufe0f",
+    "Lena\U000e0100", "Lena\u17b4", "Lena\u180b",
+    "Lena\u00a0S", "Lena\u3000S", "Le\u2028na",  # andere Leerzeichen als das normale
+    # Sonderformen (NFKC) und gemischte Schriften: sehen aus wie andere Namen
+    "\uff41\uff44\uff4d\uff49\uff4e",  # admin in Vollbreite
+    "\U0001d400dmin",      # mathematisches A
+    "L\u0435na",           # kyrillisches e
+    "\u0430dmin",          # kyrillisches a
+    "T\u03bfm",            # griechisches o
+    "schueler.dem\u043e",  # kyrillisches o
+])
+def test_names_with_invisible_characters_are_rejected(client, app, name):
+    response = register(client, name)
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "name_invalid"
+    with app.app_context():
+        assert User.query.count() == 0
+
+
+@pytest.mark.parametrize("name", ["admin", "Admin", "ROOT", "Lehrkraft", "lehrerin", "Teacher", "support",
+                                  "CityOfCode", "city-of-code", "Team", "moderator", "system", "administrator"])
+def test_reserved_names(client, name):
+    for role in ("student", "teacher"):
+        response = register(client, name, role=role)
+        assert response.status_code == 400, (name, role)
+        assert response.get_json()["code"] == "name_reserved"
+
+
+def test_names_that_only_contain_a_reserved_word_are_fine(client):
+    for name in ("admin2", "team_rot", "lehrer_meier", "Lena Schmidt", "Jörg", "Zoë", "Лена", "Σοφία", "Ayşe"):
+        assert register(client, name).status_code == 201, name
+
+
+def test_reserved_names_in_other_forms(client):
+    # İ (türkisches I mit Punkt) und Akzente zählen nicht: "ADMİN" ist "admin"
+    for name in ("ADMİN", "Ädmin", "Téam"):
+        response = register(client, name)
+        assert response.status_code == 400, name
+        assert response.get_json()["code"] == "name_reserved"
+
+
+def test_new_names_are_stored_normalized(client, app):
+    # Zoë aus "o" und einem Trema-Zeichen wird als ein Zeichen gespeichert, doppelte Leerzeichen einzeln
+    response = register(client, "Zoe\u0308")
+    assert response.status_code == 201
+    assert response.get_json()["username"] == "Zo\u00eb"
+    assert register(client, "Lena  Schmidt").get_json()["username"] == "Lena Schmidt"
+    # dieselben Namen in der anderen Schreibweise sind vergeben und melden sich an
+    assert register(client, "Zo\u00eb").get_json()["code"] == "name_taken"
+    assert register(client, "Lena Schmidt").get_json()["code"] == "name_taken"
+    assert login(client, "Zoe\u0308").status_code == 200
+    assert login(client, "Lena   Schmidt").status_code == 200
+
+
+def test_name_length_rules_for_new_accounts(client):
+    assert register(client, "Ida").status_code == 201
+    response = register(client, "Al")
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Der Benutzername braucht mindestens 3 Zeichen.",
+                                   "code": "name_too_short"}
+    assert register(client, "  Al  ").get_json()["code"] == "name_too_short"
+    assert register(client, "z" * 33).get_json()["code"] == "name_too_long"
+
+
+@pytest.mark.parametrize("password, code", [
+    ("abc1234", "password_too_short"),
+    ("x" * 129, "password_too_long"),
+    ("passwort", "password_common"),
+    ("Passwort1", "password_common"),
+    ("hallo123", "password_common"),
+    ("schule123", "password_common"),
+    ("FUSSBALL", "password_common"),
+    ("Fußball1", "password_common"),
+    ("12345678", "password_common"),
+    ("qwertz123", "password_common"),
+    ("cityofcode", "password_common"),
+    ("geheim123", "password_common"),
+    ("Maximilian2026", "password_contains_name"),
+    # früher angenommen: Vereine, Städte (auch Limburg), Vornamen und Wörter mit Ziffern, Muster
+    ("Limburg1", "password_common"),
+    ("Eintracht", "password_common"),
+    ("Frankfurt1", "password_common"),
+    ("Schalke1904", "password_common"),
+    ("Bayern1900", "password_common"),
+    ("Dortmund09", "password_common"),
+    ("Mama1234", "password_common"),
+    ("Daniel123", "password_common"),
+    ("thomas123", "password_common"),
+    ("killer123", "password_common"),
+    ("lol12345", "password_common"),
+    ("naruto123", "password_common"),
+    ("asdfghjk", "password_common"),
+    ("11223344", "password_common"),
+    ("01022010", "password_common"),
+    ("Admin1234", "password_common"),
+    ("Schmetterling", "password_common"),
+    ("Hamburg1", "password_common"),
+    ("Passwort!!", "password_common"),
+    ("ich-bin-MAXIMILIAN", "password_contains_name"),
+])
+def test_password_rules_for_new_passwords(client, app, password, code):
+    response = register(client, "Maximilian", password=password)
+    assert response.status_code == 400, password
+    assert response.get_json()["code"] == code
+    assert response.get_json()["error"].endswith(".")
+    with app.app_context():
+        assert User.query.count() == 0
+
+
+def test_good_passwords_are_accepted(client):
+    assert register(client, "Ida", password="x" * 128).status_code == 201
+    assert register(client, "Ben", password="Zug-4711").status_code == 201
+    assert register(client, "Kim", password="leuchtturm-am-meer").status_code == 201
+    # ein Wort aus der Liste mitten im Passwort ist erlaubt, nur Wort + Ziffern am Ende nicht
+    assert register(client, "Ole", password="mein-hund-bello-7").status_code == 201
+    assert register(client, "Eva", password="123456789012").status_code == 201
+
+
+def test_password_list_is_local_and_large_enough():
+    from accounts import COMMON_PASSWORDS_PATH, common_passwords
+    words = common_passwords()
+    assert len(words) >= 1000
+    for word in ("passwort", "passwort1", "hallo123", "schule", "schule123", "fussball", "sommer", "geheim",
+                 "12345678", "qwertz", "qwertz123", "cityofcode"):
+        assert word in words, word
+    # Passwörter aus Tests und Beispielen sind nicht versehentlich darin
+    for word in ("probe-1234", "neu-5678", "bauamt-am-fluss-7", "zug-4711"):
+        assert word not in words
+    assert os.path.isfile(COMMON_PASSWORDS_PATH)
+
+
+@pytest.mark.parametrize("value, mode", [("", "open"), ("open", "open"), ("class_code", "class_code"),
+                                         (" Class_Code ", "class_code"), ("closed", "closed"), ("zu", "open")])
+def test_auth_config_reports_student_registration(env, monkeypatch, value, mode):
+    monkeypatch.setenv("STUDENT_REGISTRATION", value)
+    app = create_app()
+    try:
+        response = app.test_client().get("/api/auth/config")
+        assert response.status_code == 200
+        assert response.get_json() == {"student_registration": mode}
+    finally:
+        close(app)
+
+
+def test_class_code_mode_requires_a_valid_class_code(env, monkeypatch, caplog):
+    monkeypatch.setenv("STUDENT_REGISTRATION", "class_code")
+    with caplog.at_level("WARNING"):
+        app = create_app()
+    try:
+        assert any("STUDENT_REGISTRATION=class_code" in r.getMessage() for r in caplog.records)
+        assert app.config["STUDENT_REGISTRATION_CLOSED"] is False
+        client = app.test_client()
+        teacher = register(client, "frau_schmidt", role="teacher").get_json()["access_token"]
+        code = client.post("/api/teacher/classes", json={"name": "HBFI 12"}, headers=auth(teacher)).get_json()["class_code"]
+        for class_code in (None, "", "   "):
+            response = register(client, "Mia", class_code=class_code)
+            assert response.status_code == 400, class_code
+            assert response.get_json()["code"] == "class_code_required"
+        assert register(client, "Mia", class_code="FALSCH").get_json()["code"] == "class_code_wrong"
+        response = register(client, "Mia", class_code=code.lower())
+        assert response.status_code == 201
+        assert response.get_json()["class_id"] is not None
+        # Lehrkräfte und vorhandene Konten sind nicht betroffen
+        assert register(client, "herr_meier", role="teacher").status_code == 201
+        assert login(client, "Mia").status_code == 200
+        # demo.py registriert seine Schüler mit dem Code der Demo-Klasse und läuft auch hier
+        import demo
+        assert demo.build_demo(app, "probe-1234")["students"] == len(demo.CLASSMATES) + 2
+        assert login(client, demo.PLAYER, password="probe-1234").status_code == 200
+    finally:
+        close(app)
+
+
+def test_short_jwt_secret_is_ignored_with_warning(tmp_path, monkeypatch, caplog):
+    import logging
+    from app import load_jwt_secret
+    logger = logging.getLogger("test-jwt")
+    monkeypatch.setenv("JWT_SECRET_KEY", "zu-kurz-123")
+    with caplog.at_level("WARNING"):
+        key = load_jwt_secret(str(tmp_path), logger)
+    assert key != "zu-kurz-123" and len(key) >= 32
+    assert (tmp_path / "jwt_secret").read_text(encoding="utf-8") == key
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "JWT_SECRET_KEY wird ignoriert" in text and "zu-kurz-123" not in text
+    # beim nächsten Start derselbe gespeicherte Schlüssel
+    assert load_jwt_secret(str(tmp_path), logger) == key
+    long_key = "k" * 32
+    monkeypatch.setenv("JWT_SECRET_KEY", long_key)
+    assert load_jwt_secret(str(tmp_path), logger) == long_key
+
+
+def test_auth_events_are_logged_without_secrets(client, app, school_class, caplog):
+    caplog.clear()  # ohne die Registrierung der Lehrkraft aus der Fixture
+    with caplog.at_level("INFO"):
+        token = register(client, "Mia", class_code=school_class["class_code"]).get_json()["access_token"]
+        login(client, "Mia", password="Bauamt-am-Fluss-7")
+        client.post("/api/auth/login", json={"name": "Niemand_XYZ", "password": "geheim-geheim"},
+                    headers={"X-Real-IP": "203.0.113.7"})
+        # Passwort aus Versehen ins Namensfeld getippt: darf nicht ins Log
+        client.post("/api/auth/login", json={"name": "Mein-Geheimes-Passwort-42", "password": "x"})
+        # falsches Passwort für ein vorhandenes Konto: Nummer und gespeicherter Name
+        client.post("/api/auth/login", json={"name": "mia", "password": "falsch-falsch"})
+        register(client, "herr_neu", role="teacher", access_code="falscher-code-123")
+        client.post("/api/auth/logout", headers=auth(token))
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("auth.")]
+    events = [line.split()[0] for line in lines]
+    assert events == ["auth.register", "auth.login_ok", "auth.login_failed", "auth.login_failed",
+                      "auth.login_failed", "auth.teacher_code_wrong", "auth.logout"]
+    assert "role='student'" in lines[0] and "joined_class=True" in lines[0] and "ip='127.0.0.1'" in lines[0]
+    assert "name='<unbekannt>'" in lines[2] and "ip='203.0.113.7'" in lines[2]
+    assert "name='<unbekannt>'" in lines[3]
+    assert "user=" in lines[4] and "name='Mia'" in lines[4]
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    for secret in ("Bauamt-am-Fluss-7", "geheim-geheim", "falscher-code-123", TEST_ACCESS_CODE, token,
+                   school_class["class_code"], "scrypt:", "Niemand_XYZ", "niemand_xyz", "Geheimes",
+                   "geheimes", "falsch-falsch"):
+        assert secret not in text
+
+
+def test_reset_password_script(client, app, student, school_class, capsys, caplog):
+    import re
+    import reset_password
+    old_token = login(client, "Khalil").get_json()["access_token"]
+    wait_for_next_second()
+    with caplog.at_level("INFO"):
+        assert reset_password.main(["khalil"], app=app) == 0
+    out = capsys.readouterr().out
+    password = re.search(r"Neues Passwort für Khalil: (\S+)", out).group(1)
+    assert re.fullmatch(r"[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}", password)
+    assert out.count(password) == 2  # Zeile für das Team und Text für die Lehrkraft
+    assert "Sie" in out
+    # neues Passwort gilt, das alte nicht mehr, alle alten Anmeldungen sind beendet
+    assert login(client, "Khalil").status_code == 401
+    for token in (student, old_token):
+        assert me(client, token).status_code == 401
+    fresh = login(client, "Khalil", password=password).get_json()["access_token"]
+    # Fortschritt und Klasse bleiben
+    assert me(client, fresh).get_json()["class_id"] == school_class["id"]
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "auth.password_reset" in text and password not in text
+
+
+def test_reset_password_script_not_found_ambiguous_usage(client, app, capsys):
+    import reset_password
+    add_account(app, "Tom", "passwort-gross")
+    add_account(app, "tom", "passwort-klein")
+    assert reset_password.main(["niemand_xyz"], app=app) == reset_password.EXIT_NOT_FOUND
+    assert reset_password.main(["TOM"], app=app) == reset_password.EXIT_AMBIGUOUS
+    err = capsys.readouterr().err
+    assert "Kein Konto" in err and "Mehrere Konten passen" in err and "Tom, tom" in err
+    # nichts geändert
+    assert login(client, "Tom", password="passwort-gross").status_code == 200
+    assert login(client, "tom", password="passwort-klein").status_code == 200
+    # mit dem genauen Namen geht es
+    assert reset_password.main(["tom"], app=app) == 0
+    assert login(client, "tom", password="passwort-klein").status_code == 401
+    assert login(client, "Tom", password="passwort-gross").status_code == 200
+    assert reset_password.main([], app=app) == reset_password.EXIT_USAGE
+
+
+def test_demo_reset_after_demo_accounts_logged_out(app, client):
+    # Demo-Konten mit einer Zeile in session_cutoff lassen sich trotzdem zurücksetzen
+    import demo
+    from models import SessionCutoff
+    demo.build_demo(app, "probe-1234")
+    for name in (demo.TEACHER, demo.PLAYER):
+        token = login(client, name, password="probe-1234").get_json()["access_token"]
+        assert client.post("/api/auth/logout", headers=auth(token)).status_code == 200
+    assert demo.build_demo(app, "neu-5678", reset=True)
+    assert login(client, demo.PLAYER, password="neu-5678").status_code == 200
+    with app.app_context():
+        # die Zeilen der gelöschten Konten sind weg (SQLite vergibt ids neu)
+        assert SessionCutoff.query.count() == 0
+
+
+def test_demo_password_must_follow_the_rules(monkeypatch):
+    import demo
+    for bad in ("kurz", "passwort1", "lehrkraft.demo-2026"):
+        monkeypatch.setenv("DEMO_PASSWORD", bad)
+        with pytest.raises(SystemExit) as stop:
+            demo.main()
+        assert "DEMO_PASSWORD passt nicht" in str(stop.value)
+
+
+def test_logout_of_a_shared_demo_account_keeps_other_sessions(app, client):
+    # alle mit der Einladung teilen sich die Demo-Konten: wer sich abmeldet, wirft die anderen nicht hinaus
+    import demo
+    demo.build_demo(app, "probe-1234")
+    other_person = login(client, demo.PLAYER, password="probe-1234").get_json()["access_token"]
+    wait_for_next_second()
+    mine = login(client, demo.PLAYER, password="probe-1234").get_json()["access_token"]
+    response = client.post("/api/auth/logout", headers=auth(mine))
+    assert response.status_code == 200 and response.get_json() == {"ok": True}
+    assert me(client, other_person).status_code == 200
+    assert client.get("/api/student/state", headers=auth(other_person)).status_code == 200
+    # ein echtes Konto meldet sich weiter überall ab
+    token = register(client, "Mia").get_json()["access_token"]
+    wait_for_next_second()
+    assert client.post("/api/auth/logout", headers=auth(login(client, "Mia").get_json()["access_token"])).status_code == 200
+    assert me(client, token).status_code == 401
+
+
+def test_delete_account_script_for_a_student(client, app, student, school_class, capsys, caplog):
+    import delete_account
+    token = student
+    play_level(client, token, 1, *CHAPTER_1[0][1:])
+    # ohne --ja nur eine Vorschau, nichts gelöscht
+    assert delete_account.main(["khalil"], app=app) == delete_account.EXIT_NOT_CONFIRMED
+    out = capsys.readouterr().out
+    assert "Konto: Khalil" in out and "Nichts gelöscht" in out and "--ja" in out
+    assert login(client, "Khalil").status_code == 200
+    with caplog.at_level("INFO"):
+        assert delete_account.main(["khalil", "--ja"], app=app) == 0
+    assert "Gelöscht: Khalil" in capsys.readouterr().out
+    assert login(client, "Khalil").status_code == 401
+    assert me(client, token).status_code == 401
+    with app.app_context():
+        assert User.query.filter_by(username="Khalil").count() == 0
+        assert LevelProgress.query.count() == 0 and BuildingInstance.query.count() == 0
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "auth.account_deleted" in text and "Khalil" not in text
+    # der Name ist danach wieder frei
+    assert register(client, "Khalil").status_code == 201
+
+
+def test_delete_account_script_for_a_teacher_keeps_students(client, app, teacher, student, school_class, capsys):
+    import delete_account
+    assert delete_account.main(["frau_schmidt"], app=app) == delete_account.EXIT_NOT_CONFIRMED
+    out = capsys.readouterr().out
+    assert "HBFI 12" in out and "1 Schülerkonten darin bleiben" in out
+    assert delete_account.main(["frau_schmidt", "--ja"], app=app) == 0
+    assert login(client, "frau_schmidt").status_code == 401
+    # Schüler bleibt mit Fortschritt, nur ohne Klasse
+    fresh = login(client, "Khalil").get_json()["access_token"]
+    assert me(client, fresh).get_json()["class_id"] is None
+    with app.app_context():
+        assert SchoolClass.query.count() == 0
+
+
+def test_delete_account_script_not_found_ambiguous_usage(client, app, capsys):
+    import delete_account
+    add_account(app, "Tom", "passwort-gross")
+    add_account(app, "tom", "passwort-klein")
+    assert delete_account.main(["niemand_xyz", "--ja"], app=app) == delete_account.EXIT_NOT_FOUND
+    assert delete_account.main(["TOM", "--ja"], app=app) == delete_account.EXIT_AMBIGUOUS
+    assert "Tom, tom" in capsys.readouterr().err
+    assert delete_account.main([], app=app) == delete_account.EXIT_USAGE
+    assert delete_account.main(["--ja"], app=app) == delete_account.EXIT_USAGE
+    assert login(client, "Tom", password="passwort-gross").status_code == 200
+    assert delete_account.main(["tom", "--ja"], app=app) == 0
+    assert login(client, "tom", password="passwort-klein").status_code == 401
+    assert login(client, "Tom", password="passwort-gross").status_code == 200

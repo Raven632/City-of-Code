@@ -127,6 +127,8 @@
 .ui-start .lp-footer { padding: 24px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
 .ui-start .lp-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
 .ui-start .lp-footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+/* Impressum · Datenschutz als Paar mit Punkt dazwischen */
+.ui-start .lp-legal { display: inline-flex; align-items: center; gap: 8px; }
 
 /* Link zur Projektakte: leiser Textlink mit Pfeil nach außen, oben in der Kopfzeile und unten in der Fußzeile */
 .ui-start .lp-nav-link,

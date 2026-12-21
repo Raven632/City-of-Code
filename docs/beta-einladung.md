@@ -27,7 +27,7 @@ wir möchten Ihnen City of Code zeigen, unser Lernspiel für den Informatikunter
 
 Das Demo-Konto `lehrkraft.demo` setzen wir von Zeit zu Zeit zurück, dabei werden auch Klassen gelöscht, die darin angelegt wurden. Für eigene Klassen registrieren Sie bitte ein eigenes Konto mit dem Code für Lehrkräfte.
 
-Benutzernamen bitte klein schreiben. Lehrer- und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel in einem privaten Fenster. Am besten geht es mit einem aktuellen Browser auf einem Computer oder Laptop.
+Lehrer- und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel in einem privaten Fenster. Die Demo-Konten teilen sich alle Eingeladenen; Abmelden beendet nur die Anmeldung im eigenen Browser. Am besten geht es mit einem aktuellen Browser auf einem Computer oder Laptop.
 
 **Was sich in etwa 15 Minuten ansehen lässt**
 

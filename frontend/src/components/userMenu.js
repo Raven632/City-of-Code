@@ -1,8 +1,9 @@
 // Menü oben rechts für angemeldete Konten (Spiel und Lehrerbereich):
-// Name mit Pfeil, darunter Sprache, "Zur Startseite" und "Abmelden".
+// Name mit Pfeil, darunter Sprache, "Zur Startseite", "Abmelden" und klein "Impressum · Datenschutz".
 // Im Spiel zusätzlich "Klasse beitreten" (joinClass), sichtbar nur für Schüler*innen ohne Klasse.
 import { t, getLanguage, setLanguage } from "../core/language.js";
 import { ICONS } from "./icons.js";
+import { legalLinksHTML } from "../legal/legal.js";
 
 export function userMenuHTML({ joinClass = false } = {}) {
     const language = getLanguage();
@@ -23,6 +24,7 @@ export function userMenuHTML({ joinClass = false } = {}) {
                 ${joinClass ? `<button type="button" class="user-menu-item" data-join-class hidden>${t("ui_join_class")}</button>` : ""}
                 <button type="button" class="user-menu-item" data-home>${t("ui_to_start")}</button>
                 <button type="button" class="user-menu-item" data-logout>${t("ui_logout")}</button>
+                <nav class="user-menu-legal" aria-label="${t("ui_legal_links")}">${legalLinksHTML()}</nav>
             </div>
         </div>`;
 }
@@ -91,6 +93,8 @@ export function bindUserMenu(container, { onHome, onLogout, onJoinClass }) {
         setOpen(false);
         onLogout();
     });
+    // Impressum und Datenschutz sind normale Links (#/impressum): nur das Menü schließen
+    root.querySelectorAll(".user-menu-legal a").forEach(link => link.addEventListener("click", () => setOpen(false)));
     const joinButton = root.querySelector("[data-join-class]");
     joinButton?.addEventListener("click", () => {
         setOpen(false);

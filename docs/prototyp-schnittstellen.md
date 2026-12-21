@@ -96,6 +96,7 @@ Gelb (gültig, aber ungünstig) wird nur im Frontend angezeigt und blockiert nic
 ## 4. REST-API (JSON, JWT im Header `Authorization: Bearer …`)
 
 Bestehend: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
+`POST /api/auth/logout`, `GET /api/auth/config`,
 `POST|GET /api/teacher/classes`, `GET /api/teacher/classes/<id>/students`,
 `DELETE /api/teacher/classes/<id>`, `POST /api/student/class`.
 
@@ -110,6 +111,52 @@ Kürzel `code`: `access_code_missing` (400), `access_code_wrong` (403), `registr
 kein Code auf dem Server; nur für Lehrkräfte), `student_registration_closed` (403, Notschalter
 `STUDENT_REGISTRATION=closed`; nur für Schüler), `class_code_wrong` (404), `name_reserved` (400, Name
 endet auf `.demo`; diese Namen vergibt nur `demo.py`), `name_taken` (409, Name vergeben).
+
+Regeln für neue Konten (Prüfung nach `role` und Code für Lehrkräfte, vor Klassencode und Namenssuche;
+vorhandene Konten melden sich weiter an, auch wenn sie diese Regeln nicht erfüllen):
+
+| Kürzel | Status | Bedeutung |
+|---|---|---|
+| `name_invalid` | 400 | Name enthält Steuer- oder Formatzeichen (Unicode-Kategorie `C*`: Zeilenumbruch, Tab, U+200B, U+202E, privater Bereich), leere Zeichen außerhalb von `C*` (U+3164 und andere Hangul-Füllzeichen, U+2800, Variantenzeichen, U+034F), andere Leerzeichen als U+0020, Sonderformen, die NFKC ändert (Vollbreite, mathematische Buchstaben), oder mischt lateinische, kyrillische, griechische, armenische oder Cherokee-Buchstaben |
+| `name_too_short` | 400 | weniger als 3 Zeichen (nach dem Trimmen) |
+| `name_too_long` | 400 | mehr als 32 Zeichen |
+| `name_reserved` | 400 | genau `admin`, `administrator`, `root`, `system`, `support`, `lehrer`, `lehrerin`, `lehrkraft`, `teacher`, `cityofcode`, `city-of-code`, `moderator`, `team` (verglichen nach NFKC, casefold und ohne Akzente: `ADMİN`, `Ädmin` zählen) oder Endung `.demo` (ebenso verglichen) |
+| `password_too_short` | 400 | weniger als 8 Zeichen |
+| `password_too_long` | 400 | mehr als 128 Zeichen |
+| `password_contains_name` | 400 | Passwort enthält den Benutzernamen (ohne Groß- und Kleinschreibung) |
+| `password_common` | 400 | Passwort steht in `backend/common_passwords.txt` (ohne Groß- und Kleinschreibung), oder ist ein Wort daraus mit Ziffern oder Zeichen am Ende (`limburg1`, `daniel123`), oder besteht nur aus weniger als 12 Ziffern |
+| `class_code_required` | 400 | nur Schüler, nur mit `STUDENT_REGISTRATION=class_code`: kein Klassencode |
+| `name_taken` | 409 | Name vergeben, auch in anderer Schreibweise (`lena` neben `Lena`; nur A–Z, `Ä`/`ä` gelten als verschieden) |
+
+Neue Namen werden vor der Prüfung vereinheitlicht und so gespeichert: NFC (ä als ein Zeichen) und Leerzeichen
+innen nur einzeln (`Lena  Schmidt` wird `Lena Schmidt`). Reihenfolge: `name_invalid`, `name_too_short`,
+`name_too_long`, `name_reserved`, dann die Passwortregeln in der Reihenfolge der Tabelle. Zwei gleichzeitige Registrierungen mit demselben Namen ergeben 201 und 409, nie 500.
+
+`POST /api/auth/login` mit `{name, password}`: zuerst das Konto mit genau diesem Namen; gibt es keins, das
+Konto mit demselben Namen ohne Groß- und Kleinschreibung (nur A–Z), aber nur, wenn genau ein Konto passt.
+Passt nichts, dasselbe noch einmal mit dem vereinheitlichten Namen (NFC, Leerzeichen einzeln).
+Antwort (200) `{"access_token": "…", "role": "student"}`. Fehler: `fields_missing` (400),
+`credentials_wrong` (401, auch wenn mehrere Konten passen).
+
+`POST /api/auth/logout` (JWT nötig): meldet das Konto auf allen Geräten ab. Alle Tokens, deren `iat` vor dem
+Zeitpunkt des Abmeldens liegt, gelten nicht mehr (401 `{"error": "Bitte neu anmelden"}`); ein Token aus
+derselben Sekunde gilt weiter, damit eine neue Anmeldung direkt danach funktioniert. Antwort (200)
+`{"ok": true}`. Ohne oder mit ungültigem Token 401 (kaputtes Token: 422, wie bei allen geschützten Pfaden).
+Gespeichert in der Tabelle `session_cutoff (user_id, valid_after)`; dieselbe Grenze setzt `reset_password.py`.
+Ausnahme: Konten in `demo_accounts` (von `demo.py`, von allen Eingeladenen geteilt). Dort antwortet der Server
+ebenfalls 200 `{"ok": true}`, beendet aber keine anderen Sitzungen; nur das Frontend vergisst sein Token.
+
+`GET /api/auth/config` (ohne Anmeldung): `{"student_registration": "open" | "class_code" | "closed"}` aus
+`STUDENT_REGISTRATION`. Damit zeigt die Seite das Feld „Klassencode“ als Pflichtfeld oder die Registrierung
+für Schüler als geschlossen.
+
+Allgemeine Fehler, alle als JSON `{"error": "<Text auf Deutsch>", "code": "<Kürzel>"}`:
+`not_found` (404, nur unter `/api`), `method_not_allowed` (405), `too_large` (413, Flask ab 64 KB),
+`server_error` (500, ohne Details), `too_many` (429, von nginx bei zu vielen Anmeldeversuchen).
+nginx antwortet selbst ebenfalls als JSON: `too_large` (413, über 64 KB) und `server_error` (503, wenn das Backend
+nicht erreichbar ist, z. B. während eines Updates). Kommt trotzdem eine Antwort ohne JSON (413, 429, 500, 502–504),
+setzt das Frontend (`core/api.js`) dasselbe Kürzel und einen übersetzten Text statt „HTTP 502“.
+Alle Antworten unter `/api/` haben `Cache-Control: no-store`. Kein CORS: Seite und API kommen von derselben Adresse.
 
 ### Schüler (`/api/student`, nur Rolle `student`, sonst 403 `{"error": "Kein Zugriff"}`)
 

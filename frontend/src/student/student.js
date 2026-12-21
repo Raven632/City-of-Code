@@ -8,7 +8,7 @@ import { openJoinClass } from "./joinClass.js";
 import { ICONS } from "../components/icons.js";
 import { columnChart } from "../components/charts.js";
 import { t, tr, getLanguage } from "../core/language.js";
-import { api, logout } from "../core/api.js";
+import { api, logout, forgetLogin, getRole } from "../core/api.js";
 import { router } from "../core/router.js";
 import { CHAPTERS, LEVELS, PLAYABLE_CHAPTERS, PROTOTYPE_LAST_LEVEL, getLevel } from "../levels/levels.js";
 import { personalize } from "../levels/params.js";
@@ -49,7 +49,7 @@ const isCodeAnswer = text => {
 };
 
 export function showStudent(app) {
-    if (localStorage.getItem("role") === "teacher") {
+    if (getRole() === "teacher") {
         router.show("teacher");
         return;
     }
@@ -76,7 +76,7 @@ export function showStudent(app) {
 
     // Sitzung ungültig (abgelaufen, Benutzer gelöscht): zurück zur Anmeldung
     function sessionLost() {
-        logout();
+        forgetLogin();
         sessionStorage.setItem("authTab", "login");
         sessionStorage.setItem("authNotice", t("cc_session_expired"));
         router.show("registration");
@@ -280,8 +280,8 @@ export function showStudent(app) {
     // Das Logo führt ebenfalls zur Startseite.
     const userMenu = bindUserMenu(root, {
         onHome: () => router.show("start"),
-        onLogout: () => {
-            logout();
+        onLogout: async () => {
+            await logout();
             router.show("start");
         },
         onJoinClass: () => openJoinClass({

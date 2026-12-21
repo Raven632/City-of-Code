@@ -14,6 +14,7 @@ import sys
 
 from werkzeug.security import generate_password_hash
 
+from accounts import password_problem
 from app import create_app
 from catalog import ensure_catalog
 from models import db, User, SchoolClass, BuildingType, Level, LevelUnlock
@@ -25,8 +26,12 @@ CUSTOM = bool(TEACHER_PASSWORD or STUDENT_PASSWORD)
 
 if CUSTOM and not (TEACHER_PASSWORD and STUDENT_PASSWORD):
     sys.exit("Abbruch: SEED_TEACHER_PASSWORD und SEED_STUDENT_PASSWORD bitte beide setzen.")
-if CUSTOM and min(len(TEACHER_PASSWORD), len(STUDENT_PASSWORD)) < 6:
-    sys.exit("Abbruch: Passwörter brauchen mindestens 6 Zeichen.")
+# eigene Passwörter für einen Server: dieselben Regeln wie bei der Registrierung (accounts.py)
+if CUSTOM:
+    for seed_password, seed_name in ((TEACHER_PASSWORD, "herr_mueller"), (STUDENT_PASSWORD, "Khalil")):
+        problem = password_problem(seed_password, seed_name)
+        if problem:
+            sys.exit(f"Abbruch: Passwort für {seed_name} passt nicht ({problem[0]}): {problem[1]}")
 if not CUSTOM and os.environ.get("SEED_REQUIRE_PASSWORDS") == "1" and "--demo" not in sys.argv:
     sys.exit(
         "Abbruch: Auf einem Server keine bekannten Demo-Passwörter. Eigene setzen:\n"

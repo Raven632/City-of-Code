@@ -14,7 +14,7 @@ Die Datenbank speichert drei Arten von Daten:
 
 | Gruppe | Tabellen | Bedeutung |
 |---|---|---|
-| **Nutzer** | `users`, `classes`, `demo_accounts` | Konten von Schülern und Lehrkräften, Klassen mit Klassencode, Liste der Demo-Konten |
+| **Nutzer** | `users`, `classes`, `demo_accounts`, `session_cutoff` | Konten von Schülern und Lehrkräften, Klassen mit Klassencode, Liste der Demo-Konten, Zeitpunkt des letzten Abmeldens |
 | **Katalog** | `levels`, `building_types`, `level_unlocks` | Spielinhalte, für alle Spieler gleich, stehen in `catalog.py` und werden beim Start angelegt |
 | **Spielstand** | `level_progress`, `building_instances` | Fortschritt und Stadt eines einzelnen Schülers |
 
@@ -126,6 +126,17 @@ Transaktion ein, in der es entsteht, und `demo.py --reset` löscht genau diese K
 | Spalte | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
 | user_id | Integer → users | PK | Demo-Konto; die Zeile verschwindet mit dem Konto (`ON DELETE CASCADE`) |
+
+### session_cutoff
+Abmelden auf allen Geräten (`POST /api/auth/logout`, `reset_password.py`). Tokens eines Kontos, die vor
+`valid_after` ausgestellt wurden (`iat`), gelten nicht mehr. Eigene Tabelle statt einer Spalte in `users`,
+weil `db.create_all()` neue Tabellen anlegt, aber keine Spalten ergänzt. Nur Konten, die sich schon einmal
+abgemeldet haben, haben eine Zeile.
+
+| Spalte | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| user_id | Integer → users | PK | Konto; die Zeile verschwindet mit dem Konto (`ON DELETE CASCADE`, `demo.py` löscht sie vorher selbst) |
+| valid_after | Integer | ja | Unix-Zeit in Sekunden; Tokens mit `iat` ab diesem Wert gelten |
 
 ---
 

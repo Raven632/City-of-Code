@@ -1,7 +1,9 @@
+import { getToken } from "../core/api.js";
+
 const API_BASE_URL = "/api";
 
 function authHeader() {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

@@ -1,6 +1,6 @@
 import { t, getLanguage, setLanguage } from "../core/language.js";
 import { router } from "../core/router.js";
-import { api, logout } from "../core/api.js";
+import { api, logout, forgetLogin, getToken, getRole, setRole } from "../core/api.js";
 import { brandHTML } from "../components/logo.js";
 import { userMenuHTML, bindUserMenu } from "../components/userMenu.js";
 import { teacherApi } from "./teacherApi.js";
@@ -129,7 +129,7 @@ function bindHeader(app) {
 }
 
 function sessionExpired() {
-    logout();
+    forgetLogin();
     sessionStorage.setItem("authTab", "login");
     sessionStorage.setItem("authNotice", t("ui_session_expired"));
     router.show("registration");
@@ -137,7 +137,7 @@ function sessionExpired() {
 
 // A11: Schüler (oder nicht angemeldet) sehen statt des Dashboards diese Karte
 function showNoAccess(app) {
-    const loggedIn = Boolean(localStorage.getItem("token"));
+    const loggedIn = Boolean(getToken());
 
     app.innerHTML = `
         <div class="ui-teacher">
@@ -170,7 +170,7 @@ function showNoAccess(app) {
 export function showTeacher(app) {
     window.scrollTo(0, 0);
 
-    if (localStorage.getItem("role") !== "teacher") {
+    if (getRole() !== "teacher") {
         showNoAccess(app);
         return;
     }
@@ -506,8 +506,8 @@ export function showTeacher(app) {
 
     const userMenu = bindUserMenu(app, {
         onHome: () => router.show("start"),
-        onLogout: () => {
-            logout();
+        onLogout: async () => {
+            await logout();
             router.show("start");
         }
     });
@@ -755,7 +755,7 @@ export function showTeacher(app) {
         .then(me => {
             if (!root.isConnected) return;
             if (me.role !== "teacher") {
-                localStorage.setItem("role", me.role);
+                setRole(me.role);
                 showNoAccess(app);
                 return;
             }

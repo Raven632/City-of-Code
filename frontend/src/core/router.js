@@ -1,5 +1,7 @@
 // Einfacher Router mit Hash-Adressen (#/student, #/teacher, ...), damit Seiten direkt aufrufbar sind
 // (A11: ein Schülerkonto ruft #/teacher auf und sieht "Kein Zugriff").
+// Zuletzt gezeigte Seite nur für diesen Tab (wie die Anmeldung, core/api.js): ein neuer Browser beginnt
+// auf der Startseite oder bei der Adresse aus dem Link
 const ROUTE_KEY = "cityOfCode_route";
 
 let routes = {};
@@ -44,7 +46,9 @@ export const router = {
         cleanup = null;
 
         current = name;
-        localStorage.setItem(ROUTE_KEY, name);
+        sessionStorage.setItem(ROUTE_KEY, name);
+        // Seiten mit eigenem Titel (Anmeldung, Impressum) setzen ihn selbst
+        document.title = "City of Code";
         // pushState: der Zurück-Knopf des Browsers bleibt in der App
         if (location.hash !== `#/${name}`) history.pushState(null, "", `#/${name}`);
         app.innerHTML = "";
@@ -58,7 +62,7 @@ export const router = {
     },
 
     getSavedRoute() {
-        return routeFromHash() || localStorage.getItem(ROUTE_KEY);
+        return routeFromHash() || sessionStorage.getItem(ROUTE_KEY);
     },
 
     get current() {

@@ -41,7 +41,8 @@ from sqlalchemy import event
 
 from app import create_app
 from citymap import get_city_map
-from models import db, User, SchoolClass, BuildingInstance, LevelProgress, DemoAccount, utcnow
+from accounts import delete_accounts, password_problem
+from models import db, User, SchoolClass, DemoAccount, utcnow
 
 TEACHER = "lehrkraft.demo"
 PLAYER = "schueler.demo"
@@ -200,30 +201,10 @@ def classmate_names(own_ids=()):
 
 def remove_users(users):
     """Löscht genau diese Konten mit Fortschritt und Gebäuden, dazu die Klassen der Demo-Lehrkraft,
-    falls sie dabei ist. Andere Konten in diesen Klassen verlieren nur die Klasse."""
-    ids = [u.id for u in users]
-    if not ids:
-        return 0
-    BuildingInstance.query.filter(BuildingInstance.user_id.in_(ids)).delete(synchronize_session=False)
-    LevelProgress.query.filter(LevelProgress.user_id.in_(ids)).delete(synchronize_session=False)
-    DemoAccount.query.filter(DemoAccount.user_id.in_(ids)).delete(synchronize_session=False)
+    falls sie dabei ist. Andere Konten in diesen Klassen verlieren nur die Klasse.
+    Das Löschen selbst steht in accounts.delete_accounts (auch für delete_account.py)."""
     teacher_ids = [u.id for u in users if u.role == "teacher" and u.username == TEACHER]
-    classes = SchoolClass.query.filter(SchoolClass.teacher_id.in_(teacher_ids)).all() if teacher_ids else []
-    class_ids = [c.id for c in classes]
-    # Konten anderer Personen, die sich in die Demo-Klasse eingetragen haben, verlieren nur die Klasse
-    if class_ids:
-        User.query.filter(User.class_id.in_(class_ids), ~User.id.in_(ids)).update(
-            {User.class_id: None}, synchronize_session=False)
-    for user in users:
-        user.class_id = None
-    db.session.flush()
-    for school_class in classes:
-        db.session.delete(school_class)
-    db.session.flush()
-    for user in users:
-        db.session.delete(user)
-    db.session.commit()
-    return len(users)
+    return delete_accounts(users, class_owner_ids=teacher_ids)[0]
 
 
 def remove_demo():
@@ -406,8 +387,11 @@ def fill_demo(app, api, password, rng, names):
 def main():
     reset = "--reset" in sys.argv
     password = os.environ.get("DEMO_PASSWORD") or readable_password()
-    if len(password) < 6:
-        sys.exit("Abbruch: DEMO_PASSWORD braucht mindestens 6 Zeichen.")
+    # dieselben Regeln wie bei der Registrierung (accounts.py), sonst bräche der Lauf mittendrin ab
+    for name in LOGIN_NAMES:
+        problem = password_problem(password, name)
+        if problem:
+            sys.exit(f"Abbruch: DEMO_PASSWORD passt nicht ({problem[0]}): {problem[1]}")
 
     app = create_app()
     result = build_demo(app, password, reset=reset)

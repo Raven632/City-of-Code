@@ -6,6 +6,9 @@
  */
 
 :root {
+    /* dunkle Seite: Bedienelemente des Browsers (Scrollbalken, Datumsauswahl, Auge im Passwortfeld) dunkel zeichnen */
+    color-scheme: dark;
+
     /* Flächen */
     --bg: #0c0e12;
     --surface: #12151b;
@@ -168,6 +171,9 @@ code, pre, .mono { font-family: var(--mono); }
 }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--border-hover); }
 .field input[aria-invalid="true"] { border-color: var(--bad); }
+/* eingebautes Auge und Löschkreuz von Edge ausblenden: Passwortfelder haben einen eigenen Knopf "Anzeigen" */
+input::-ms-reveal,
+input::-ms-clear { display: none; }
 /* Touch und Handy: 16px, sonst vergrößert iOS die Seite beim Antippen eines Feldes */
 @media (max-width: 640px), (pointer: coarse) {
     .field input, .field select, .field textarea, input:not([type]), input[type="text"], input[type="password"] { font-size: 16px; }
@@ -218,6 +224,10 @@ code, pre, .mono { font-family: var(--mono); }
 .user-menu-item:focus-visible { background: rgba(255, 255, 255, .06); outline: 2px solid var(--focus); outline-offset: -2px; }
 .user-menu-item + .user-menu-item { margin-top: 2px; }
 .user-menu-item[data-logout] { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); padding-top: 8px; }
+/* Impressum · Datenschutz: klein und leise unter "Abmelden" */
+.user-menu-legal { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 12px 6px; border-top: 1px solid var(--border); font-size: 12px; }
+.user-menu-legal a { color: var(--muted); text-decoration: none; border-radius: 4px; }
+.user-menu-legal a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 /* Handy: statt des Namens nur der Anfangsbuchstabe; der Name bleibt im Knopf für Screenreader */
 @media (max-width: 640px) {
     .user-menu-button[data-initial] { padding: 0 6px; }

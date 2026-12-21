@@ -5,16 +5,20 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import { router } from "./core/router.js";
-import { homePage } from "./core/api.js";
+import { homePage, getToken, dropLegacyLogin } from "./core/api.js";
 
 import { showRegistration } from "./registration/registration.js";
 import { showStart } from "./start/start.js";
 import { showTeacher } from "./teacher/teacher.js";
+import { showImpressum, showDatenschutz } from "./legal/legal.js";
 
 
 const routes = {
     start: showStart,
     registration: showRegistration,
+    // Impressum und Datenschutz: ohne Anmeldung erreichbar
+    impressum: showImpressum,
+    datenschutz: showDatenschutz,
     // Spielansicht mit Phaser und Python erst bei Bedarf laden (Startseite bleibt schnell)
     student: app => import("./student/student.js").then(m => (router.current === "student" ? m.showStudent(app) : undefined)),
     teacher: showTeacher,
@@ -27,16 +31,18 @@ const routes = {
 const NEEDS_LOGIN = new Set(["student", "teacher", "admin"]);
 
 export function startApp() {
+    // alte Anmeldung aus localStorage (vor der Umstellung auf sessionStorage) entfernen
+    dropLegacyLogin();
 
     router.setRoutes(routes);
     // gilt für jeden Seitenwechsel, auch für eingetippte Adressen (#/student)
     router.setGuard(name => {
-        if (NEEDS_LOGIN.has(name) && !localStorage.getItem("token")) {
+        if (NEEDS_LOGIN.has(name) && !getToken()) {
             sessionStorage.setItem("authTab", "login");
             return "registration";
         }
         // Angemeldet auf der Anmeldeseite: direkt weiter zur eigenen Startseite
-        if (name === "registration" && localStorage.getItem("token")) return homePage();
+        if (name === "registration" && getToken()) return homePage();
         return name;
     });
 

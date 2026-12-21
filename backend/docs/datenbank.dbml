@@ -105,6 +105,12 @@ Table demo_accounts {
   Note: 'Konten, die demo.py angelegt hat; nur diese löscht demo.py --reset'
 }
 
+Table session_cutoff {
+  user_id integer [pk]
+  valid_after integer [not null, note: 'Unix-Zeit; Tokens mit iat davor gelten nicht mehr']
+  Note: 'Abmelden auf allen Geräten (logout, reset_password.py)'
+}
+
 // ---------- Beziehungen ----------
 
 Ref: users.class_id > classes.id
@@ -121,11 +127,13 @@ Ref: level_progress.user_id > users.id
 Ref: level_progress.level_id > levels.id
 
 Ref: demo_accounts.user_id - users.id [delete: cascade]
+Ref: session_cutoff.user_id - users.id [delete: cascade]
 
 TableGroup nutzer {
   users
   classes
   demo_accounts
+  session_cutoff
 }
 
 TableGroup katalog {

@@ -1,23 +1,25 @@
 import hmac
 
 from flask import Blueprint, current_app, jsonify, request
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from models import db, User, SchoolClass, utcnow
+from models import db, User, SchoolClass, DemoAccount, utcnow
+from accounts import (end_all_sessions, find_login_account, is_demo_name, name_problem, name_taken,
+                      normalize_name, password_problem)
 
 bp = Blueprint("auth", __name__)
 
 @bp.get("/auth/me")
 @jwt_required()
 def me():
-    user_id = get_jwt_identity()          # строка, например "3"
-    # TODO 1: достать User по id
+    user_id = get_jwt_identity()          # Text, z. B. "3"
+    # Konto zum Token laden
 
     user = db.session.get(User, int(user_id))
     
     
-    #   подсказка: db.session.get(User, int(user_id))
-    # TODO 2: если user нет (например, удалён после выдачи токена) -> 404
+    # Konto inzwischen gelöscht -> 404
 
     if not user :
         return jsonify ({"error": "Benutzer nicht gefunden"}), 404
@@ -26,7 +28,7 @@ def me():
     user.last_active_at = utcnow()
     db.session.commit()
 
-    # TODO 3: вернуть JSON: id, username, role, class_id, city_name, coin_balance
+    # Profil als JSON: id, Name, Rolle, Klasse, Stadtname, Münzen
     return jsonify({"id": user.id, "username": user.username, "role": user.role, "class_id": user.class_id, "city_name": user.city_name, "coin_balance": user.coin_balance})
 
 
@@ -34,8 +36,6 @@ def me():
 # wie eine mit falschem Passwort, und man kann vergebene Namen nicht an der Zeit erkennen.
 DUMMY_PASSWORD_HASH = generate_password_hash("city-of-code-dummy")
 
-# Endung der Demo-Konten (lehrkraft.demo, schueler.demo, stadt.demo); nur demo.py darf sie vergeben
-DEMO_SUFFIX = ".demo"
 
 
 def request_data():
@@ -60,6 +60,22 @@ def error_response(message, code, status):
     return jsonify({"error": message, "code": code}), status
 
 
+def client_ip():
+    """IP der Besucherin für das Log: nginx setzt X-Real-IP, ohne nginx (lokal) die direkte Adresse."""
+    ip = (request.headers.get("X-Real-IP") or request.remote_addr or "-").strip()
+    return ip[:45]  # längste IPv6-Schreibweise; mehr ist kein gültiger Wert
+
+
+def log_event(event, **fields):
+    """Ein Anmelde-Ereignis ins Log (docker compose logs backend), z. B.
+    auth.login_ok user=3 role=student ip=203.0.113.7. Nie Passwörter, Tokens, Codes oder Hashes."""
+    fields["ip"] = client_ip()
+    # %r: Zeilenumbrüche in Namen erscheinen als \n und können keine falschen Logzeilen erzeugen
+    text = " ".join(f"{key}={value!r}" if isinstance(value, str) else f"{key}={value}"
+                    for key, value in fields.items())
+    current_app.logger.info("%s %s", event, text)
+
+
 def check_access_code(given):
     """None, wenn der Code für Lehrkräfte stimmt; sonst die Fehlerantwort.
 
@@ -77,6 +93,7 @@ def check_access_code(given):
         return error_response("Bitte den Code für Lehrkräfte eingeben.", "access_code_missing", 400)
     # surrogatepass: auch Eingaben mit einzelnen Surrogaten lassen sich vergleichen (und passen nie)
     if not hmac.compare_digest(given.encode("utf-8", "surrogatepass"), expected.encode("utf-8", "surrogatepass")):
+        log_event("auth.teacher_code_wrong")
         return error_response("Der Code für Lehrkräfte stimmt nicht. Groß- und Kleinschreibung zählt.",
                               "access_code_wrong", 403)
     return None
@@ -97,11 +114,24 @@ def find_class(value):
     return school_class, None
 
 
+def student_registration_mode():
+    """"open", "class_code" oder "closed" (STUDENT_REGISTRATION, app.py)."""
+    if current_app.config.get("STUDENT_REGISTRATION_CLOSED"):
+        return "closed"
+    return current_app.config.get("STUDENT_REGISTRATION") or "open"
+
+
+@bp.get("/auth/config")
+def config():
+    """Was die Anmeldeseite vorab wissen muss: ob Schüler einen Klassencode brauchen."""
+    return jsonify({"student_registration": student_registration_mode()})
+
+
 @bp.post("/auth/register")
 def register():
     data = request_data()
 
-    # TODO 2: если role не "student" и не "teacher" -> 400
+    # Rolle muss genau "student" oder "teacher" sein, sonst 400.
     # Die Rolle wird genau einmal gelesen und sofort geprüft. Die Prüfung des Codes für Lehrkräfte
     # hängt an genau diesem Wert: "Teacher" oder " teacher" sind keine Rolle und legen nichts an.
     role = data.get("role")
@@ -116,7 +146,7 @@ def register():
         error = check_access_code(data.get("access_code"))
         if error:
             return error
-    elif current_app.config.get("STUDENT_REGISTRATION_CLOSED") and not current_app.config.get("DEMO_SETUP"):
+    elif student_registration_mode() == "closed" and not current_app.config.get("DEMO_SETUP"):
         return error_response("Die Registrierung für Schüler ist zurzeit geschlossen. "
                               "Vorhandene Konten können sich weiter anmelden.",
                               "student_registration_closed", 403)
@@ -127,46 +157,63 @@ def register():
     if name is None or clean_text(password) is None:
         return error_response("Ungültige Zeichen im Benutzernamen oder Passwort.", "invalid_chars", 400)
 
-    # TODO 1: если name или password пустые -> 400
+    # Name und Passwort dürfen nicht leer sein
 
     if not name or not password:
         return error_response("Bitte Benutzername und Passwort eingeben.", "fields_missing", 400)
 
-    # öffentlicher Server: keine Riesennamen, keine Ein-Zeichen-Passwörter
-    if len(name) > 32:
-        return error_response("Der Benutzername darf höchstens 32 Zeichen haben.", "name_too_long", 400)
-    if len(password) < 6:
-        return error_response("Das Passwort braucht mindestens 6 Zeichen.", "password_too_short", 400)
+    # neue Namen einheitlich speichern: ä als ein Zeichen, Leerzeichen innen einzeln (accounts.py)
+    name = normalize_name(name)
+
+    # öffentlicher Server: Regeln für neue Namen (3-32 sichtbare Zeichen, keine reservierten Namen)
+    # und neue Passwörter (8-128 Zeichen, nicht zu verbreitet, ohne den Namen); accounts.py.
+    # Vorhandene Konten sind davon nicht betroffen.
+    problem = name_problem(name) or password_problem(password, name)
+    if problem:
+        return error_response(problem[1], problem[0], 400)
 
     # Schüler: Klassencode ist freiwillig. Ohne Code ein Konto ohne Klasse (class_id NULL),
     # ein falscher Code ist ein Fehler (kein Tippfehler wird stillschweigend übergangen).
+    # Mit STUDENT_REGISTRATION=class_code ist der Klassencode Pflicht.
     school_class = None
     if role == "student":
-        # TODO 4 (Kleinschreibung und Leerzeichen am Rand zählen nicht)
+        # Klassencode prüfen (Kleinschreibung und Leerzeichen am Rand zählen nicht)
         school_class, error = find_class(data.get("class_code"))
         if error:
             return error
+        if not school_class and student_registration_mode() == "class_code":
+            return error_response("Bitte gib den Klassencode ein, den du von deiner Lehrkraft bekommen hast.",
+                                  "class_code_required", 400)
 
     # Namen auf ".demo" gehören den Demo-Konten (demo.py). Sonst könnte jemand ohne Code
-    # "lehrkraft.demo" als Schüler belegen, und demo.py bräche ab.
-    if name.lower().endswith(DEMO_SUFFIX) and not current_app.config.get("DEMO_SETUP"):
+    # "lehrkraft.demo" als Schüler belegen, und demo.py bräche ab. Vergleich wie bei reservierten
+    # Namen (accounts.name_key): auch "Lehrkraft.DEMO" oder ".ｄｅｍｏ" in Vollbreite zählen.
+    if is_demo_name(name) and not current_app.config.get("DEMO_SETUP"):
         return error_response("Benutzernamen mit .demo am Ende sind für die Demo reserviert.",
                               "name_reserved", 400)
 
-    # TODO 3: если User с таким username уже есть -> 409
+    # Name schon vergeben (auch "lena" neben "Lena") -> 409
 
-    if User.query.filter_by(username=name).first():
+    if name_taken(name):
         return error_response("Benutzername bereits vergeben", "name_taken", 409)
 
     user = User(username=name, password_hash=generate_password_hash(password), role=role)
 
     if school_class:
-        # TODO 5
+        # Schüler gleich in die Klasse eintragen
         user.class_id = school_class.id
 
     user.last_active_at = utcnow()
     db.session.add(user)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Zwei Registrierungen mit demselben Namen gleichzeitig: beide haben die Prüfung oben
+        # bestanden, die Datenbank (UNIQUE) lässt nur eine durch. Die andere bekommt 409 statt 500.
+        db.session.rollback()
+        return error_response("Benutzername bereits vergeben", "name_taken", 409)
+
+    log_event("auth.register", user=user.id, role=user.role, joined_class=bool(user.class_id))
 
     token = create_access_token(identity=str(user.id), additional_claims={"role": user.role, "name": user.username})
 
@@ -177,7 +224,7 @@ def register():
 def login():
     data = request_data()
 
-    # 1. достань name и password
+    # 1. Name und Passwort aus der Anfrage lesen
     name = clean_text(data.get("name"))
     password = data.get("password") if isinstance(data.get("password"), str) else ""
     if clean_text(password) is None:
@@ -186,21 +233,53 @@ def login():
     if not name or not password:
         return error_response("Bitte Benutzername und Passwort eingeben.", "fields_missing", 400)
 
-    # 2. найди User по username
-    user = User.query.filter_by(username=name).first()
+    # 2. Konto suchen: genauer Name, sonst ohne Groß- und Kleinschreibung, wenn eindeutig (accounts.py)
+    user = find_login_account(name)
 
-    # 3. если user нет ИЛИ check_password_hash(user.password_hash, password) == False
+    # 3. Kein Konto oder falsches Passwort -> 401
     # (ohne Konto trotzdem einen Hash prüfen, damit beide Fälle gleich lange dauern)
     password_ok = check_password_hash(user.password_hash if user else DUMMY_PASSWORD_HASH, password)
     if not user or not password_ok:
+        # Den eingegebenen Namen nur protokollieren, wenn er zu einem Konto gehört: Manche tippen das
+        # Passwort ins Namensfeld, und das soll nicht im Log stehen. Bei einem Konto steht dessen Nummer
+        # und gespeicherter Name im Log ("jemand hat es bei Lena versucht"), sonst nur <unbekannt>.
+        if user:
+            log_event("auth.login_failed", user=user.id, name=user.username[:40])
+        else:
+            log_event("auth.login_failed", name="<unbekannt>")
         return error_response("Benutzername oder Passwort stimmt nicht.", "credentials_wrong", 401)
 
     user.last_active_at = utcnow()
     db.session.commit()
+    log_event("auth.login_ok", user=user.id, role=user.role)
 
-    # 4. token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    # 4. Token mit Rolle und Namen (account_still_matches in app.py prüft beides)
     token = create_access_token(identity=str(user.id), additional_claims={"role": user.role, "name": user.username})
 
-    # 5. return {"access_token": token, "role": user.role}, 200
+    # 5. Antwort: Token und Rolle
     return {"access_token": token, "role": user.role}, 200
-    return {"access_token": token, "role": user.role}, 200
+
+
+@bp.post("/auth/logout")
+@jwt_required()
+def logout():
+    """Abmelden auf allen Geräten: alle bisher ausgestellten Tokens dieses Kontos gelten nicht mehr
+    (session_cutoff). Das Frontend löscht danach sein eigenes Token.
+
+    Ausnahme: die Demo-Konten von demo.py (Tabelle demo_accounts). Sie teilen sich alle, die die
+    Einladung bekommen haben; ein Abmelden würde alle anderen gerade angemeldeten Personen mit
+    abmelden. Dort vergisst nur dieser Browser sein Token."""
+    user_id = int(get_jwt_identity())
+    if db.session.get(DemoAccount, user_id):
+        log_event("auth.logout", user=user_id, shared_demo=True)
+        return jsonify({"ok": True}), 200
+    end_all_sessions(user_id)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # zweites Abmelden genau gleichzeitig hat die Zeile schon angelegt: noch einmal als Änderung
+        db.session.rollback()
+        end_all_sessions(user_id)
+        db.session.commit()
+    log_event("auth.logout", user=user_id)
+    return jsonify({"ok": True}), 200

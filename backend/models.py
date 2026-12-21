@@ -112,3 +112,16 @@ class DemoAccount(db.Model):
     __tablename__ = "demo_accounts"
 
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+
+class SessionCutoff(db.Model):
+    """Abmelden auf allen Geräten: Tokens, die vor valid_after ausgestellt wurden, gelten nicht mehr.
+
+    Eigene Tabelle statt einer neuen Spalte in users, weil db.create_all() neue Tabellen anlegt,
+    aber keine Spalten zu bestehenden Tabellen hinzufügt (das Projekt hat keine Migrationen).
+    Eine Zeile je Konto, nur für Konten, die sich schon einmal abgemeldet haben oder deren
+    Passwort zurückgesetzt wurde. valid_after: Unix-Zeit in Sekunden (wie iat im Token)."""
+    __tablename__ = "session_cutoff"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    valid_after = db.Column(db.Integer, nullable=False)

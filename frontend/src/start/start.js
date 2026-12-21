@@ -8,6 +8,7 @@ import { brandHTML } from "../components/logo.js";
 import { createCityModel } from "../components/cityModel.js";
 import { skylineTimeline } from "../components/illustrations.js";
 import { ICONS } from "../components/icons.js";
+import { legalLinksHTML } from "../legal/legal.js";
 import "../styles/start.css";
 
 // Projektakte des Teams (Ablauf, Pflichtenheft, Netzplan, Protokolle), von Leon gepflegt, öffnet in neuem Tab
@@ -158,7 +159,7 @@ export function showStart(app) {
             <footer class="lp-footer">
                 <div class="lp-wrap lp-footer-inner">
                     <span>${t("ui_start_footer")}</span>
-                    <nav class="lp-footer-links" aria-label="${t("ui_lp_footer_links")}">${projectLink("lp-footer-link")}</nav>
+                    <nav class="lp-footer-links" aria-label="${t("ui_lp_footer_links")}">${projectLink("lp-footer-link")}<span class="lp-legal">${legalLinksHTML("lp-footer-link")}</span></nav>
                 </div>
             </footer>
         </div>

@@ -37,6 +37,8 @@
 
 .ui-auth .au-panel { flex-shrink: 0; width: 100%; max-width: 380px; }
 .ui-auth h1 { font-size: 28px; line-height: 1.15; letter-spacing: 0; color: var(--text); }
+/* die Überschrift bekommt beim Wechsel Anmelden/Registrieren den Fokus (für Screenreader), ohne Rahmen */
+.ui-auth h1:focus { outline: none; }
 .ui-auth .au-sub { margin-top: 8px; color: var(--text-2); font-size: 14px; }
 
 .ui-auth .au-form { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
@@ -63,6 +65,26 @@
 /* Fokusrahmen innen, damit er nicht am Feldrand klebt */
 .ui-auth .au-reveal:focus-visible { outline-offset: -2px; }
 .ui-auth .au-hint { margin-top: 8px; color: var(--muted); font-size: 13px; }
+/* Hinweis im Feld (Abstand kommt vom gap des Feldes) und zweite Zeile unter einem Hinweis */
+.ui-auth .au-field-hint { margin-top: 0; }
+.ui-auth .au-hint-tight { margin-top: 4px; }
+.ui-auth .au-hint a { color: var(--text-2); text-underline-offset: 3px; }
+.ui-auth .au-hint a:hover { color: var(--text); }
+
+/* "Passwort vergessen?": leiser Link unter dem Passwort, darunter der Hinweis */
+.ui-auth .au-forgot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ui-auth .au-forgot-toggle { font-size: 13px; color: var(--text-2); }
+.ui-auth .au-forgot-toggle:hover { color: var(--text); }
+.ui-auth .au-forgot-text { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.ui-auth .au-forgot-text[hidden] { display: none; }
+.ui-auth .au-forgot-text a { color: var(--accent-text); text-underline-offset: 3px; }
+
+/* Hinweis statt Formular, wenn die Registrierung für Schüler geschlossen ist */
+.ui-auth .au-note {
+    margin: 0; padding: 8px 12px; border-radius: var(--radius);
+    background: var(--accent-soft); color: var(--accent-text); font-size: 13px; line-height: 1.45;
+}
+.ui-auth .au-note:focus { outline: none; }
 /* Meldung direkt unter dem Feld, das sie betrifft (das Feld hat dann aria-invalid und einen roten Rand) */
 .ui-auth .au-error { margin: 0; color: var(--bad-text); font-size: 13px; line-height: 1.45; }
 
@@ -94,10 +116,17 @@
     font-size: 13px; line-height: 1.45;
 }
 .ui-auth .au-status:empty { display: none; }
+/* bekommt nach einem Fehler ohne Feld den Fokus (tabindex=-1): kein Rahmen, die Farbe zeigt es schon */
+.ui-auth .au-status:focus { outline: none; }
 .ui-auth .au-status.error { background: var(--bad-soft); color: var(--bad-text); }
 .ui-auth .au-status.notice { background: var(--accent-soft); color: var(--accent-text); }
 
 .ui-auth .au-switch { margin-top: 24px; color: var(--text-2); font-size: 14px; }
+
+/* Impressum · Datenschutz unter dem Formular */
+.ui-auth .au-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 32px; font-size: 13px; }
+.ui-auth .au-legal a { color: var(--muted); text-decoration: none; }
+.ui-auth .au-legal a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Bild rechts (bis 980 px unter dem Formular) ---------- */
 

@@ -1,13 +1,15 @@
 # City of Code ausprobieren – für Lehrkräfte
 
 **Adresse:** https://cityofcode.de
-Die Zugangsdaten (Lehrkraft und zwei Schülerkonten) bekommen Sie separat. Benutzernamen bitte klein schreiben: Groß- und Kleinschreibung zählt.
+Die Zugangsdaten (Lehrkraft und zwei Schülerkonten) bekommen Sie separat.
 
 City of Code ist ein Lernspiel für den Informatikunterricht. Schülerinnen und Schüler lösen Python-Aufgaben im Browser. Jede gelöste Mission schaltet ein Gebäude frei, das sie selbst in ihre Stadt setzen. Im Prototyp sind die Missionen 1–5 spielbar.
 
-Empfohlen: ein aktueller Browser (Chrome, Edge oder Firefox) auf einem Computer oder Laptop. Beim ersten Öffnen des Spiels lädt der Browser einmalig etwa 7 MB für Python, danach geht es schnell. Eine Anmeldung gilt 8 Stunden.
+Empfohlen: ein aktueller Browser (Chrome, Edge oder Firefox) auf einem Computer oder Laptop. Beim ersten Öffnen des Spiels lädt der Browser einmalig etwa 7 MB für Python, danach geht es schnell. Eine Anmeldung gilt 8 Stunden und nur im jeweiligen Tab: Ein neuer Tab fragt noch einmal nach Benutzername und Passwort.
 
 Tipp: Lehrkraft und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel in einem zweiten Browser oder einem privaten Fenster.
+
+Die Demo-Konten teilen sich alle, die diese Einladung bekommen haben. Wenn Sie sich abmelden, endet nur die Anmeldung in Ihrem Browser; andere Personen im selben Demo-Konto bleiben angemeldet.
 
 ---
 
@@ -90,5 +92,6 @@ So geht es am schnellsten:
 ## Gut zu wissen
 
 - **Wo Python läuft:** nur im Browser, nicht auf dem Server.
+- **Passwort vergessen:** Schreiben Sie uns den Benutzernamen, zum Beispiel als Antwort auf die Einladung. Wir setzen ein neues Passwort und schicken es Ihnen; Fortschritt, Klasse und Stadt bleiben erhalten.
 - **Was gespeichert wird:** Benutzername, Passwort (nur als Hash), Klasse, Stadtname, Fortschritt mit Versuchen, letzte Aktivität und die gesetzten Gebäude. Keine E-Mail-Adressen und nicht der Code selbst: Der Entwurf bleibt im Browser.
 - **Prototyp:** Missionen 6–20 sind geplant und auf der Startseite im „Lernweg“ zu sehen, aber noch nicht spielbar.
