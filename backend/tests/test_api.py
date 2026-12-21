@@ -92,6 +92,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("ACCESS_CODE", TEST_ACCESS_CODE)
     # ein TEACHER_CODE aus der Umgebung des Rechners soll die Tests nicht beeinflussen
     monkeypatch.delenv("TEACHER_CODE", raising=False)
+    monkeypatch.delenv("STUDENT_REGISTRATION", raising=False)
     return tmp_path
 
 
@@ -336,6 +337,29 @@ def test_student_registration_switch(env, monkeypatch, value, closed):
         # Lehrkräfte mit Code und vorhandene Konten sind davon nicht betroffen
         assert register(client, "frau_schmidt", role="teacher").status_code == 201
         assert login(client, "frau_schmidt").status_code == 200
+    finally:
+        close(app)
+
+
+@pytest.mark.parametrize("value, closed, logged", [
+    ("closed", True, "Die Registrierung für Schüler ist geschlossen"),
+    ("zu", False, "STUDENT_REGISTRATION='zu' wird ignoriert"),
+    ("geschlossen", False, "STUDENT_REGISTRATION='geschlossen' wird ignoriert"),
+    ("", False, None),
+    ("   ", False, None),
+])
+def test_student_registration_switch_is_logged(env, monkeypatch, caplog, value, closed, logged):
+    # ein Tippfehler im Notschalter fällt im Log auf; ist er zu, steht das genau einmal im Log
+    monkeypatch.setenv("STUDENT_REGISTRATION", value)
+    with caplog.at_level("WARNING"):
+        app = create_app()
+    try:
+        assert app.config["STUDENT_REGISTRATION_CLOSED"] is closed
+        lines = [r.getMessage() for r in caplog.records if "STUDENT_REGISTRATION" in r.getMessage()]
+        if logged:
+            assert len(lines) == 1 and logged in lines[0]
+        else:
+            assert lines == []
     finally:
         close(app)
 
@@ -1212,6 +1236,8 @@ def test_demo_message_with_access_code(app, client, monkeypatch):
     assert "brauchen nur Benutzername und Passwort" in text
     assert "später im Spiel über das Menü\noben rechts" in text
     assert "nachträglich" not in text and "freiwillig" not in text
+    # eigene Klassen gehören in ein eigenes Konto, das Demo-Konto wird zurückgesetzt
+    assert "Klassen darin werden dabei gelöscht" in text
     # die Absätze zum eigenen Konto und die Zeilen zum Code passen in 72 Zeichen
     own = text.split("Sie können auch ein eigenes Konto")[1].split("Ein kurzes Video")[0]
     code_lines = text.split("Code für Lehrkräfte:  ")[1].split("\n\n")[0]

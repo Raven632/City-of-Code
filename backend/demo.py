@@ -397,7 +397,9 @@ Demo-Konten, Passwort für alle drei: {password}
   {CITY:<15} alle 5 Missionen gelöst, fertige Stadt
 
 Sie können auch ein eigenes Konto anlegen: „Registrieren“, bei „Ich bin“
-„Lehrkraft“ wählen und den Code für Lehrkräfte eingeben.
+„Lehrkraft“ wählen und den Code für Lehrkräfte eingeben. Eigene Klassen
+legen Sie bitte dort an: Das Demo-Konto wird von Zeit zu Zeit
+zurückgesetzt, Klassen darin werden dabei gelöscht.
 
 Schülerinnen und Schüler brauchen nur Benutzername und Passwort. Damit
 sie in Ihrer Übersicht erscheinen, geben sie den Klassencode Ihrer

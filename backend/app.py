@@ -80,6 +80,21 @@ def load_access_code(app):
     return code
 
 
+def load_student_registration(app):
+    """STUDENT_REGISTRATION=closed schließt die Registrierung für Schüler (Notschalter); leer = offen.
+    Ein anderer Wert ist vermutlich ein Tippfehler: Warnung im Log, die Registrierung bleibt offen.
+    Ist sie geschlossen, steht das einmal im Log (docker compose logs backend)."""
+    value = os.environ.get("STUDENT_REGISTRATION", "").strip()
+    closed = value.lower() == "closed"
+    if closed:
+        app.logger.warning("STUDENT_REGISTRATION=closed: Die Registrierung für Schüler ist geschlossen. "
+                           "Lehrkräfte mit Code und vorhandene Konten sind nicht betroffen.")
+    elif value:
+        app.logger.warning("STUDENT_REGISTRATION=%r wird ignoriert: nur \"closed\" oder leer. "
+                           "Die Registrierung für Schüler bleibt offen.", value)
+    return closed
+
+
 def create_app():
     app = Flask(__name__)
     # relativer SQLite-Pfad landet im instance-Ordner (Flask-SQLAlchemy)
@@ -92,7 +107,7 @@ def create_app():
     app.config["ACCESS_CODE"] = load_access_code(app)
     # Notschalter: STUDENT_REGISTRATION=closed schließt auch die Registrierung für Schüler
     # (z. B. bei Spam-Konten); vorhandene Konten melden sich weiter an
-    app.config["STUDENT_REGISTRATION_CLOSED"] = os.environ.get("STUDENT_REGISTRATION", "").strip().lower() == "closed"
+    app.config["STUDENT_REGISTRATION_CLOSED"] = load_student_registration(app)
     # keine riesigen Anfragen (Code eines Levels passt locker hinein)
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     # Umlaute (Bürgerbüro) direkt ausgeben statt ü
