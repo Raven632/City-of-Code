@@ -55,10 +55,10 @@ function codeTag(x, y, text, color = M.accent) {
 }
 
 const STYLE = `<style>
-    .il-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: il-rise .7s cubic-bezier(.25,.75,.3,1) both; }
+    .il-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: il-rise .45s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .il-blink { animation: il-blink 2s steps(1) infinite; }
     .il-flow { animation: il-flow 1.2s linear infinite; }
-    .il-grow { transform-box: fill-box; transform-origin: 0 50%; animation: il-grow .9s cubic-bezier(.2,.8,.2,1) both; }
+    .il-grow { transform-box: fill-box; transform-origin: 0 50%; animation: il-grow .5s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .il-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: il-spin 6s linear infinite; }
     .il-ghost { animation: il-pulse 2.4s ease-in-out infinite; }
     .il-cursor { animation: il-nudge 2.4s ease-in-out infinite; }
@@ -279,11 +279,12 @@ export function skylineTimeline({ playable = 5, labels = {}, language = "de", si
             weeks += `<g class="sk-week" data-week="${w}"><path d="M ${x1.toFixed(1)} ${base + 28} v 5 H ${x2.toFixed(1)} v -5" fill="none" stroke="#333a46"/>`
                 + `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${base + 50}" text-anchor="middle" font-size="12" fill="${textMuted}">${esc(text)}</text></g>`;
         }
-        // Prototyp-Bereich: gestrichelter Rahmen um die spielbaren Missionen, Beschriftung in Satzschreibung;
+        // Prototyp-Bereich: durchgezogener, leiser Rahmen um die spielbaren Missionen (gestrichelt heißt in der
+        // ganzen Seite "noch nicht gebaut"), Beschriftung in Satzschreibung;
         // passt der lange Text nicht in den Rahmen, steht dort die kurze Fassung
         const px2 = playable * slot;
         const protoText = (labels.prototype || "Prototyp").length * 6.6 + 20 > px2 ? (labels.prototypeShort || labels.prototype || "Prototyp") : (labels.prototype || "Prototyp");
-        const proto = `<rect x="0" y="10" width="${px2.toFixed(1)}" height="${base - 4}" fill="${M.accent}" fill-opacity=".04" stroke="${M.accent}" stroke-opacity=".35" stroke-dasharray="2 4" rx="4"/>`
+        const proto = `<rect x="0" y="10" width="${px2.toFixed(1)}" height="${base - 4}" fill="${M.accent}" fill-opacity=".03" stroke="${M.accent}" stroke-opacity=".25" rx="4"/>`
             + `<text x="10" y="28" font-size="12" font-weight="500" fill="${M.accent}">${esc(protoText)}</text>`;
 
         svgEl.setAttribute("viewBox", `${-padL} 0 ${chart + padL + padR} ${base + 60}`);
@@ -327,18 +328,26 @@ export function skylineTimeline({ playable = 5, labels = {}, language = "de", si
             <span class="sc-row"><span>Python</span>${esc(info.concept)}</span>
             <span class="sc-status ${info.playable ? "ok" : ""}">${esc(info.status)}</span>`;
         if (compact) {
-            card.style.left = "";
-            card.style.top = "";
+            card.style.removeProperty("--x");
+            card.style.removeProperty("--y");
         } else {
             // Position über dem Gebäude (SVG-Koordinaten -> Pixel), seitlich innerhalb der Grafik
             const scale = svgEl.getBoundingClientRect().width / svgEl.viewBox.baseVal.width;
             const left = (Number(item.dataset.anchorX) - svgEl.viewBox.baseVal.x) * scale;
             const top = Number(item.dataset.anchorY) * scale;
             const half = card.offsetWidth / 2;
-            card.style.transition = animate ? "" : "none";
-            card.style.left = `${Math.min(Math.max(left, half), root.clientWidth - half)}px`;
-            card.style.top = `${top}px`;
+            // Erstes Zeigen: die Karte springt ohne Übergang an das Gebäude und hebt sich nur dort,
+            // statt aus der Ecke (--x/--y noch 0) herüberzugleiten
+            const first = !card.classList.contains("is-shown");
+            card.style.transition = animate && !first ? "" : "none";
+            // Position über transform (start.css), damit nur Deckkraft und transform animiert werden
+            card.style.setProperty("--x", `${Math.min(Math.max(left, half), root.clientWidth - half)}px`);
+            card.style.setProperty("--y", `${top}px`);
             if (!animate) requestAnimationFrame(() => { card.style.transition = ""; });
+            else if (first) {
+                void card.offsetWidth;   // Ausgangslage am Gebäude übernehmen, dann den Übergang wieder zulassen
+                card.style.transition = "";
+            }
         }
         card.classList.add("is-shown");
     }

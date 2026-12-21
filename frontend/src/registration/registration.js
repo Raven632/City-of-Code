@@ -5,7 +5,7 @@ import { brandHTML } from "../components/logo.js";
 import { createCityModel } from "../components/cityModel.js";
 import "../styles/auth.css";
 
-// Kürzel aus der Antwort des Servers -> Text in der eingestellten Sprache
+// Kürzel aus der Antwort des Servers (und aus der eigenen Prüfung) -> Text in der eingestellten Sprache
 const AUTH_ERRORS = {
     access_code_missing: "ui_auth_err_access_code_missing",
     access_code_wrong: "ui_auth_err_access_code_wrong",
@@ -13,8 +13,49 @@ const AUTH_ERRORS = {
     student_registration_closed: "ui_auth_err_student_registration_closed",
     class_code_wrong: "ui_auth_err_class_code_wrong",
     name_taken: "ui_auth_err_name_taken",
-    name_reserved: "ui_auth_err_name_reserved"
+    name_reserved: "ui_auth_err_name_reserved",
+    name_missing: "ui_auth_err_name_missing",
+    name_too_long: "ui_auth_err_name_too_long",
+    password_missing: "ui_auth_err_password_missing",
+    password_too_short: "ui_auth_err_password_too_short",
+    invalid_chars: "ui_auth_err_invalid_chars",
+    fields_missing: "ui_auth_err_fields_missing",
+    credentials_wrong: "ui_auth_err_credentials_wrong"
 };
+
+// Fehler, die zu genau einem Feld gehören: die Meldung steht direkt unter diesem Feld.
+// Alle anderen (falsches Passwort beim Anmelden, Registrierung geschlossen, keine Verbindung) unter dem Knopf.
+const ERROR_FIELDS = {
+    access_code_missing: "accessCode",
+    access_code_wrong: "accessCode",
+    class_code_wrong: "classCode",
+    name_taken: "name",
+    name_reserved: "name",
+    name_missing: "name",
+    name_too_long: "name",
+    password_missing: "password",
+    password_too_short: "password"
+};
+
+// Aufnahme des Lehrerbereichs in public/assets/screens mit ihrer Größe in Pixeln, wie auf der Startseite
+// (start.js): Deutsch (lehrer.webp) und Englisch (lehrer.en.webp), auf dem Handy (bis 560 px) die
+// Handy-Aufnahme (lehrer-mobil.webp, lehrer-mobil.en.webp), damit die Schrift lesbar bleibt
+const TEACHER_SHOT = { desktop: [2400, 1606], phone: [780, 1080] };
+
+function teacherShot() {
+    const suffix = getLanguage() === "en" ? ".en" : "";
+    const picture = document.createElement("picture");
+    const source = document.createElement("source");
+    source.media = "(max-width: 560px)";
+    source.srcset = `assets/screens/lehrer-mobil${suffix}.webp`;
+    [source.width, source.height] = TEACHER_SHOT.phone;
+    const img = document.createElement("img");
+    img.src = `assets/screens/lehrer${suffix}.webp`;
+    img.alt = "";
+    [img.width, img.height] = TEACHER_SHOT.desktop;
+    picture.append(source, img);
+    return picture;
+}
 
 function enter(result) {
     localStorage.setItem("token", result.access_token);
@@ -46,7 +87,7 @@ export function showRegistration(app) {
                     <h1 data-title></h1>
                     <p class="au-sub" data-sub></p>
 
-                    <form class="au-form">
+                    <form class="au-form" novalidate>
                         <!-- Rolle zuerst: sie bestimmt, ob es das Feld für den Code der Lehrkräfte oder den Klassencode gibt -->
                         <fieldset class="au-role" data-register-only>
                             <legend>${t("ui_auth_role")}</legend>
@@ -62,15 +103,17 @@ export function showRegistration(app) {
                             </div>
                         </fieldset>
 
-                        <label class="field">
-                            <span>${t("ui_auth_username")}</span>
-                            <input name="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${t("ui_auth_username_placeholder")}" required>
-                        </label>
+                        <div class="field">
+                            <label class="au-label" for="au-name">${t("ui_auth_username")}</label>
+                            <input id="au-name" name="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${t("ui_auth_username_placeholder")}" aria-describedby="au-name-error">
+                            <p class="au-error" id="au-name-error" data-error-for="name" hidden></p>
+                        </div>
 
-                        <label class="field">
-                            <span>${t("ui_auth_password")}</span>
-                            <input name="password" type="password" required>
-                        </label>
+                        <div class="field">
+                            <label class="au-label" for="au-password">${t("ui_auth_password")}</label>
+                            <input id="au-password" name="password" type="password" aria-describedby="au-password-error">
+                            <p class="au-error" id="au-password-error" data-error-for="password" hidden></p>
+                        </div>
 
                         <!-- Lehrkräfte: Code vom City-of-Code-Team (Groß- und Kleinschreibung zählt); Schüler brauchen
                              keinen. Er ist geheim, deshalb verdeckt (per CSS, kein type=password: sonst speichert der
@@ -79,19 +122,21 @@ export function showRegistration(app) {
                             <div class="field">
                                 <label class="au-label" for="au-access-code">${t("ui_auth_access_code")}</label>
                                 <div class="au-secret">
-                                    <input id="au-access-code" name="accessCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-access-code-hint">
+                                    <input id="au-access-code" name="accessCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-access-code-error au-access-code-hint">
                                     <button type="button" class="link au-reveal" data-reveal aria-controls="au-access-code" aria-pressed="false">${t("ui_auth_code_show")}</button>
                                 </div>
+                                <p class="au-error" id="au-access-code-error" data-error-for="accessCode" hidden></p>
                             </div>
                             <p class="au-hint" id="au-access-code-hint">${t("ui_auth_access_code_hint")}</p>
                         </div>
 
                         <!-- Schüler: Klassencode freiwillig; ohne Code spielt man ohne Klasse -->
                         <div class="au-code" data-class-code>
-                            <label class="field">
-                                <span>${t("ui_auth_class_code")}</span>
-                                <input name="classCode" autocomplete="off" spellcheck="false" placeholder="${t("ui_auth_class_code_placeholder")}" aria-describedby="au-code-hint">
-                            </label>
+                            <div class="field">
+                                <label class="au-label" for="au-class-code">${t("ui_auth_class_code")}</label>
+                                <input id="au-class-code" name="classCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t("ui_auth_class_code_placeholder")}" aria-describedby="au-class-code-error au-code-hint">
+                                <p class="au-error" id="au-class-code-error" data-error-for="classCode" hidden></p>
+                            </div>
                             <p class="au-hint" id="au-code-hint">${t("ui_auth_class_code_hint")}</p>
                         </div>
 
@@ -111,7 +156,8 @@ export function showRegistration(app) {
         </div>
     `;
 
-    // Bild rechts: Anmelden = Stadt am Abend, Schüler = Baustelle mit Baumodus, Lehrkraft = echter Lehrerbereich (Screenshot)
+    // Bild rechts: Anmelden = Stadt bei Tag, ein Teil steht, der Rest ist als gestrichelter Umriss geplant;
+    // Schüler = Baustelle mit Baumodus; Lehrkraft = echter Lehrerbereich (Screenshot in der eingestellten Sprache)
     let visualKey = null;
     function updateVisual() {
         const role = form.role.value;
@@ -121,13 +167,13 @@ export function showRegistration(app) {
         const art = app.querySelector("[data-visual]");
         let element;
         if (key === "login") {
-            element = createCityModel({ variant: "night", animate: false });
+            element = createCityModel({ variant: "city", built: 9, animate: false });
         } else if (key === "student") {
             element = createCityModel({ variant: "plan", ghost: { x: 10, y: 7, w: 3, h: 3, z: 28, text: t("ui_auth_ghost") } });
         } else {
             element = document.createElement("figure");
             element.className = "au-shot";
-            element.innerHTML = `<img src="assets/screens/lehrer.webp" alt="" width="2160" height="780">`;
+            element.append(teacherShot());
         }
         art.replaceChildren(element);
         art.classList.remove("au-swap");
@@ -139,6 +185,38 @@ export function showRegistration(app) {
 
     const form = app.querySelector(".au-form");
     const status = app.querySelector(".au-status");
+
+    // Meldungen: unter dem Feld (mit aria-invalid) oder unter dem Knopf; das Formular bleibt oben fest stehen
+    function clearErrors() {
+        status.className = "au-status";
+        status.textContent = "";
+        form.querySelectorAll("[aria-invalid]").forEach(input => input.removeAttribute("aria-invalid"));
+        form.querySelectorAll("[data-error-for]").forEach(element => { element.hidden = true; element.textContent = ""; });
+    }
+
+    function showError(code, fallback) {
+        const text = (code && AUTH_ERRORS[code] && t(AUTH_ERRORS[code])) || fallback;
+        const name = ERROR_FIELDS[code];
+        const input = name && form.elements.namedItem(name);
+        if (input && !input.closest("[hidden]")) {
+            const message = form.querySelector(`[data-error-for="${name}"]`);
+            input.setAttribute("aria-invalid", "true");
+            message.textContent = text;
+            message.hidden = false;
+            input.focus();
+            return;
+        }
+        status.className = "au-status error";
+        status.textContent = text;
+    }
+
+    // eigene Prüfung statt der Blase des Browsers (die käme in der Sprache des Systems)
+    function missingField() {
+        if (!form.elements.namedItem("name").value.trim()) return "name_missing";
+        if (!form.password.value) return "password_missing";
+        if (mode === "register" && form.role.value === "teacher" && !form.accessCode.value.trim()) return "access_code_missing";
+        return null;
+    }
     const classCodeField = app.querySelector("[data-class-code]");
     const accessCodeField = app.querySelector("[data-access-code]");
     let mode = sessionStorage.getItem("authTab") === "login" ? "login" : "register";
@@ -159,8 +237,7 @@ export function showRegistration(app) {
         app.querySelectorAll("[data-register-only]").forEach(element => { element.hidden = !register; });
         form.password.autocomplete = register ? "new-password" : "current-password";
         updateRole();
-        status.className = "au-status";
-        status.textContent = "";
+        clearErrors();
         sessionStorage.setItem("authTab", mode);
     }
 
@@ -169,7 +246,6 @@ export function showRegistration(app) {
         const register = mode === "register";
         const student = form.role.value === "student";
         accessCodeField.hidden = !(register && !student);
-        form.accessCode.required = register && !student;
         classCodeField.hidden = !(register && student);
         updateVisual();
     }
@@ -196,10 +272,21 @@ export function showRegistration(app) {
     app.querySelector("[data-switch]").addEventListener("click", () => showMode(mode === "register" ? "login" : "register"));
     form.addEventListener("change", updateRole);
     // Rollenwechsel: eine Meldung zur anderen Rolle (z. B. Code für Lehrkräfte) passt nicht mehr
-    form.querySelectorAll("input[name=role]").forEach(radio => radio.addEventListener("change", () => {
-        status.className = "au-status";
-        status.textContent = "";
-    }));
+    form.querySelectorAll("input[name=role]").forEach(radio => radio.addEventListener("change", clearErrors));
+    // Wer ein Feld ändert, sieht dessen Meldung nicht mehr (und die Meldung unter dem Knopf auch nicht)
+    form.addEventListener("input", event => {
+        const input = event.target;
+        if (input.name === "role") return;
+        if (input.hasAttribute("aria-invalid")) {
+            input.removeAttribute("aria-invalid");
+            const message = form.querySelector(`[data-error-for="${input.name}"]`);
+            if (message) { message.hidden = true; message.textContent = ""; }
+        }
+        if (status.classList.contains("error")) {
+            status.className = "au-status";
+            status.textContent = "";
+        }
+    });
 
     showMode(mode);
 
@@ -216,10 +303,14 @@ export function showRegistration(app) {
 
         const button = form.querySelector("[type=submit]");
         const data = new FormData(form);
+        clearErrors();
+        const missing = missingField();
+        if (missing) {
+            showError(missing);
+            return;
+        }
         button.disabled = true;
         button.setAttribute("aria-busy", "true");
-        status.className = "au-status";
-        status.textContent = "";
 
         try {
             if (mode === "login") {
@@ -237,10 +328,9 @@ export function showRegistration(app) {
                 enter(await api("/auth/register", { method: "POST", body }));
             }
         } catch (error) {
-            // Fehler mit Kürzel (Code für Lehrkräfte, Klassencode, vergebener Name) gibt es übersetzt,
-            // sonst der Text des Servers (z. B. "Das Passwort braucht mindestens 6 Zeichen").
-            status.className = "au-status error";
-            status.textContent = (error.code && AUTH_ERRORS[error.code] && t(AUTH_ERRORS[error.code])) || error.message;
+            // Fehler mit Kürzel gibt es übersetzt; ohne Antwort des Servers (offline) eine eigene Meldung,
+            // sonst der Text des Servers
+            showError(error.code, error.status ? error.message : t("ui_auth_err_network"));
         } finally {
             button.disabled = false;
             button.removeAttribute("aria-busy");

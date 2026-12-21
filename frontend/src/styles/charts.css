@@ -8,7 +8,7 @@
 
 .chart-tip {
     position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 8px));
-    padding: 8px 12px; border-radius: 6px; pointer-events: none; white-space: nowrap;
+    padding: 8px 12px; border-radius: var(--radius); pointer-events: none; white-space: nowrap;
     background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text);
     font-size: 13px; line-height: 1.45;
 }
@@ -29,7 +29,7 @@
     display: block; height: 12px; min-width: 0;
     background: var(--accent); border-radius: 0 4px 4px 0;
 }
-.chart-value { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.chart-value { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; }
 /* Hinweis neben leeren Balken; der Hintergrund deckt die Rasterlinien ab, damit der Text lesbar bleibt */
 .chart-note { position: absolute; left: 52px; padding: 0 4px; background: var(--bg); font-size: 12px; color: var(--muted); white-space: nowrap; }
 
@@ -41,6 +41,6 @@
 .chart-hline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); pointer-events: none; }
 .chart-col { position: relative; flex: 1; display: flex; justify-content: center; align-items: flex-end; outline-offset: -2px; }
 .chart-column { position: relative; width: 22px; max-width: 60%; background: var(--accent); border-radius: 4px 4px 0 0; }
-.chart-cap { position: absolute; left: 50%; transform: translate(-50%, -4px); font-size: 12px; font-weight: 600; color: var(--text); }
+.chart-cap { position: absolute; left: 50%; transform: translate(-50%, -4px); font-size: 12px; font-weight: 500; color: var(--text); }
 .chart-xaxis { display: flex; justify-content: space-around; margin-left: 28px; padding-top: 8px; }
 .chart-xaxis span { flex: 1; text-align: center; font-size: 12px; color: var(--text-2); }

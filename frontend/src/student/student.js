@@ -21,7 +21,6 @@ import { NPCS } from "../game/npcs.js";
 import { sound } from "../game/sound.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
-const pad = n => String(n).padStart(2, "0");
 // Python-Themen einer Mission ("input(), int(), Rechnen, f-String"): Zeilenumbruch nur zwischen den Themen,
 // sonst bricht "f-String" auf dem Handy am Bindestrich um
 const conceptHTML = text => String(text ?? "").split(", ").map(part => `<span class="g-nowrap">${esc(part)}</span>`).join(", ");
@@ -31,6 +30,23 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const rich = text => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
 
 const avatar = npc => `<span class="g-avatar" aria-hidden="true">${npc.name[0]}</span>`;
+
+// Tastenhinweis aus dem Sprachtext: "[Enter] platzieren · [Esc] abbrechen" -> Gruppen mit .kbd-Tasten
+const keysHTML = text => String(text ?? "").split(" · ")
+    .map(part => `<span class="g-keys-item">${esc(part).replace(/\[([^\]]+)\]/g, '<span class="kbd">$1</span>')}</span>`).join("");
+
+// Antwort im Quiz, die nur aus Python besteht (print("Hallo"), stadtname = "Nova City", float()):
+// sie beginnt mit Name und = oder Klammer, oder ohne Texte in Anführungszeichen stehen nie zwei Wörter
+// nebeneinander. Sätze wie "Die Eingabe mit int() umwandeln" bleiben in der Oberflächenschrift.
+// Python-Schlüsselwörter zählen dabei nicht als Wörter ("feuer and not zufahrt_blockiert", "while lampen < 5:"),
+// und Code hat keine Großbuchstaben außer True, False und None.
+const PY_KEYWORD = /(?<![\p{L}\p{N}_])(and|or|not|in|is|if|elif|else|while|for|return)(?![\p{L}\p{N}_])/gu;
+const isCodeAnswer = text => {
+    const plain = String(text).replace(/"[^"]*"|'[^']*'/g, "");
+    return /^[\p{L}_][\p{L}\p{N}_]*\s*(=|\+=|\()/u.test(String(text))
+        || (!/\p{L}{2,}\s+\p{L}{2,}/u.test(plain.replace(PY_KEYWORD, "·"))
+            && !/\p{Lu}/u.test(plain.replace(/\b(True|False|None)\b/g, "")));
+};
 
 export function showStudent(app) {
     if (localStorage.getItem("role") === "teacher") {
@@ -291,9 +307,12 @@ export function showStudent(app) {
         else scene.fitCamera();
     }));
 
-    // wie viel der Karte rechts vom Codefenster verdeckt ist
+    // Handy: das Codefenster liegt als Blatt unten über der ganzen Breite (game.css, max-width 640px)
+    const phoneLayout = () => window.matchMedia?.("(max-width: 640px)").matches;
+
+    // wie viel der Karte rechts vom Codefenster verdeckt ist (auf dem Handy nichts: das Blatt liegt unten)
     function updateViewInset() {
-        const covered = ui.tab === "learn" && !root.classList.contains("window-closed");
+        const covered = ui.tab === "learn" && !root.classList.contains("window-closed") && !phoneLayout();
         const width = covered ? panel.getBoundingClientRect().width + 24 : 0;
         scene?.setViewInset(width);
     }
@@ -310,7 +329,24 @@ export function showStudent(app) {
     }
     setTab("learn");
 
+    // Unterkante der Zielkarte für das Codefenster auf dem Handy (es beginnt darunter, die Stadt bleibt dazwischen sichtbar)
+    const goalCardObserver = new ResizeObserver(() => {
+        root.style.setProperty("--gc-bottom", `${goalCard.offsetTop + goalCard.offsetHeight}px`);
+    });
+    goalCardObserver.observe(goalCard);
+
+    function hideToast() {
+        clearTimeout(toastEl.timer);
+        toastEl.classList.remove("show");
+    }
+
+    // Meldungen, die kommen, während ein Dialog offen ist (z. B. neuer Bezirk), erscheinen erst nach dem Schließen
+    let pendingToast = null;
     function toast(text, kind = "info", ms = 3200) {
+        if (modalRoot.firstElementChild) {
+            pendingToast = [text, kind, ms];
+            return;
+        }
         toastEl.textContent = text;
         toastEl.className = `g-toast show ${kind}`;
         clearTimeout(toastEl.timer);
@@ -455,6 +491,8 @@ export function showStudent(app) {
         if (open) editor?.focus();
     }
     $("[data-restore]").addEventListener("click", () => setWindowOpen(true));
+    // Handy: zuerst Ziele und Stadt, das Codefenster öffnet "Los geht's" im Auftrag oder der Knopf main.py
+    if (phoneLayout()) setWindowOpen(false);
 
     // Tab rückt im Editor ein. Wer mit der Tastatur hineinkommt (oder dort Esc drückt), sieht einen Rahmen
     // und den Hinweis "Esc, dann Tab: Editor verlassen" (CodeMirror: Esc gibt Tab für 2 Sekunden frei)
@@ -551,7 +589,7 @@ export function showStudent(app) {
                 body = `
                     <p class="b-text">${rich(tr(level.decision.question))}</p>
                     <div class="b-options">
-                        ${level.decision.options.map((o, i) => `<button type="button" class="b-option" data-option="${i}"><span>${"ABC"[i]}</span>${rich(tr(o.text))}<i class="b-mark" aria-hidden="true"></i></button>`).join("")}
+                        ${level.decision.options.map((o, i) => `<button type="button" class="b-option" data-option="${i}"><span>${"ABC"[i]}</span>${isCodeAnswer(tr(o.text)) ? `<code class="b-option-code">${esc(tr(o.text))}</code>` : rich(tr(o.text))}<i class="b-mark" aria-hidden="true"></i></button>`).join("")}
                     </div>
                     <p class="b-feedback" data-feedback aria-live="polite">${answered ? "" : t("g_decision_hint")}</p>`;
             } else {
@@ -563,12 +601,12 @@ export function showStudent(app) {
             const last = step === steps.length - 1;
             el.innerHTML = `
                 <header class="b-head">
-                    <span class="b-mission">${t("g_mission")} ${level.number} ${t("g_of")} ${LEVELS.length}</span>
+                    <h2>${esc(titles[kind])}</h2>
                     <button type="button" class="b-close" data-close aria-label="${t("g_close")}">×</button>
                 </header>
-                <h2>${esc(titles[kind])}</h2>
                 ${body}
                 <footer class="b-foot">
+                    <span class="b-mission">${t("g_mission")} ${level.number} ${t("g_of")} ${LEVELS.length}</span>
                     <span class="b-dots">${dots}</span>
                     ${step > 0 ? `<button type="button" class="btn btn-ghost" data-back>${t("g_back")}</button>` : ""}
                     <button type="button" class="btn btn-primary" data-next ${kind === "question" && !answered ? "disabled" : ""}>${last ? t("g_start_mission") : t("g_next")}</button>
@@ -579,7 +617,8 @@ export function showStudent(app) {
             el.querySelector("[data-next]").addEventListener("click", () => {
                 if (last) {
                     close();
-                    editor?.focus();
+                    if (root.classList.contains("window-closed")) setWindowOpen(true);
+                    else editor?.focus();
                 } else {
                     step++;
                     render();
@@ -695,12 +734,21 @@ export function showStudent(app) {
         return panel.querySelector("[data-terminal]");
     }
 
+    // Ausgabe nach unten mitlaufen lassen. Gibt es eine Fehlermeldung, scrollt sie nie über den oberen Rand hinaus:
+    // ihre Oberkante (mit dem Abstand davor) steht dann oben, statt einer halb abgeschnittenen Zeile
+    function scrollTerminal() {
+        const box = terminal();
+        const bottom = box.scrollHeight - box.clientHeight;
+        const error = box.querySelector(".g-error");
+        box.scrollTop = error ? Math.min(bottom, error.offsetTop - 8) : bottom;
+    }
+
     function termLine(text, cls = "") {
         const el = document.createElement("div");
         if (cls) el.className = cls;
         el.textContent = text;
         terminal().appendChild(el);
-        terminal().scrollTop = terminal().scrollHeight;
+        scrollTerminal();
         return el;
     }
 
@@ -837,7 +885,7 @@ export function showStudent(app) {
             box.append(toggle, pre);
         }
         terminal().appendChild(box);
-        terminal().scrollTop = terminal().scrollHeight;
+        scrollTerminal();
     }
 
     function showFeedback(message, kind) {
@@ -845,7 +893,7 @@ export function showStudent(app) {
         box.className = `g-feedback-line ${kind}`;
         box.innerHTML = rich(message);
         terminal().appendChild(box);
-        terminal().scrollTop = terminal().scrollHeight;
+        scrollTerminal();
     }
 
     // ------------------------------------------------------------------
@@ -893,8 +941,9 @@ export function showStudent(app) {
     // der Seite ist solange inert (Tab bleibt im Dialog), nach dem Schließen geht der Fokus zurück.
     // onEscape: Esc schließt (nur Dialoge, die man ohne Entscheidung schließen darf)
     function modal(html, { onEscape = null } = {}) {
-        // ein offenes Kontomenü läge sonst neben dem Dialog
+        // ein offenes Kontomenü läge sonst neben dem Dialog, eine Meldung darunter
         closeUserMenu();
+        hideToast();
         const before = document.activeElement;
         modalRoot.innerHTML = `<div class="g-modal-backdrop"><div class="g-modal" role="dialog" aria-modal="true">${html}</div></div>`;
         const el = modalRoot.querySelector(".g-modal");
@@ -926,6 +975,11 @@ export function showStudent(app) {
             // nur den eigenen Dialog schließen, nicht einen, der ihn inzwischen ersetzt hat
             if (!el.isConnected) return;
             modalRoot.innerHTML = "";
+            if (pendingToast) {
+                const next = pendingToast;
+                pendingToast = null;
+                toast(...next);
+            }
             page.forEach(part => { part.inert = false; });
             if (before && before !== document.body && before.isConnected) before.focus();
         };
@@ -937,7 +991,6 @@ export function showStudent(app) {
     function confirmCityName(name) {
         return new Promise(resolve => {
             const { el, close } = modal(`
-                <span class="g-label">${t("g_mission")} 02</span>
                 <h2>${t("g_city_name_q")}</h2>
                 <div class="g-city-sign">${esc(name)}</div>
                 <div class="g-modal-actions">
@@ -953,8 +1006,7 @@ export function showStudent(app) {
         const reward = ui.state.levels.find(l => l.number === level.number)?.coin_reward ?? 25;
         return new Promise(resolve => {
             const { el, close } = modal(`
-                <span class="g-label">${t("g_mission")} ${level.number}: ${esc(tr(level.title))}</span>
-                <h2>${t("g_victory")}</h2>
+                <h2>${t("g_victory").replace("{n}", level.number)}</h2>
                 <dl class="g-facts">
                     <dt>${t("g_unlocked")}</dt><dd>${unlockLabel(level)}</dd>
                     <dt>${t("g_coins")}</dt><dd>+${reward}</dd>
@@ -1005,16 +1057,13 @@ export function showStudent(app) {
         const key = touch ? (mode === "place" ? "g_place_touch" : "g_move_touch")
             : ({ place: "g_place_keys", move: "g_move_keys", drag: "g_drag_keys" })[mode];
         return `<div class="g-spot" data-spot aria-live="polite"></div>
-            <div class="g-banner-foot">${legendHTML()}<span class="g-banner-keys${touch ? " is-touch" : ""}">${t(key)}</span></div>`;
+            <div class="g-banner-foot">${legendHTML()}<span class="g-banner-keys${touch ? " is-touch" : ""}">${keysHTML(t(key))}</span></div>`;
     }
 
-    // kurze Rückmeldung nach dem Platzieren: Standort und der wichtigste Grund
+    // kurze Rückmeldung nach dem Platzieren: "Bauamt steht · Standort gut" (die Gründe standen schon in der Leiste)
     function placedToast(name, rating) {
         if (!rating?.ok) return;
-        const reasons = rating.reasons || [];
-        const main = rating.level === "poor" ? reasons.find(r => r.w < 0) : reasons.find(r => r.w > 0);
-        let text = t("g_placed_spot").replace("{name}", name).replace("{rating}", t(`g_spot_${rating.level}`));
-        if (main) text += ` – ${describeReason(main, t, buildingLabel)}`;
+        const text = t("g_placed_spot").replace("{name}", name).replace("{rating}", t(`g_spot_${rating.level}`));
         toast(text, rating.level === "poor" ? "warn" : "info", 4500);
     }
 
@@ -1179,7 +1228,7 @@ export function showStudent(app) {
         later(() => {
             if (last) return prototypeFinale(level);
             const { el, close } = modal(`
-                <span class="g-label">${t("g_mission")} ${level.number} ${t("g_status_completed")}</span>
+                <h2>${t("g_mission")} ${level.number} ${t("g_status_completed")}</h2>
                 <div class="g-npc g-npc-modal">
                     ${avatar(npc)}
                     <div><div class="g-npc-name">${npc.name}</div><p>${rich(tr(level.payoff))}</p></div>
@@ -1234,7 +1283,6 @@ export function showStudent(app) {
             const learned = LEVELS.map(l => `<tr><td>${l.unlock.map(u => esc(tr(BUILDINGS[u.code]?.name) || u.code)).join(", ")}</td>
                 <td>${conceptHTML(tr(l.concept))}</td></tr>`).join("");
             const { el, close } = modal(`
-                <span class="g-label">${t("g_proto_label")}</span>
                 <h2>${title}</h2>
                 ${npc && level.payoff ? `<div class="g-npc g-npc-modal">
                     ${avatar(npc)}
@@ -1275,13 +1323,14 @@ export function showStudent(app) {
     // note: { text, kind } – z. B. warum ein gezogenes Gebäude zurück an seinen Platz gesprungen ist
     function editBanner(note = null) {
         const last = ui.moves[ui.moves.length - 1];
-        showBanner(`<b>${t("g_edit_city")}</b><span>${t("g_edit_banner")}</span>
+        showBanner(`<b>${t("g_edit_city")}</b>
             <span class="g-banner-actions">
                 ${ui.placingLevel ? `<button type="button" class="btn btn-small btn-primary" data-resume>${t("g_resume_place")}</button>` : ""}
                 <button type="button" class="btn btn-small" data-undo-move ${last ? "" : "disabled"}
                     title="${esc(last ? `${t("g_undo_move_of")} ${buildingLabel(last.code)} (${t("g_key_ctrl")}+Z)` : t("g_undo_none"))}">${ICONS.undo}<span>${t("g_undo")}</span></button>
                 <button type="button" class="btn btn-small" data-edit-done>${t("g_edit_done")}</button>
             </span>
+            <span class="g-banner-help">${t("g_edit_banner")}</span>
             ${note ? `<span class="g-edit-note ${note.kind || "bad"}" role="status">${esc(note.text)}</span>` : ""}`, "placing");
         banner.querySelector("[data-edit-done]").addEventListener("click", () => setEditMode(false));
         banner.querySelector("[data-undo-move]").addEventListener("click", () => undoMove());
@@ -1412,7 +1461,7 @@ export function showStudent(app) {
                 const level = getLevel(l.number);
                 const openable = l.status !== "locked";
                 return `<tr class="${l.status} ${openable ? "is-open" : ""}" ${openable ? `tabindex="0" data-open-level="${l.number}"` : ""}>
-                    <td class="g-mono">${pad(l.number)}</td>
+                    <td class="g-mono">${l.number}</td>
                     <td>${esc(level ? tr(level.title) : l.title)}</td>
                     <td class="g-dim g-col-python">${level ? conceptHTML(tr(level.concept)) : ""}</td>
                     <td><span class="g-status ${l.status}">${t(`g_status_${l.status}`)}</span></td>
@@ -1431,7 +1480,7 @@ export function showStudent(app) {
                     <!-- eigener Scrollbereich: auf schmalen Bildschirmen wird nur die Tabelle verschoben, nicht die Seite -->
                     <div class="g-table-wrap">
                         <table class="g-table">
-                            <thead><tr><th>#</th><th>${t("g_mission")}</th><th class="g-col-python">Python</th><th>Status</th><th class="g-num">${t("g_attempts_head")}</th></tr></thead>
+                            <thead><tr><th class="g-c-num">#</th><th class="g-c-mission">${t("g_mission")}</th><th class="g-col-python">Python</th><th class="g-c-status">Status</th><th class="g-num g-c-attempts">${t("g_attempts_head")}</th></tr></thead>
                             <tbody>${items}</tbody>
                         </table>
                     </div>
@@ -1447,8 +1496,8 @@ export function showStudent(app) {
                         <p class="g-dim">${t("g_progress_sub")}</p>
                     </div>
                     <dl class="g-facts g-facts-row">
-                        <dt>${t("g_finale_missions")}</dt><dd>${totals.completed} / ${totals.total}</dd>
-                        <dt>${t("g_objects_short")}</dt><dd>${totals.placed} / ${totals.objects}</dd>
+                        <dt>${t("g_finale_missions")}</dt><dd>${totals.completed} ${t("g_of")} ${totals.total}</dd>
+                        <dt>${t("g_objects_short")}</dt><dd>${totals.placed} ${t("g_of")} ${totals.objects}</dd>
                         <dt>${t("g_coins")}</dt><dd>${state.user.coins}</dd>
                     </dl>
                 </header>
@@ -1461,13 +1510,20 @@ export function showStudent(app) {
             </div>`;
         const attempts = playableLevels().map(l => {
             const level = getLevel(l.number);
+            const n = l.attempts || 0;
             return {
-                label: pad(l.number),
-                value: l.attempts || 0,
-                tip: `${t("g_mission")} ${pad(l.number)} · ${esc(level ? tr(level.title) : l.title)}<br>${l.attempts || 0} ${t("g_attempts")} · ${t(`g_status_${l.status}`)}`
+                number: l.number,
+                label: String(l.number),
+                value: n,
+                tip: `${t("g_mission")} ${l.number} · ${esc(level ? tr(level.title) : l.title)}<br>${n} ${t(n === 1 ? "g_attempt" : "g_attempts")} · ${t(`g_status_${l.status}`)}`
             };
         });
-        view.querySelector("[data-attempts-chart]").append(columnChart(attempts, { title: t("g_chart_attempts"), height: 130 }));
+        const chart = columnChart(attempts, { title: t("g_chart_attempts"), height: 130 });
+        // Akzent nur für die aktuelle Mission (ohne Versuche: die letzte mit Versuchen), die anderen Säulen neutral
+        const current = attempts.findIndex(a => a.number === currentPlayable());
+        const lead = attempts[current]?.value ? current : attempts.map(a => a.value > 0).lastIndexOf(true);
+        chart.querySelectorAll(".chart-col")[lead]?.classList.add("is-lead");
+        view.querySelector("[data-attempts-chart]").append(chart);
         // ganze Zeile öffnet die Mission (Maus oder Enter)
         view.querySelectorAll("[data-open-level]").forEach(row => {
             const go = () => {
@@ -1528,6 +1584,7 @@ export function showStudent(app) {
         window.removeEventListener("keydown", onAnyKey, true);
         window.removeEventListener("pointerdown", onAnyPointer, true);
         clearTimeout(toastEl.timer);
+        goalCardObserver.disconnect();
         editor?.destroy();
         runner.dispose();
         city.destroy();

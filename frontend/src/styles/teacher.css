@@ -1,7 +1,8 @@
 /*
  * Lehrer-Dashboard: Klassenliste links, gewählte Klasse rechts.
  * Wenig Rahmen: Kennzahlen und Diagramme stehen frei, nur die Tabelle hat einen Rahmen.
- * Monoschrift nur für den Klassencode; Zahlen in der Oberflächenschrift mit gleich breiten Ziffern.
+ * Keine Monoschrift, auch nicht für den Klassencode; Zahlen mit gleich breiten Ziffern.
+ * Rangfolge über Größe und Farbe: Überschriften 500, Text und Schülernamen 400.
  * Nur Grundfarben aus theme.css. Alle Regeln hängen an .ui-teacher.
  */
 
@@ -14,10 +15,10 @@
     color: var(--text);
 }
 
-.ui-teacher h1, .ui-teacher h2 { letter-spacing: 0; font-weight: 600; }
+.ui-teacher h1, .ui-teacher h2 { letter-spacing: 0; font-weight: 500; }
 
 /* kleine Überschrift in Satzschreibung (statt GROSSBUCHSTABEN) */
-.ui-teacher .tc-label { margin: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.ui-teacher .tc-label { margin: 0; color: var(--text-2); font-size: 13px; font-weight: 500; }
 .ui-teacher .tc-hint { margin-top: 8px; color: var(--text-2); font-size: 14px; max-width: 72ch; }
 
 /* ---------- Kopfzeile ---------- */
@@ -54,20 +55,27 @@
     background: transparent; color: var(--text-2); font-size: 14px; text-align: left;
 }
 .ui-teacher .tc-class-list button:hover { background: var(--surface-2); color: var(--text); }
-/* aktiv: Fläche und Schriftgewicht, kein Farbstreifen */
-.ui-teacher .tc-class-list button[aria-current="true"] { background: var(--surface-3); color: var(--text); font-weight: 600; }
+/* aktiv: Flächenstufe und helle Schrift, kein Farbstreifen */
+.ui-teacher .tc-class-list button[aria-current="true"] { background: var(--surface-3); color: var(--text); font-weight: 500; }
 .ui-teacher .tc-class-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-teacher .tc-class-count { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .ui-teacher .tc-class-list button[aria-current="true"] .tc-class-count { color: var(--text-2); }
-/* ohne Klassen: links nur das Formular, der Hauptbereich erklärt den ersten Schritt */
-.ui-teacher .tc-side.is-empty > .tc-label, .ui-teacher .tc-side.is-empty .tc-class-list { display: none; }
-
 .ui-teacher .tc-new-class { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 32px; padding: 0 12px; }
-.ui-teacher .tc-side.is-empty .tc-new-class { margin-top: 0; }
 .ui-teacher .tc-new-class .field { width: 100%; gap: 8px; }
-.ui-teacher .tc-new-class .field > span { color: var(--text-2); font-weight: 600; }
-.ui-teacher .tc-new-class .field input { width: 100%; height: 36px; padding: 0 12px; }
-.ui-teacher .tc-new-class .field input::placeholder { color: var(--muted); }
+.ui-teacher .tc-new-class .field > span, .ui-teacher .tc-start-form .field > span { color: var(--text-2); font-weight: 500; }
+.ui-teacher .tc-new-class .field input { width: 100%; }
+.ui-teacher .tc-new-class .field input::placeholder, .ui-teacher .tc-start-form .field input::placeholder { color: var(--muted); }
+
+/* ohne Klassen: keine Seitenleiste; der erste Schritt (Name, Klasse anlegen) steht als ein Block im Hauptbereich */
+.ui-teacher .tc-layout.is-empty { grid-template-columns: minmax(0, 1fr); }
+.ui-teacher .tc-layout.is-empty .tc-side { display: none; }
+.ui-teacher .tc-layout.is-empty .tc-main { width: 100%; max-width: 624px; margin: 0 auto; padding-top: 96px; }
+.ui-teacher .tc-start h1 { font-size: 28px; line-height: 1.15; color: var(--text); }
+.ui-teacher .tc-start-form { display: flex; align-items: flex-end; gap: 8px; margin-top: 24px; }
+.ui-teacher .tc-start-form .field { flex: 0 1 320px; min-width: 0; gap: 8px; }
+.ui-teacher .tc-start-form .field input { width: 100%; }
+/* Knopf neben dem Feld: gleich hoch wie das Feld; er behält seine Breite, schmaler wird nur das Feld */
+.ui-teacher .tc-start-form .btn { height: 40px; flex-shrink: 0; }
 
 /* ---------- Hauptbereich ---------- */
 
@@ -75,38 +83,56 @@
 
 .ui-teacher .tc-error {
     margin-bottom: 24px; padding: 8px 12px; border-radius: var(--radius);
-    background: var(--bad-soft); color: #e08a8a; font-size: 13px;
+    background: var(--bad-soft); color: var(--bad-text); font-size: 13px;
 }
 
 .ui-teacher .tc-class-head {
     display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 32px;
 }
-.ui-teacher .tc-class-head h1 { font-size: 24px; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
+.ui-teacher .tc-class-head h1 { font-size: 28px; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
 .ui-teacher .tc-class-title { min-width: 0; }
 
-/* Klassencode: der einzige Ort mit Monoschrift; frei stehend, ohne Kasten */
+/* Klassencode: frei stehend, ohne Kasten; Oberflächenschrift mit gleich breiten Ziffern, ohne Sperrung */
 .ui-teacher .tc-code { display: flex; flex-direction: column; gap: 4px; }
 .ui-teacher .tc-code-label { margin: 0; color: var(--text-2); font-size: 13px; }
 .ui-teacher .tc-code-row { display: flex; align-items: center; gap: 16px; }
-.ui-teacher .tc-code code { color: var(--text); font-size: 22px; font-weight: 400; letter-spacing: .08em; }
+.ui-teacher .tc-code code { color: var(--text); font: 400 22px/1.25 var(--font); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: 0; }
+/* feste Breite für "Kopieren" und "Kopiert", damit der Code nicht springt */
+.ui-teacher [data-copy] { min-width: 112px; }
 
 /* Kennzahlen: Zahl groß, Erklärung darunter, ohne Rahmen */
 .ui-teacher .tc-stats { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 32px 0 0; }
 .ui-teacher .tc-stats > div { display: flex; flex-direction: column-reverse; min-width: 0; }
 .ui-teacher .tc-stats dt { margin-top: 2px; color: var(--text-2); font-size: 13px; }
 .ui-teacher .tc-stats dd {
-    margin: 0; color: var(--text); font-size: 24px; font-weight: 600; line-height: 1.25;
+    margin: 0; color: var(--text); font-size: 24px; font-weight: 500; line-height: 1.25;
     font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 
 /* Diagramme: frei stehend, nur Überschrift und Zeichnung */
-.ui-teacher .tc-charts { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; }
+/* Hauptdiagramm (Module) breit, "Wo die Klasse steht" schmal und niedriger daneben */
+.ui-teacher .tc-charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; }
 .ui-teacher .tc-chart { margin: 0; min-width: 0; }
 .ui-teacher .tc-chart figcaption { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
-.ui-teacher .tc-chart figcaption strong { font-size: 16px; font-weight: 600; color: var(--text); }
+.ui-teacher .tc-chart figcaption strong { font-size: 16px; font-weight: 500; color: var(--text); }
 .ui-teacher .tc-chart figcaption span { font-size: 13px; color: var(--text-2); }
+/* ein Akzent je Diagramm: das aktuelle Modul und die Mission mit den meisten Schülern; der Rest in einer neutralen Stufe */
+.ui-teacher .tc-charts .chart-bar, .ui-teacher .tc-charts .chart-column { background: var(--border-hover); }
+.ui-teacher .tc-charts .chart-row.is-focus .chart-bar, .ui-teacher .tc-charts .chart-col.is-focus .chart-column { background: var(--accent); }
+/* Zeilen mit Hinweis ("Noch nicht im Prototyp") decken das Raster ganz ab, statt es mit dem Text zu zerschneiden */
+.ui-teacher .tc-charts .chart-row.has-note { z-index: 1; background: var(--bg); }
+.ui-teacher .tc-charts .chart-row.has-note .chart-label,
+.ui-teacher .tc-charts .chart-row.has-note .chart-value { color: var(--muted); }
+.ui-teacher .tc-charts .chart-note { background: none; }
+/* Säulen: Werte stehen an den Säulen, darum ohne y-Achse und Hilfslinien */
+.ui-teacher .tc-charts .chart-plot { grid-template-columns: minmax(0, 1fr); }
+.ui-teacher .tc-charts .chart-yaxis, .ui-teacher .tc-charts .chart-hline { display: none; }
+.ui-teacher .tc-charts .chart-xaxis { margin-left: 0; }
+.ui-teacher .tc-charts .chart-column { width: 16px; }
 @media (max-width: 1100px) {
     .ui-teacher .tc-charts { grid-template-columns: 1fr; }
+    /* untereinander bleibt das zweite Diagramm schmal */
+    .ui-teacher .tc-chart + .tc-chart { max-width: 480px; }
 }
 
 /* ---------- Schülertabelle ---------- */
@@ -127,11 +153,16 @@
     border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
 .ui-teacher .tc-table-wrap:empty { display: none; }
+/* breiter als der Platz: rechter Rand blendet aus, solange es weitergeht */
+.ui-teacher .tc-table-wrap.can-scroll {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
 .ui-teacher table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .ui-teacher th {
     padding: 8px 12px; text-align: left; white-space: nowrap; vertical-align: bottom;
     background: var(--surface); border-bottom: 1px solid var(--border);
-    color: var(--text-2); font-size: 13px; font-weight: 600;
+    color: var(--text-2); font-size: 13px; font-weight: 500;
 }
 .ui-teacher th.tc-group {
     padding-bottom: 4px; text-align: center; border-bottom: 1px solid var(--border-strong);
@@ -140,7 +171,12 @@
 .ui-teacher tbody tr:last-child td { border-bottom: 0; }
 .ui-teacher tbody tr:hover td { background: var(--surface); }
 
-.ui-teacher .tc-name { font-weight: 600; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.ui-teacher .tc-name { font-weight: 400; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+/* Namensspalte bleibt beim seitlichen Scrollen stehen */
+.ui-teacher .tc-col-name, .ui-teacher td.tc-name { position: sticky; left: 0; z-index: 1; }
+.ui-teacher td.tc-name { background: var(--bg); }
+.ui-teacher .tc-table-wrap.is-scrolled .tc-col-name,
+.ui-teacher .tc-table-wrap.is-scrolled td.tc-name { box-shadow: inset -1px 0 0 var(--border-strong); }
 .ui-teacher .tc-num { text-align: right; }
 .ui-teacher .tc-mod.is-done { color: var(--ok); }
 .ui-teacher .tc-mod.is-part { color: var(--text); }
@@ -156,19 +192,24 @@
 }
 .ui-teacher .tc-bar span { display: block; height: 100%; background: var(--accent); }
 
-.ui-teacher .tc-empty { margin: 0; padding: 32px 24px; color: var(--text-2); font-size: 14px; }
+/* Klasse ohne Schüler: der Code ist der nächste Schritt */
+.ui-teacher .tc-empty { padding: 32px; }
+.ui-teacher .tc-empty-title { margin: 0; color: var(--text); font-size: 16px; font-weight: 500; }
+.ui-teacher .tc-empty-text { margin: 8px 0 0; max-width: 72ch; color: var(--text-2); font-size: 14px; }
+.ui-teacher .tc-empty .tc-code-row { margin-top: 24px; }
+.ui-teacher .tc-empty code { color: var(--text); font: 400 28px/1.15 var(--font); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: 0; }
 .ui-teacher .tc-footnote { margin-top: 12px; color: var(--muted); font-size: 13px; }
 
 /* ---------- Klasse löschen ---------- */
 
 /* leise Aktion ganz unten, weit weg von Aktualisieren und Export */
 .ui-teacher .tc-class-foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); }
+/* 8px Innenabstand links und rechts, damit der Fokusrahmen Luft hat; der Text bleibt bündig mit der Fußnote */
 .ui-teacher .tc-delete {
-    padding: 4px 0; border: 0; background: none; cursor: pointer;
-    color: #d07c7c; font: 13px/1.4 var(--font); text-underline-offset: 3px;
+    padding: 4px 8px; margin-left: -8px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+    color: var(--bad-text); font: 13px/1.4 var(--font); text-underline-offset: 3px;
 }
-.ui-teacher .tc-delete:hover { color: #e08a8a; text-decoration: underline; }
-.ui-teacher .tc-delete:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 2px; }
+.ui-teacher .tc-delete:hover { text-decoration: underline; }
 .ui-teacher .tc-delete:disabled { color: var(--muted); cursor: default; text-decoration: none; }
 
 /* Dialog wie die Dialoge im Spiel (game.css, .g-modal) */
@@ -178,28 +219,39 @@
 }
 .ui-teacher .tc-modal {
     width: min(460px, 100%); max-height: calc(100vh - 40px); overflow: auto;
-    padding: 24px; border-radius: 10px;
+    padding: 24px; border-radius: var(--radius-lg);
     background: var(--surface); border: 1px solid var(--border-strong);
     box-shadow: 0 16px 48px rgba(0, 0, 0, .45);
 }
 .ui-teacher .tc-modal h2 { margin: 0 0 12px; font-size: 20px; color: var(--text); }
 .ui-teacher .tc-modal p { margin: 0 0 8px; color: var(--text-2); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
-.ui-teacher .tc-modal p:first-child { color: var(--text); }
+.ui-teacher .tc-modal p.tc-modal-text { color: var(--text); }
 .ui-teacher .tc-modal-field { margin-top: 20px; }
-.ui-teacher .tc-modal-field input { width: 100%; height: 36px; }
+.ui-teacher .tc-modal-field input { width: 100%; }
 .ui-teacher .tc-modal .tc-modal-error {
     margin: 16px 0 0; padding: 8px 12px; border-radius: var(--radius);
-    background: var(--bad-soft); color: #e08a8a; font-size: 13px;
+    background: var(--bad-soft); color: var(--bad-text); font-size: 13px;
 }
 .ui-teacher .tc-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+/* endgültiges Löschen: gefüllt im gedämpften Rot (weiß darauf etwa 5,3 : 1), klar stärker als "Abbrechen";
+   gesperrt, bis der Name stimmt, im üblichen gesperrten Aussehen */
+.ui-teacher .tc-modal .btn-danger {
+    background: #b4474b; border-color: transparent; color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.ui-teacher .tc-modal .btn-danger:hover { background: #a23f43; border-color: transparent; }
+.ui-teacher .tc-modal .btn-danger:active { background: #933a3d; }
+.ui-teacher .tc-modal .btn-danger:disabled {
+    background: var(--surface-2); border-color: var(--border); color: var(--text-disabled); box-shadow: none;
+}
 
 /* Rückmeldung nach dem Löschen */
 .ui-teacher .tc-toast {
     position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translate(-50%, 8px);
     width: max-content; max-width: min(520px, calc(100% - 32px)); margin: 0;
-    padding: 10px 14px; border-radius: 8px;
+    padding: 8px 16px; border-radius: 8px;
     background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
-    font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .25s, transform .25s;
+    font-size: 14px; pointer-events: none; opacity: 0; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .ui-teacher .tc-toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .ui-teacher .tc-toast { transition: none; } }
@@ -211,16 +263,36 @@
     width: 100%; max-width: 400px; padding: 32px;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
-.ui-teacher .tc-noaccess-card h1 { font-size: 24px; color: var(--text); }
+.ui-teacher .tc-noaccess-card h1 { font-size: 28px; line-height: 1.15; color: var(--text); }
 .ui-teacher .tc-noaccess-card p { margin: 8px 0 24px; color: var(--text-2); }
 
 /* ---------- Kleinere Bildschirme ---------- */
 
+/* unter 1280 (bis hinunter zu 1024): schmalere Seitenleiste, engere Zellen in 13px und Fortschritt nur als Zahl,
+   damit die Tabelle ganz passt */
+@media (max-width: 1279px) {
+    .ui-teacher .tc-layout { grid-template-columns: 200px minmax(0, 1fr); }
+    .ui-teacher .tc-main { padding-left: 24px; padding-right: 24px; }
+    .ui-teacher table { font-size: 13px; }
+    .ui-teacher th, .ui-teacher td { padding-left: 8px; padding-right: 8px; }
+    .ui-teacher th:first-child, .ui-teacher td:first-child { padding-left: 12px; }
+    .ui-teacher .tc-progress .tc-bar { display: none; }
+}
+
 @media (max-width: 900px) {
     /* minmax(0, …): lange Klassennamen kürzen (…) statt die Seite zu verbreitern */
     .ui-teacher .tc-layout { grid-template-columns: minmax(0, 1fr); align-content: start; }
-    .ui-teacher .tc-side { padding: 24px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
-    .ui-teacher .tc-main { padding: 24px 16px 48px; }
+    /* Reihenfolge: Klassenliste, gewählte Klasse, "Neue Klasse" ganz unten */
+    .ui-teacher .tc-side { display: contents; }
+    .ui-teacher .tc-side > .tc-label { padding: 24px 28px 8px; }
+    .ui-teacher .tc-class-list { padding: 0 16px 16px; border-bottom: 1px solid var(--border); }
+    .ui-teacher .tc-main { order: 1; padding: 24px 16px 32px; }
+    .ui-teacher .tc-new-class {
+        order: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px;
+        margin: 0; padding: 24px 16px 48px; border-top: 1px solid var(--border);
+    }
+    .ui-teacher .tc-new-class .btn { height: 40px; }
+    .ui-teacher .tc-layout.is-empty .tc-main { padding-top: 48px; }
     .ui-teacher .tc-area { display: none; }
 }
 
@@ -228,5 +300,12 @@
     .ui-teacher .tc-header { height: auto; min-height: 56px; padding: 12px 16px; flex-wrap: wrap; }
     .ui-teacher .tc-stats { gap: 16px 32px; }
     .ui-teacher .tc-code code { font-size: 18px; }
+    .ui-teacher .tc-empty { padding: 24px; }
+    .ui-teacher .tc-name { max-width: 136px; }
     .ui-teacher .tc-noaccess-card { padding: 24px; }
+}
+
+/* Felder sind hier 44 hoch (theme.css), die Knöpfe daneben auch */
+@media (max-width: 560px) {
+    .ui-teacher .tc-new-class .btn, .ui-teacher .tc-start-form .btn { height: 44px; }
 }

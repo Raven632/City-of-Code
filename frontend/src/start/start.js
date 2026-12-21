@@ -9,6 +9,23 @@ import { createCityModel } from "../components/cityModel.js";
 import { skylineTimeline } from "../components/illustrations.js";
 import "../styles/start.css";
 
+// Aufnahmen in public/assets/screens mit ihrer Größe in Pixeln (Breite, Höhe). Jede liegt auf Deutsch
+// (name.webp) und Englisch (name.en.webp), dazu als Handy-Aufnahme (name-mobil.webp, name-mobil.en.webp)
+const SCREENS = {
+    spiel: { desktop: [2160, 1350], phone: [780, 1080] },
+    lehrer: { desktop: [2400, 1606], phone: [780, 1080] }
+};
+
+// Screenshot in der Sprache der Seite, auf dem Handy (bis 600 px) die Handy-Aufnahme
+function screenshot(name, alt, language) {
+    const suffix = language === "en" ? ".en" : "";
+    const { desktop: [width, height], phone: [phoneWidth, phoneHeight] } = SCREENS[name];
+    return `<picture>`
+        + `<source media="(max-width: 600px)" srcset="assets/screens/${name}-mobil${suffix}.webp" width="${phoneWidth}" height="${phoneHeight}">`
+        + `<img src="assets/screens/${name}${suffix}.webp" alt="${alt}" width="${width}" height="${height}" loading="lazy">`
+        + `</picture>`;
+}
+
 export function showStart(app) {
     const loggedIn = homePage() !== "start";
     const language = getLanguage();
@@ -74,7 +91,7 @@ export function showStart(app) {
                             </ol>
                         </div>
                         <figure class="lp-shot lp-reveal">
-                            <img src="assets/screens/spiel.webp" alt="${t("ui_lp_game_alt")}" width="2160" height="1350" loading="lazy">
+                            ${screenshot("spiel", t("ui_lp_game_alt"), language)}
                         </figure>
                     </div>
                 </section>
@@ -111,10 +128,11 @@ export function showStart(app) {
                             ${loggedIn ? "" : `
                                 <div class="lp-actions">
                                     <button type="button" class="btn btn-lg" data-go="register" data-role="teacher">${t("ui_lp_teacher_link")}</button>
-                                </div>`}
+                                </div>
+                                <p class="lp-access lp-teacher-note">${t("ui_lp_teacher_note")}</p>`}
                         </div>
                         <figure class="lp-shot lp-reveal">
-                            <img src="assets/screens/lehrer.webp" alt="${t("ui_lp_teacher_alt")}" width="2160" height="780" loading="lazy">
+                            ${screenshot("lehrer", t("ui_lp_teacher_alt"), language)}
                         </figure>
                     </div>
                 </section>
@@ -141,8 +159,11 @@ export function showStart(app) {
 
     // Stadtmodell: Gebäude werden wie Bausteine aufgesetzt. Das Lagerhaus wird links oben beschriftet,
     // im freien Raum über der Kante der Grundplatte (links unten läge der Text an der Hauswand)
+    // Die letzten drei Gebäude (Wohnkomplex, kleines Haus, Universität) stehen als gestrichelte Umrisse:
+    // so sieht man schon im Einstieg, dass die Stadt mit jeder Mission wächst
     app.querySelector("[data-model]").append(createCityModel({
         variant: "city",
+        built: 11,
         labels: [[6, t("ui_model_townhall"), 70, -70], [0, t("ui_model_office"), -70, -30], [8, t("ui_model_depot"), -36, -26]]
     }));
 

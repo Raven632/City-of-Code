@@ -324,9 +324,9 @@ export function createCityModel({ variant = "city", labels = [], animate = true,
                 </radialGradient>
             </defs>
             <style>
-                .city-model.is-animated .cm-brick { animation: cm-brick .45s cubic-bezier(.25, .75, .3, 1) both; }
-                .city-model.is-animated .cm-plan { animation: cm-fade 1.2s ease both .4s; }
-                .city-model.is-animated .cm-label { animation: cm-fade .8s ease both ${finished}s; }
+                .city-model.is-animated .cm-brick { animation: cm-brick .45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+                .city-model.is-animated .cm-plan { animation: cm-fade .5s cubic-bezier(0.22, 1, 0.36, 1) both .4s; }
+                .city-model.is-animated .cm-label { animation: cm-fade .4s cubic-bezier(0.22, 1, 0.36, 1) both ${finished}s; }
                 .city-model .cm-hook { animation: cm-hook 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
                 .city-model .cm-blink { animation: cm-blink 1.6s steps(1) infinite; }
                 .city-model .cm-ghost { animation: cm-pulse 2.4s ease-in-out infinite; }

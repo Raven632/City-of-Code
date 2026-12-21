@@ -1,7 +1,7 @@
 /*
  * Startseite: eine kurze Produkterklärung. Schrift und Farben kommen aus theme.css (IBM Plex, Grundtöne).
  * Alle Abschnitte linksbündig und ungleich geteilt; im Einstieg Text links, Stadtmodell rechts.
- * Abstände: 4/8/12/16/24/32/48/64/96 (Abschnitte 96 auseinander). Radien: 6 (Knöpfe), 8 (Karten), 12 (Screenshots).
+ * Abstände: 4/8/12/16/24/32/48/64/96 (Abschnitte 96 auseinander). Radien: 8 (Knöpfe, Karten), 12 (Screenshots).
  * Alles hängt an .ui-start.
  */
 
@@ -21,26 +21,32 @@
 .ui-start .lp-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 100%; }
 .ui-start .lp-nav-right { display: flex; align-items: center; gap: 8px; }
 .ui-start .lp-nav .lang-switch { margin-right: 8px; }
+/* Handy: Knöpfe so hoch wie die Sprachwahl daneben (36, theme.css) */
+@media (max-width: 560px) {
+    .ui-start .lp-nav .btn-sm { height: 36px; }
+}
 
 /* ---------- Schrift ---------- */
 
 .ui-start h1 {
-    font-size: 56px; line-height: 1.08; letter-spacing: -0.025em; font-weight: 600;
+    font-size: 56px; line-height: 1.08; letter-spacing: -0.03em; font-weight: 500;
     color: var(--text); text-wrap: balance;
 }
 .ui-start h2 {
     max-width: 22em;
-    font-size: 32px; line-height: 1.2; letter-spacing: -0.015em; font-weight: 600;
+    font-size: 32px; line-height: 1.2; letter-spacing: -0.01em; font-weight: 500;
     color: var(--text); text-wrap: balance;
 }
-.ui-start h3 { font-size: 16px; line-height: 1.4; letter-spacing: 0; font-weight: 600; color: var(--text); }
+.ui-start h3 { font-size: 16px; line-height: 1.4; letter-spacing: 0; font-weight: 500; color: var(--text); }
 .ui-start .lp-lead {
     max-width: 60ch; margin-top: 16px;
     color: var(--text-2); font-size: 18px; line-height: 1.6;
 }
 .ui-start .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+/* Große Knöpfe der Startseite (Einstieg, Lehrkräfte, Abschluss): 44px hoch */
+.ui-start .btn-lg { height: 44px; }
 /* Prototyp-Hinweis unter den Knöpfen: leise, wie die Fußzeile */
-.ui-start .lp-access { margin-top: 16px; color: var(--muted); font-size: 13px; }
+.ui-start .lp-access { margin-top: 16px; color: var(--muted); font-size: 13px; text-wrap: balance; }
 
 /* ---------- Einstieg: Text links, Stadtmodell rechts ---------- */
 
@@ -79,7 +85,7 @@
     border: 1px solid var(--border-strong); border-radius: 12px;
     background: var(--surface);
 }
-.ui-start .lp-shot img { display: block; width: 100%; height: auto; }
+.ui-start .lp-shot picture, .ui-start .lp-shot img { display: block; width: 100%; height: auto; }
 
 /* Spiel: Überschrift und Text links, Ablauf rechts, darunter der Screenshot über die volle Breite */
 .ui-start .lp-intro {
@@ -90,9 +96,9 @@
 .ui-start .lp-step-n {
     display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
     border-radius: 4px; background: var(--surface-3);
-    color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--text); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
 }
-.ui-start .lp-steps strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.ui-start .lp-steps strong { display: block; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--text); }
 .ui-start .lp-steps p { margin-top: 2px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
 .ui-start .lp-game .lp-shot { margin-top: 48px; }
 
@@ -107,10 +113,9 @@
 .ui-start .lp-points { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 0; list-style: none; }
 .ui-start .lp-points p { margin-top: 4px; max-width: 56ch; color: var(--text-2); font-size: 16px; line-height: 1.6; }
 
-/* Lehrkräfte: Text links, Screenshot rechts; der breite Screenshot wird links oben angeschnitten,
-   damit Klasse, Klassencode und Kennzahlen lesbar groß bleiben */
-.ui-start .lp-teacher .lp-split { align-items: center; }
-.ui-start .lp-teacher .lp-shot img { height: 400px; object-fit: cover; object-position: left top; }
+/* Lehrkräfte: Text oben, darunter der Screenshot über die volle Breite wie beim Spiel, damit Tabelle
+   und Diagramme in der Aufnahme lesbar groß bleiben */
+.ui-start .lp-teacher .lp-split { grid-template-columns: minmax(0, 1fr); gap: 48px; }
 
 /* Abschluss: Text links, Knopf rechts */
 .ui-start .lp-final { padding-bottom: 96px; }
@@ -123,7 +128,7 @@
 
 /* ---------- Ruhiges Einblenden beim Scrollen ---------- */
 
-.ui-start .lp-reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.ui-start .lp-reveal { opacity: 0; transform: translateY(8px); transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
 .ui-start .lp-reveal.is-visible { opacity: 1; transform: none; }
 .ui-start .lp-reveal .il-rise { animation-play-state: paused; }
 .ui-start .lp-reveal.is-visible .il-rise { animation-play-state: running; }
@@ -136,30 +141,36 @@
 .ui-start .skyline { position: relative; margin: 0; }
 .ui-start .skyline svg { display: block; width: 100%; height: auto; overflow: visible; }
 .ui-start .skyline text { font-family: var(--font); font-variant-numeric: tabular-nums; }
-.ui-start .skyline .sk-item { cursor: default; outline: none; transition: opacity .25s ease; }
-.ui-start .skyline .sk-shape { transition: transform .25s cubic-bezier(.25, .75, .3, 1); }
+.ui-start .skyline .sk-item { cursor: default; outline: none; transition: opacity var(--dur) var(--ease); }
+.ui-start .skyline .sk-shape { transition: transform var(--dur) var(--ease); }
 .ui-start .skyline.has-focus .sk-item:not(.is-focus) { opacity: .35; }
 .ui-start .skyline .sk-item.is-focus .sk-shape { transform: translateY(-8px); }
 .ui-start .skyline .sk-item.is-focus .sk-front { fill: #d6dae1; }
-.ui-start .skyline .sk-item.is-focus .sk-outline { stroke: var(--accent-text); stroke-dasharray: none; stroke-opacity: 1; fill-opacity: .14; }
-.ui-start .skyline .sk-num { transition: fill .2s, opacity .2s; }
-.ui-start .skyline .sk-num.is-focus { fill: var(--text); font-weight: 600; }
+/* Geplante Gebäude behalten beim Fokus den Strich: gestrichelt heißt "noch nicht gebaut" */
+.ui-start .skyline .sk-item.is-focus .sk-outline { stroke: var(--accent-text); stroke-opacity: 1; fill-opacity: .14; }
+.ui-start .skyline .sk-num { transition: fill var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+.ui-start .skyline .sk-num.is-focus { fill: var(--text); font-weight: 500; }
 /* Schmal: nur einige Nummern; die der gewählten Mission erscheint, enge Nachbarn treten zurück */
 .ui-start .skyline .sk-num.is-minor:not(.is-focus),
 .ui-start .skyline .sk-num.is-crowded { opacity: 0; }
-.ui-start .skyline .sk-week text { transition: fill .2s; }
+.ui-start .skyline .sk-week text { transition: fill var(--dur) var(--ease); }
 .ui-start .skyline .sk-week.is-focus text { fill: var(--text); }
 .ui-start .skyline .sk-week.is-focus path { stroke: var(--accent-text); }
 .ui-start .skyline-card {
-    position: absolute; z-index: 5; width: max-content; min-width: 240px; max-width: 340px; pointer-events: none;
+    /* Position über --x/--y (illustrations.js) und transform, damit nur Deckkraft und transform animiert werden */
+    position: absolute; z-index: 5; left: 0; top: 0; width: max-content; min-width: 240px; max-width: 340px; pointer-events: none;
     display: flex; flex-direction: column; gap: 4px;
     padding: 12px 16px; border-radius: 8px;
     background: var(--surface-2); border: 1px solid var(--border-strong);
-    opacity: 0; transform: translate(-50%, calc(-100% + 6px));
-    transition: opacity .18s ease, transform .22s cubic-bezier(.25, .75, .3, 1), left .18s ease, top .18s ease;
+    opacity: 0; transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 100% + 8px));
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.ui-start .skyline-card.is-shown { opacity: 1; transform: translate(-50%, -100%); }
-.ui-start .skyline-card strong { font-size: 14px; font-weight: 600; color: var(--text); }
+.ui-start .skyline-card.is-shown { opacity: 1; transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 100%)); }
+/* Bewegung reduziert: die Karte blendet nur ein und aus, sie gleitet und hebt sich nicht */
+@media (prefers-reduced-motion: reduce) {
+    .ui-start .skyline-card { transition: opacity var(--dur) var(--ease); }
+}
+.ui-start .skyline-card strong { font-size: 14px; font-weight: 500; color: var(--text); }
 .ui-start .skyline-card .sc-meta { margin-bottom: 8px; color: var(--text-2); font-size: 13px; }
 .ui-start .skyline-card .sc-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--text); }
 .ui-start .skyline-card .sc-row > span { color: var(--text-2); }
@@ -174,7 +185,7 @@
    damit sie am Rand nie abgeschnitten wird */
 .ui-start .skyline.is-compact .skyline-card {
     position: static; display: none; width: auto; min-width: 0; max-width: none; margin-top: 16px;
-    transform: none; pointer-events: auto; transition: opacity .18s ease;
+    transform: none; pointer-events: auto; transition: opacity var(--dur) var(--ease);
 }
 .ui-start .skyline.is-compact .skyline-card.is-shown { display: flex; transform: none; }
 @starting-style {
@@ -185,12 +196,12 @@
 
 @media (max-width: 1100px) {
     .ui-start .lp-hero-inner { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; }
-    .ui-start .lp-hero h1 { font-size: 44px; }
+    .ui-start .lp-hero h1 { font-size: 44px; letter-spacing: -0.02em; }
     .ui-start .lp-hero .lp-lead { font-size: 18px; }
 }
 /* Schmal: in Lesereihenfolge untereinander – Text, Knöpfe, dann das Modell */
 @media (max-width: 900px) {
-    .ui-start h1 { font-size: 44px; }
+    .ui-start h1 { font-size: 44px; letter-spacing: -0.02em; }
     .ui-start h2 { font-size: 28px; }
     .ui-start .lp-intro, .ui-start .lp-split { grid-template-columns: 1fr; gap: 32px; }
     .ui-start .lp-hero { padding-top: 48px; }
@@ -202,11 +213,10 @@
     .ui-start .lp-hero-model text { font-size: 11px; font-size: calc(26px - 2.07cqw); }
     .ui-start .lp-section { padding-top: 64px; }
     .ui-start .lp-final { padding-bottom: 64px; }
-    .ui-start .lp-teacher .lp-shot img { height: auto; }
 }
 @media (max-width: 600px) {
     .ui-start .lp-wrap { padding: 0 16px; }
-    .ui-start h1, .ui-start .lp-hero h1 { font-size: 36px; }
+    .ui-start h1, .ui-start .lp-hero h1 { font-size: 36px; letter-spacing: -0.02em; }
     .ui-start .lp-hero .lp-lead { margin-top: 16px; font-size: 18px; }
     .ui-start .lp-actions { margin-top: 24px; }
     /* Das Modell reicht auf dem Handy bis an den Rand, damit die Stadt groß genug bleibt; die Zeiger-

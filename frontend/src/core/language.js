@@ -16,6 +16,9 @@ let currentLanguage =
 
 if (!languages[currentLanguage]) currentLanguage = "de";
 
+// Sprache des Dokuments (Vorlesen, Silbentrennung) folgt der gewählten Sprache
+document.documentElement.lang = currentLanguage;
+
 export function getLanguage() {
     return currentLanguage;
 }
@@ -26,6 +29,7 @@ export function setLanguage(language) {
     }
 
     currentLanguage = language;
+    document.documentElement.lang = language;
 
     localStorage.setItem(
         "language",

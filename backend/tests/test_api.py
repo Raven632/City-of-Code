@@ -223,6 +223,35 @@ def test_login(client, student):
     assert login(client, "Khalil", password="falsch").status_code == 401
 
 
+def test_auth_errors_carry_codes(client, student):
+    # jeder Fehler der Anmeldung und Registrierung hat ein Kürzel, damit das Frontend ihn übersetzt
+    # (vorher kamen diese Texte nur auf Deutsch und erschienen so auch auf der englischen Seite)
+    cases = [
+        (login(client, "Khalil", password="falsch"), 401, "credentials_wrong"),
+        (login(client, "niemand_xyz", password="falsch"), 401, "credentials_wrong"),
+        (login(client, "", password=""), 400, "fields_missing"),
+        (login(client, "Khalil", password=""), 400, "fields_missing"),
+        (register(client, "", password="geheim123"), 400, "fields_missing"),
+        (register(client, "Mia", password=""), 400, "fields_missing"),
+        (register(client, "x" * 33), 400, "name_too_long"),
+        (register(client, "Mia", password="abc12"), 400, "password_too_short"),
+        (client.post("/api/auth/register", json={"name": "Mia", "password": "geheim123", "role": "admin"}),
+         400, "role_invalid"),
+    ]
+    for response, status, code in cases:
+        assert response.status_code == status, code
+        data = response.get_json()
+        assert data["code"] == code
+        # der deutsche Text bleibt für ältere Clients; ganze Sätze enden mit Punkt
+        assert data["error"]
+    assert login(client, "Khalil", password="falsch").get_json()["error"] == "Benutzername oder Passwort stimmt nicht."
+    assert register(client, "Mia", password="abc12").get_json()["error"] == "Das Passwort braucht mindestens 6 Zeichen."
+    body = '{"name":"a\\ud800","password":"geheim123","role":"student"}'
+    assert raw_post(client, "/api/auth/register", body).get_json()["code"] == "invalid_chars"
+    # 32 Zeichen und 6 Zeichen sind noch erlaubt
+    assert register(client, "y" * 32, password="abc123").status_code == 201
+
+
 # ---------- Registrierung: Lehrkräfte mit dem Code vom Team, Schüler ohne Code ----------
 
 def test_student_registers_without_any_code(client, app):

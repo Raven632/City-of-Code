@@ -1,6 +1,7 @@
 /*
  * Anmeldung / Registrierung: links das Formular direkt auf dem Hintergrund (keine Karte, keine Trennlinie),
- * rechts ein Bild, das zur gewählten Rolle passt. Nur Grundfarben aus theme.css. Alles hängt an .ui-auth.
+ * rechts ein Bild, das zur gewählten Rolle passt (bis 980 px darunter). Nur Grundfarben aus theme.css.
+ * Alles hängt an .ui-auth.
  */
 
 .ui-auth {
@@ -24,41 +25,53 @@
 
 /* ---------- Aufteilung ---------- */
 
+/* Formular oben in fester Höhe, nicht senkrecht zentriert: beim Rollenwechsel und bei einer Meldung
+   bleiben Überschrift und Felder stehen */
 .ui-auth .au-main {
-    flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 96px;
+    flex: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 96px;
     width: 100%; max-width: 1120px; margin: 0 auto;
-    padding: 48px 32px;
+    padding: 96px 32px 64px;
 }
 
 /* ---------- Formular ---------- */
 
 .ui-auth .au-panel { flex-shrink: 0; width: 100%; max-width: 380px; }
-.ui-auth h1 { font-size: 24px; letter-spacing: -0.01em; color: var(--text); }
+.ui-auth h1 { font-size: 28px; line-height: 1.15; letter-spacing: 0; color: var(--text); }
 .ui-auth .au-sub { margin-top: 8px; color: var(--text-2); font-size: 14px; }
 
 .ui-auth .au-form { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
 .ui-auth .field { gap: 8px; }
-.ui-auth .field > span { color: var(--text-2); font-weight: 600; }
-.ui-auth .field input { height: 40px; background: var(--surface); }
+.ui-auth .field input { background: var(--surface); }
 .ui-auth .field input::placeholder { color: var(--muted); }
-.ui-auth .au-code input { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
-.ui-auth .au-code input::placeholder { font-family: var(--font); text-transform: none; letter-spacing: 0; }
+/* Codes in der Oberflächenschrift mit gleich breiten Ziffern, ohne Sperrung; Klassencode in Großbuchstaben */
+.ui-auth .au-code input { font-family: var(--font); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: 0; text-transform: uppercase; }
+.ui-auth .au-code input::placeholder { text-transform: none; }
 /* Code für Lehrkräfte: Groß- und Kleinschreibung zählt, also nichts umwandeln */
-.ui-auth .au-code-access input { text-transform: none; letter-spacing: .02em; }
-.ui-auth .au-label { color: var(--text-2); font-weight: 600; }
+.ui-auth .au-code-access input { text-transform: none; }
+.ui-auth .au-label { color: var(--text-2); font-weight: 500; }
 /* geheimer Code: verdeckt wie ein Passwort, "Anzeigen" rechts im Feld */
 .ui-auth .au-secret { position: relative; }
-.ui-auth .au-secret input { width: 100%; padding-right: 92px; }
+.ui-auth .au-secret input { width: 100%; padding-right: 88px; }
 .ui-auth .au-secret input.is-masked { -webkit-text-security: disc; text-security: disc; }
-.ui-auth .au-reveal { position: absolute; top: 0; right: 12px; height: 100%; font-size: 13px; }
+/* "Anzeigen" als kleiner Knopf im Feld: 28 hoch, der Fokusrahmen bleibt innerhalb des Feldes */
+.ui-auth .au-reveal {
+    position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+    display: inline-flex; align-items: center; height: 28px; padding: 0 8px; border-radius: 4px;
+    font-size: 13px; transition: background-color var(--dur-fast) var(--ease);
+}
+.ui-auth .au-reveal:hover { background: var(--surface-3); text-decoration: none; }
+/* Fokusrahmen innen, damit er nicht am Feldrand klebt */
+.ui-auth .au-reveal:focus-visible { outline-offset: -2px; }
 .ui-auth .au-hint { margin-top: 8px; color: var(--muted); font-size: 13px; }
+/* Meldung direkt unter dem Feld, das sie betrifft (das Feld hat dann aria-invalid und einen roten Rand) */
+.ui-auth .au-error { margin: 0; color: var(--bad-text); font-size: 13px; line-height: 1.45; }
 
-/* Rolle: Umschalter mit zwei Segmenten; das gewählte ist deutlich heller, hat einen Rand und fette Schrift */
+/* Rolle: Umschalter mit zwei Segmenten; das gewählte ist heller und hat einen Rand */
 .ui-auth .au-role { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
-.ui-auth .au-role legend { margin-bottom: 8px; padding: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.ui-auth .au-role legend { margin-bottom: 8px; padding: 0; color: var(--text-2); font-size: 13px; font-weight: 500; }
 .ui-auth .au-segment {
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
-    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
 }
 .ui-auth .au-segment label { position: relative; display: block; cursor: pointer; }
 .ui-auth .au-segment input { position: absolute; opacity: 0; pointer-events: none; }
@@ -66,11 +79,12 @@
     display: flex; align-items: center; justify-content: center;
     height: 32px; border: 1px solid transparent; border-radius: 4px;
     color: var(--text-2); font-size: 14px;
-    transition: background-color .12s, border-color .12s, color .12s;
+    transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .ui-auth .au-segment label:hover span { background: rgba(255, 255, 255, .04); color: var(--text); }
-.ui-auth .au-segment input:checked + span { background: #2a313d; border-color: #465062; color: #fff; font-weight: 600; }
-.ui-auth .au-segment input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* gewählt: Flächenstufe, Rand und helle Schrift, ohne fettere Schrift */
+.ui-auth .au-segment input:checked + span { background: var(--surface-hover); border-color: var(--border-hover); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+.ui-auth .au-segment input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .ui-auth .au-submit { width: 100%; margin-top: 8px; }
 .ui-auth .au-submit[aria-busy="true"] { cursor: progress; }
@@ -80,39 +94,41 @@
     font-size: 13px; line-height: 1.45;
 }
 .ui-auth .au-status:empty { display: none; }
-.ui-auth .au-status.error { background: var(--bad-soft); color: #e08a8a; }
+.ui-auth .au-status.error { background: var(--bad-soft); color: var(--bad-text); }
 .ui-auth .au-status.notice { background: var(--accent-soft); color: var(--accent-text); }
 
 .ui-auth .au-switch { margin-top: 24px; color: var(--text-2); font-size: 14px; }
 
-/* ---------- Bild rechts (nur auf breiten Bildschirmen) ---------- */
+/* ---------- Bild rechts (bis 980 px unter dem Formular) ---------- */
 
-.ui-auth .au-visual { flex: 1; max-width: 560px; }
+.ui-auth .au-visual { flex: 1; max-width: 560px; position: sticky; top: 96px; }
 .ui-auth .au-visual svg { display: block; width: 100%; height: auto; }
 /* Beschriftungen im Stadtmodell in derselben Schrift wie die Seite (das Modell bringt Segoe UI mit) */
 .ui-auth .au-visual text { font-family: var(--font); }
 .ui-auth .au-visual-art { min-height: 320px; display: flex; align-items: center; }
 .ui-auth .au-visual-art > * { width: 100%; }
-.ui-auth .au-visual-art.au-swap { animation: au-swap .4s ease both; }
+.ui-auth .au-visual-art.au-swap { animation: au-swap var(--dur-slow) var(--ease) both; }
 @keyframes au-swap { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .ui-auth .au-visual-art.au-swap { animation: none; } }
 
-/* Lehrkraft: echter Screenshot des Lehrerbereichs, links oben angeschnitten, schlichter Rahmen */
+/* Lehrkraft: echter Screenshot des Lehrerbereichs (lehrer.webp) in schlichtem Rahmen. Ausschnitt oben bis unter
+   die Diagramme (1040 von 1606 px): Klassenkopf, Code und Kennzahlen bleiben lesbar, die kleine Tabelle fällt weg */
 .ui-auth .au-shot {
     margin: 0; overflow: hidden;
-    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface);
 }
-.ui-auth .au-shot img {
-    display: block; width: 100%; height: 320px;
-    object-fit: cover; object-position: left top;
-}
+.ui-auth .au-shot picture { display: block; }
+.ui-auth .au-shot img { display: block; width: 100%; height: auto; aspect-ratio: 2400 / 1040; object-fit: cover; object-position: left top; }
 
-.ui-auth .au-visual-label { margin-top: 24px; color: var(--text); font-size: 14px; font-weight: 600; }
+.ui-auth .au-visual-label { margin-top: 24px; color: var(--text); font-size: 14px; font-weight: 500; }
 .ui-auth .au-visual-text { margin-top: 4px; max-width: 52ch; color: var(--text-2); font-size: 14px; line-height: 1.6; }
 
+/* Tablet: Bild unter dem Formular, in derselben Breite, damit das Formular nicht allein im Leeren steht */
 @media (max-width: 980px) {
-    .ui-auth .au-main { justify-content: center; }
-    .ui-auth .au-visual { display: none; }
+    .ui-auth .au-main { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 32px; max-width: 480px; padding: 64px 32px; }
+    .ui-auth .au-panel { max-width: none; }
+    .ui-auth .au-visual { flex: none; max-width: none; position: static; }
+    .ui-auth .au-visual-art { min-height: 0; }
 }
 
 /* ---------- Kleinere Bildschirme ---------- */
@@ -120,5 +136,14 @@
 @media (max-width: 560px) {
     .ui-auth .au-header-inner { padding: 0 16px; }
     .ui-auth .au-header [data-start] { display: none; }
-    .ui-auth .au-main { align-items: flex-start; padding: 32px 16px; }
+    .ui-auth .au-main { max-width: none; padding: 32px 16px; }
+    /* Handy: Bild als flacher Streifen, nur mit Beschriftung */
+    /* unten bündig: so fällt der leere Himmel über dem Modell weg, nicht die Grundplatte */
+    .ui-auth .au-visual-art { height: 212px; overflow: hidden; align-items: flex-end; }
+    /* Handy-Aufnahme (lehrer-mobil.webp): Ausschnitt von der Klassenüberschrift bis unter den Klassencode
+       (Zeilen 320 bis 746 von 1080), als Seitenverhältnis, damit der Schnitt bei jeder Breite gleich liegt */
+    .ui-auth .au-shot img { aspect-ratio: 780 / 426; object-position: left 48.9%; }
+    .ui-auth .au-visual-text { display: none; }
+    /* Handy: Absendeknopf so hoch wie die Felder (44, theme.css) */
+    .ui-auth .au-submit { height: 44px; }
 }

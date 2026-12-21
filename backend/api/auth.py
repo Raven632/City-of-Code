@@ -106,7 +106,7 @@ def register():
     # hängt an genau diesem Wert: "Teacher" oder " teacher" sind keine Rolle und legen nichts an.
     role = data.get("role")
     if role not in ("student", "teacher"):
-        return jsonify({"error": "role muss student oder teacher sein"}), 400
+        return error_response("role muss student oder teacher sein", "role_invalid", 400)
 
     # Lehrkräfte: zuerst der Code vom Team, erst danach die Namensprüfung, damit sich ohne Code
     # nicht herausfinden lässt, welche Namen es gibt. Schüler registrieren sich ohne Code;
@@ -125,18 +125,18 @@ def register():
     password = data.get("password") if isinstance(data.get("password"), str) else ""
 
     if name is None or clean_text(password) is None:
-        return jsonify({"error": "Ungültige Zeichen im Benutzernamen oder Passwort"}), 400
+        return error_response("Ungültige Zeichen im Benutzernamen oder Passwort.", "invalid_chars", 400)
 
     # TODO 1: если name или password пустые -> 400
 
     if not name or not password:
-        return jsonify({"error": "name und password erforderlich"}), 400
+        return error_response("Bitte Benutzername und Passwort eingeben.", "fields_missing", 400)
 
     # öffentlicher Server: keine Riesennamen, keine Ein-Zeichen-Passwörter
     if len(name) > 32:
-        return jsonify({"error": "Der Benutzername darf höchstens 32 Zeichen haben"}), 400
+        return error_response("Der Benutzername darf höchstens 32 Zeichen haben.", "name_too_long", 400)
     if len(password) < 6:
-        return jsonify({"error": "Das Passwort braucht mindestens 6 Zeichen"}), 400
+        return error_response("Das Passwort braucht mindestens 6 Zeichen.", "password_too_short", 400)
 
     # Schüler: Klassencode ist freiwillig. Ohne Code ein Konto ohne Klasse (class_id NULL),
     # ein falscher Code ist ein Fehler (kein Tippfehler wird stillschweigend übergangen).
@@ -150,7 +150,7 @@ def register():
     # Namen auf ".demo" gehören den Demo-Konten (demo.py). Sonst könnte jemand ohne Code
     # "lehrkraft.demo" als Schüler belegen, und demo.py bräche ab.
     if name.lower().endswith(DEMO_SUFFIX) and not current_app.config.get("DEMO_SETUP"):
-        return error_response("Benutzernamen mit .demo am Ende sind für die Demo reserviert",
+        return error_response("Benutzernamen mit .demo am Ende sind für die Demo reserviert.",
                               "name_reserved", 400)
 
     # TODO 3: если User с таким username уже есть -> 409
@@ -184,7 +184,7 @@ def login():
         password = None
 
     if not name or not password:
-        return jsonify({"error": "name und password erforderlich"}), 400
+        return error_response("Bitte Benutzername und Passwort eingeben.", "fields_missing", 400)
 
     # 2. найди User по username
     user = User.query.filter_by(username=name).first()
@@ -193,7 +193,7 @@ def login():
     # (ohne Konto trotzdem einen Hash prüfen, damit beide Fälle gleich lange dauern)
     password_ok = check_password_hash(user.password_hash if user else DUMMY_PASSWORD_HASH, password)
     if not user or not password_ok:
-        return jsonify({"error": "Benutzername oder Passwort falsch"}), 401
+        return error_response("Benutzername oder Passwort stimmt nicht.", "credentials_wrong", 401)
 
     user.last_active_at = utcnow()
     db.session.commit()

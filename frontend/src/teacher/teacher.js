@@ -185,7 +185,7 @@ export function showTeacher(app) {
                     <h2 class="tc-label">${t("ui_teacher_classes")}</h2>
                     <ul class="tc-class-list" data-class-list></ul>
 
-                    <form class="tc-new-class">
+                    <form class="tc-new-class" data-new-class>
                         <label class="field">
                             <span>${t("ui_teacher_new_class")}</span>
                             <input id="tc-new-class-name" maxlength="80" placeholder="${t("ui_teacher_new_class_placeholder")}" required>
@@ -236,8 +236,9 @@ export function showTeacher(app) {
 
     const root = app.querySelector(".ui-teacher");
     const $ = selector => root.querySelector(selector);
-    const newClassForm = $(".tc-new-class");
     const newClassInput = $("#tc-new-class-name");
+    // unter 900px: Tabelle mit nur einer Kopfzeile (die Modulnamen reichen dann)
+    const compactTable = window.matchMedia("(max-width: 900px)");
 
     const selected = () => state.classes.find(c => c.id === state.selectedId);
     // Für die gewählte Klasse zählt die frisch geladene Liste, sonst student_count vom Server
@@ -245,8 +246,8 @@ export function showTeacher(app) {
     const waiting = () => state.loading ? "…" : "–";
 
     function renderClassList() {
-        // ohne Klassen erklärt der Hauptbereich den ersten Schritt; links steht dann nur "Neue Klasse"
-        $(".tc-side").classList.toggle("is-empty", !state.loading && !state.classes.length);
+        // ohne Klassen steht der erste Schritt (Name eingeben, anlegen) im Hauptbereich, die Seitenleiste fällt weg
+        $(".tc-layout").classList.toggle("is-empty", !state.loading && !state.classes.length);
         $("[data-class-list]").innerHTML = state.classes.length
             ? state.classes.map(c => {
                 const count = countOf(c);
@@ -258,9 +259,6 @@ export function showTeacher(app) {
                     </button></li>`;
             }).join("")
             : "";
-
-        // "Klasse anlegen" ist nur dann der Hauptknopf, wenn es noch keine Klasse gibt
-        $("[data-create]").classList.toggle("btn-primary", !state.loading && !state.classes.length);
     }
 
     function renderClass() {
@@ -268,11 +266,25 @@ export function showTeacher(app) {
 
         if (!item) {
             $("[data-class]").innerHTML = state.loading ? "" : `
+                <div class="tc-start">
+                    <h1>${t("ui_teacher_no_class_title")}</h1>
+                    <p class="tc-hint">${t("ui_teacher_no_class_selected")}</p>
+                    <form class="tc-start-form" data-new-class>
+                        <label class="field">
+                            <span>${t("ui_teacher_class_name")}</span>
+                            <input maxlength="80" placeholder="${t("ui_teacher_new_class_placeholder")}" required>
+                        </label>
+                        <button type="submit" class="btn btn-primary">${t("ui_teacher_create")}</button>
+                    </form>
+                </div>`;
+            return;
+        }
+
+        // ohne Schüler steht der Code groß im leeren Tabellenkasten (renderStudents), oben nur der Name
+        if (!state.students.length) {
+            $("[data-class]").innerHTML = `
                 <div class="tc-class-head">
-                    <div>
-                        <h1>${t("ui_teacher_no_class_title")}</h1>
-                        <p class="tc-hint">${t("ui_teacher_no_class_selected")}</p>
-                    </div>
+                    <div class="tc-class-title"><h1>${escapeHTML(item.name)}</h1></div>
                 </div>`;
             return;
         }
@@ -301,9 +313,10 @@ export function showTeacher(app) {
             : null;
         const newest = students.map(s => toDate(s.last_active_at)).filter(Boolean).sort((a, b) => b - a)[0];
 
+        // Kennzahlen erst, wenn es Schüler gibt (sonst nur "0", "–" und "noch keine")
         const stats = $("[data-stats]");
-        stats.hidden = !item;
-        if (!item) return;
+        stats.hidden = !item || !students.length;
+        if (stats.hidden) return;
 
         // Wert groß, Erklärung darunter; ohne Rahmen (dt steht im HTML vorn, wird per CSS unter den Wert gesetzt)
         const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -335,7 +348,15 @@ export function showTeacher(app) {
                 note: chapter > 2 ? t("ui_teacher_chart_not_in_prototype") : ""
             };
         });
-        $("[data-chart-modules]").replaceChildren(barChart(modules, { title: t("ui_teacher_chart_modules"), unit: percentUnit() }));
+        const bars = barChart(modules, { title: t("ui_teacher_chart_modules"), unit: percentUnit() });
+        // Akzent nur auf dem Modul, an dem die Klasse gerade arbeitet (das erste unter 100 %), die übrigen neutral;
+        // Zeilen mit Hinweis decken das Raster ab, damit es nicht durch den Text läuft
+        const current = modules.findIndex(m => !m.note && m.value < 100);
+        bars.querySelectorAll(".chart-row").forEach((row, index) => {
+            row.classList.toggle("is-focus", index === current);
+            row.classList.toggle("has-note", Boolean(modules[index].note));
+        });
+        $("[data-chart-modules]").replaceChildren(bars);
 
         const columns = [];
         for (let n = 1; n <= PROTOTYPE_LAST_LEVEL + 1; n++) {
@@ -348,7 +369,11 @@ export function showTeacher(app) {
                 tip: `${n > PROTOTYPE_LAST_LEVEL ? t("ui_teacher_chart_done_long") : fill("ui_teacher_chart_mission", { n })}: ${here.length}${names ? `<br>${names}` : ""}`
             });
         }
-        $("[data-chart-missions]").replaceChildren(columnChart(columns, { title: t("ui_teacher_chart_missions"), height: 140 }));
+        const chart = columnChart(columns, { title: t("ui_teacher_chart_missions"), height: 120 });
+        // Akzent nur auf der Mission mit den meisten Schülern (bei Gleichstand auf allen mit dieser Zahl)
+        const most = Math.max(...columns.map(column => column.value));
+        chart.querySelectorAll(".chart-col").forEach((col, index) => col.classList.toggle("is-focus", columns[index].value === most));
+        $("[data-chart-missions]").replaceChildren(chart);
     }
 
     function studentRow(s) {
@@ -391,28 +416,49 @@ export function showTeacher(app) {
         $(".tc-students").hidden = !item;
         $("[data-class-foot]").hidden = !item;
 
+        const compact = compactTable.matches;
+        const span = compact ? "" : ' rowspan="2"';
         let html;
         if (!item) html = "";
-        else if (!state.students.length) html = `<p class="tc-empty">${t("ui_teacher_no_students")}</p>`;
+        else if (!state.students.length) html = `
+            <div class="tc-empty">
+                <p class="tc-empty-title">${t("ui_teacher_no_students")}</p>
+                <p class="tc-empty-text">${t("ui_teacher_share_code")}</p>
+                <div class="tc-code-row">
+                    <code aria-label="${escapeHTML(t("ui_teacher_class_code"))}">${escapeHTML(item.class_code)}</code>
+                    <button type="button" class="btn btn-sm" data-copy>${ICON.copy}<span>${t("ui_teacher_copy")}</span></button>
+                </div>
+            </div>`;
         else html = `
             <table>
                 <thead>
                     <tr>
-                        <th scope="col" rowspan="2">${t("ui_teacher_col_student")}</th>
-                        <th scope="col" rowspan="2" class="tc-num">${t("ui_teacher_col_level")}</th>
-                        <th scope="col" rowspan="2">${t("ui_teacher_col_progress")}</th>
-                        <th scope="colgroup" colspan="4" class="tc-group">${t("ui_teacher_col_modules")}</th>
-                        <th scope="col" rowspan="2" class="tc-num">${t("ui_teacher_col_week")}</th>
-                        <th scope="col" rowspan="2">${t("ui_teacher_col_activity")}</th>
+                        <th scope="col"${span} class="tc-col-name">${t("ui_teacher_col_student")}</th>
+                        <th scope="col"${span} class="tc-num">${t("ui_teacher_col_level")}</th>
+                        <th scope="col"${span}>${t("ui_teacher_col_progress")}</th>
+                        ${compact ? moduleHeads : `<th scope="colgroup" colspan="4" class="tc-group">${t("ui_teacher_col_modules")}</th>`}
+                        <th scope="col"${span} class="tc-num">${t("ui_teacher_col_week")}</th>
+                        <th scope="col"${span}>${t("ui_teacher_col_activity")}</th>
                     </tr>
-                    <tr>
-                        ${CHAPTERS.map(chapter => `<th scope="col" class="tc-num">${t(`ui_teacher_module_${chapter}`)}</th>`).join("")}
-                    </tr>
+                    ${compact ? "" : `<tr>${moduleHeads}</tr>`}
                 </thead>
                 <tbody>${state.students.map(studentRow).join("")}</tbody>
             </table>`;
 
         $("[data-students]").innerHTML = html;
+        updateTableScroll();
+    }
+
+    const moduleHeads = CHAPTERS.map(chapter => {
+        const name = t(`ui_teacher_module_${chapter}`);
+        return `<th scope="col" class="tc-num" title="${escapeHTML(`${name}: ${t("ui_teacher_col_modules")}`)}">${name}</th>`;
+    }).join("");
+
+    // Tabelle breiter als der Platz: rechts ausblenden, solange es weitergeht; Namensspalte bleibt stehen
+    function updateTableScroll() {
+        const wrap = $("[data-students]");
+        wrap.classList.toggle("is-scrolled", wrap.scrollLeft > 0);
+        wrap.classList.toggle("can-scroll", wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1);
     }
 
     function render() {
@@ -465,6 +511,22 @@ export function showTeacher(app) {
             router.show("start");
         }
     });
+
+    $("[data-students]").addEventListener("scroll", updateTableScroll, { passive: true });
+    const onResize = () => {
+        if (!root.isConnected) {
+            window.removeEventListener("resize", onResize);
+            compactTable.removeEventListener?.("change", onCompactChange);
+            return;
+        }
+        updateTableScroll();
+    };
+    const onCompactChange = () => {
+        if (root.isConnected) renderStudents();
+        else onResize();
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    compactTable.addEventListener?.("change", onCompactChange);
 
     $(".tc-layout").addEventListener("click", event => {
         const classButton = event.target.closest("[data-id]");
@@ -527,7 +589,7 @@ export function showTeacher(app) {
             if (target) await selectClass(target.id);
             state.error = notice;
         }).then(() => {
-            const focus = $("[data-class-list] [aria-current='true']") || newClassInput;
+            const focus = $("[data-class-list] [aria-current='true']") || $(".tc-start-form input") || newClassInput;
             focus?.focus();
         });
     }
@@ -563,10 +625,7 @@ export function showTeacher(app) {
             <div class="tc-modal-backdrop">
                 <form class="tc-modal" role="alertdialog" aria-modal="true" aria-labelledby="tc-delete-title" aria-describedby="tc-delete-text" novalidate>
                     <h2 id="tc-delete-title">${t("ui_teacher_delete_title")}</h2>
-                    <div id="tc-delete-text">
-                        <p>${textHTML}</p>
-                        <p>${escapeHTML(fill("ui_teacher_delete_code", { code: item.class_code }))}</p>
-                    </div>
+                    <p class="tc-modal-text" id="tc-delete-text">${textHTML}</p>
                     ${needsName ? `
                     <label class="field tc-modal-field">
                         <span>${t("ui_teacher_delete_type_name")}</span>
@@ -673,13 +732,16 @@ export function showTeacher(app) {
         cancelButton.focus();
     }
 
-    newClassForm.addEventListener("submit", event => {
+    // zwei Formulare: in der Seitenleiste und, solange es keine Klasse gibt, im Hauptbereich
+    $(".tc-layout").addEventListener("submit", event => {
+        const form = event.target.closest("[data-new-class]");
+        if (!form) return;
         event.preventDefault();
-        const name = newClassInput.value.trim();
+        const name = form.querySelector("input").value.trim();
         if (!name) return;
         run(async () => {
             const created = await teacherApi.createClass(name);
-            newClassForm.reset();
+            form.reset();
             state.classes = await teacherApi.getClasses();
             await selectClass(created.id);
         });
