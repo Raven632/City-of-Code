@@ -1,12 +1,10 @@
 // Impressum (#/impressum) und Datenschutzerklärung (#/datenschutz): ruhige Textseiten, ohne Anmeldung erreichbar.
+// Beide gibt es erst, wenn in angaben.js alles ausgefüllt ist (LEGAL_READY); bis dahin auch keine Links darauf.
 // Der Text ist nur auf Deutsch; in der englischen Oberfläche steht darüber ein Satz auf Englisch.
 // Namen, Anschrift und Kontakt kommen aus angaben.js (Platzhalter sind dort markiert und hier sichtbar).
-import { router } from "../core/router.js";
-import { t, getLanguage, setLanguage } from "../core/language.js";
-import { brandHTML } from "../components/logo.js";
-import { ICONS } from "../components/icons.js";
-import { ANGABEN, isPlaceholder } from "./angaben.js";
-import "../styles/auth.css";
+import { t, getLanguage } from "../core/language.js";
+import { pageHeaderHTML, bindPageHeader } from "../components/pageHeader.js";
+import { ANGABEN, LEGAL_READY, isPlaceholder } from "./angaben.js";
 import "../styles/legal.css";
 
 const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => (
@@ -197,44 +195,24 @@ function datenschutzHTML() {
 }
 
 function showLegal(app, { titleKey, body }) {
-    const language = getLanguage();
     window.scrollTo(0, 0);
     document.title = `${t(titleKey)} – City of Code`;
 
     app.innerHTML = `
         <div class="ui-auth ui-legal">
-            <header class="au-header">
-                <div class="au-header-inner">
-                    ${brandHTML("button")}
-                    <div class="au-header-right">
-                        <div class="lang-switch" role="group" aria-label="${t("ui_language")}">
-                            <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
-                            <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
-                        </div>
-                        <button type="button" class="btn btn-sm au-back" data-start aria-label="${t("ui_home")}">${ICONS.arrowLeft}<span>${t("ui_home")}</span></button>
-                    </div>
-                </div>
-            </header>
+            ${pageHeaderHTML()}
 
             <main class="lg-main">
-                ${language === "de" ? "" : `<p class="lg-only-de" lang="en">${t("ui_legal_only_german")}</p>`}
+                ${getLanguage() === "de" ? "" : `<p class="lg-only-de" lang="en">${t("ui_legal_only_german")}</p>`}
                 <article class="lg-article" lang="de">
                     ${body()}
                 </article>
-                <nav class="lg-links" aria-label="${t("ui_legal_links")}">${legalLinksHTML()}</nav>
+                ${legalNavHTML("lg-links")}
             </main>
         </div>
     `;
 
-    app.querySelectorAll("[data-start], [data-brand]").forEach(button => button.addEventListener("click", () => {
-        router.show("start");
-    }));
-    app.querySelectorAll("[data-lang]").forEach(button => {
-        button.addEventListener("click", () => {
-            setLanguage(button.dataset.lang);
-            location.reload();
-        });
-    });
+    bindPageHeader(app);
 }
 
 export function showImpressum(app) {
@@ -245,11 +223,18 @@ export function showDatenschutz(app) {
     showLegal(app, { titleKey: "ui_legal_privacy", body: datenschutzHTML });
 }
 
-// "Impressum · Datenschutz" als zwei Links (Startseite, Anmeldung, Menü, Textseiten).
-// Hash-Links: der Router zeigt die Seite, ein neuer Tab funktioniert ohne Anmeldung.
+// "Impressum · Datenschutz" als zwei Links (Startseite, Anmeldung, Menü, Textseiten); leer, solange es die
+// Seiten nicht gibt. Hash-Links: der Router zeigt die Seite, ein neuer Tab funktioniert ohne Anmeldung.
 export function legalLinksHTML(className = "") {
+    if (!LEGAL_READY) return "";
     const cls = className ? ` class="${className}"` : "";
     return `<a${cls} href="#/impressum">${t("ui_legal_impressum")}</a>`
         + `<span class="lg-dot" aria-hidden="true">·</span>`
         + `<a${cls} href="#/datenschutz">${t("ui_legal_privacy")}</a>`;
+}
+
+// Dieselben Links als eigene Zeile (<nav>); ohne die Seiten bleibt auch kein leerer Rahmen stehen
+export function legalNavHTML(className) {
+    const links = legalLinksHTML();
+    return links && `<nav class="${className}" aria-label="${t("ui_legal_links")}">${links}</nav>`;
 }

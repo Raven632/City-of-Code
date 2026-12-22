@@ -105,6 +105,7 @@
 /* Lernweg */
 .ui-start .lp-skyline { margin-top: 48px; }
 .ui-start .lp-caption { margin-top: 12px; color: var(--text-2); font-size: 14px; }
+.ui-start .lp-video-link { text-underline-offset: 3px; }
 
 /* Zwei ungleiche Spalten: Überschrift oder Text links (5), Inhalt rechts (7) */
 .ui-start .lp-split {
@@ -130,14 +131,16 @@
 /* Impressum · Datenschutz als Paar mit Punkt dazwischen */
 .ui-start .lp-legal { display: inline-flex; align-items: center; gap: 8px; }
 
-/* Link zur Projektakte: leiser Textlink mit Pfeil nach außen, oben in der Kopfzeile und unten in der Fußzeile */
+/* Links zum Video und zur Projektakte (mit Pfeil nach außen): leise Textlinks oben in der Kopfzeile und
+   unten in der Fußzeile */
 .ui-start .lp-nav-link,
 .ui-start .lp-footer-link {
     display: inline-flex; align-items: center; gap: 6px;
     color: var(--text-2); text-decoration: none;
     transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
-.ui-start .lp-nav-link { height: 32px; padding: 0 8px; margin-right: 8px; border-radius: var(--radius); font-size: 14px; }
+.ui-start .lp-nav-link { height: 32px; padding: 0 8px; border-radius: var(--radius); font-size: 14px; }
+.ui-start .lp-nav .lang-switch { margin-left: 8px; }
 .ui-start .lp-nav-link:hover { color: var(--text); background: var(--surface-hover); }
 .ui-start .lp-footer-link:hover { color: var(--text); }
 .ui-start .lp-nav-link svg,
@@ -218,8 +221,8 @@
 }
 /* Schmal: in Lesereihenfolge untereinander – Text, Knöpfe, dann das Modell */
 @media (max-width: 900px) {
-    /* Kopfzeile wird eng: der Projekt-Link bleibt dann nur in der Fußzeile */
-    .ui-start .lp-nav-link { display: none; }
+    /* Kopfzeile wird eng: der Projekt-Link bleibt dann nur in der Fußzeile, auf dem Handy auch der zum Video */
+    .ui-start .lp-nav-project { display: none; }
     .ui-start h1 { font-size: 44px; letter-spacing: -0.02em; }
     .ui-start h2 { font-size: 28px; }
     .ui-start .lp-intro, .ui-start .lp-split { grid-template-columns: 1fr; gap: 32px; }
@@ -243,5 +246,6 @@
     .ui-start .lp-hero-model { margin: -6% -16px 0; }
     .ui-start .lp-hero-model .cm-label { display: none; }
     .ui-start .lp-lead { font-size: 16px; }
-    .ui-start .lp-nav [data-go="login"] { display: none; }
+    .ui-start .lp-nav [data-go="login"], .ui-start .lp-nav-link { display: none; }
+    .ui-start .lp-nav .lang-switch { margin-left: 0; }
 }

@@ -1,10 +1,9 @@
 import { router } from "../core/router.js";
-import { t, getLanguage, setLanguage } from "../core/language.js";
+import { t, getLanguage } from "../core/language.js";
 import { api, homePage, saveLogin } from "../core/api.js";
-import { brandHTML } from "../components/logo.js";
-import { ICONS } from "../components/icons.js";
+import { pageHeaderHTML, bindPageHeader } from "../components/pageHeader.js";
 import { createCityModel } from "../components/cityModel.js";
-import { legalLinksHTML } from "../legal/legal.js";
+import { legalNavHTML } from "../legal/legal.js";
 import { contactEmail } from "../legal/angaben.js";
 import "../styles/auth.css";
 
@@ -83,14 +82,11 @@ const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]
 ));
 
-// Kontaktzeile aus legal/angaben.js: mit E-Mail-Adresse, oder (solange sie fehlt) mit Link zum Impressum
+// Zeile mit der Kontakt-Adresse aus legal/angaben.js; leer, solange dort keine eingetragen ist
 function contactHTML(key) {
     const email = contactEmail();
-    if (email) {
-        const link = `<a href="mailto:${escapeHTML(email)}">${escapeHTML(email)}</a>`;
-        return escapeHTML(t(key)).replace("{contact}", link);
-    }
-    return escapeHTML(t(`${key}_fallback`)).replace("{link}", `<a href="#/impressum">${t("ui_legal_impressum")}</a>`);
+    if (!email) return "";
+    return escapeHTML(t(key)).replace("{contact}", `<a href="mailto:${escapeHTML(email)}">${escapeHTML(email)}</a>`);
 }
 
 function enter(result) {
@@ -99,23 +95,13 @@ function enter(result) {
 }
 
 export function showRegistration(app) {
-    const language = getLanguage();
+    // "Wo bekomme ich den Code?" steht nur da, wenn es eine Adresse gibt; der Hinweis darüber nennt die Einladung
+    const codeContact = contactHTML("ui_auth_access_code_where");
     window.scrollTo(0, 0);
 
     app.innerHTML = `
         <div class="ui-auth">
-            <header class="au-header">
-                <div class="au-header-inner">
-                    ${brandHTML("button")}
-                    <div class="au-header-right">
-                        <div class="lang-switch" role="group" aria-label="${t("ui_language")}">
-                            <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
-                            <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
-                        </div>
-                        <button type="button" class="btn btn-sm au-back" data-start aria-label="${t("ui_home")}">${ICONS.arrowLeft}<span>${t("ui_home")}</span></button>
-                    </div>
-                </div>
-            </header>
+            ${pageHeaderHTML()}
 
             <main class="au-main">
                 <section class="au-panel">
@@ -162,7 +148,7 @@ export function showRegistration(app) {
                                 <button type="button" class="link au-forgot-toggle" data-forgot aria-expanded="false" aria-controls="au-forgot-text">${t("ui_auth_forgot")}</button>
                                 <div class="au-forgot-text" id="au-forgot-text" hidden>
                                     <p>${escapeHTML(t("ui_auth_forgot_student"))}</p>
-                                    <p>${contactHTML("ui_auth_forgot_teacher")}</p>
+                                    <p>${contactHTML("ui_auth_forgot_teacher") || escapeHTML(t("ui_auth_forgot_teacher_plain"))}</p>
                                 </div>
                             </div>
                         </div>
@@ -175,13 +161,13 @@ export function showRegistration(app) {
                             <div class="field">
                                 <label class="au-label" for="au-access-code">${t("ui_auth_access_code")}</label>
                                 <div class="au-secret">
-                                    <input id="au-access-code" name="accessCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-access-code-error au-access-code-hint au-access-code-where">
+                                    <input id="au-access-code" name="accessCode" class="is-masked" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="au-access-code-error au-access-code-hint${codeContact && " au-access-code-where"}">
                                     <button type="button" class="link au-reveal" data-reveal aria-controls="au-access-code" aria-pressed="false">${t("ui_auth_code_show")}</button>
                                 </div>
                                 <p class="au-error" id="au-access-code-error" data-error-for="accessCode" hidden></p>
                             </div>
                             <p class="au-hint" id="au-access-code-hint">${t("ui_auth_access_code_hint")}</p>
-                            <p class="au-hint au-hint-tight" id="au-access-code-where">${contactHTML("ui_auth_access_code_where")}</p>
+                            ${codeContact && `<p class="au-hint au-hint-tight" id="au-access-code-where">${codeContact}</p>`}
                         </div>
 
                         <!-- Schüler: Klassencode freiwillig (ohne Code spielt man ohne Klasse), außer der Server
@@ -200,7 +186,7 @@ export function showRegistration(app) {
                     </form>
 
                     <p class="au-switch"><span data-switch-text></span> <button type="button" class="link" data-switch></button></p>
-                    <nav class="au-legal" aria-label="${t("ui_legal_links")}">${legalLinksHTML()}</nav>
+                    ${legalNavHTML("au-legal")}
                 </section>
 
                 <aside class="au-visual" aria-hidden="true">
@@ -383,16 +369,7 @@ export function showRegistration(app) {
         updateVisual();
     }
 
-    app.querySelectorAll("[data-start], [data-brand]").forEach(button => button.addEventListener("click", () => {
-        router.show("start");
-    }));
-
-    app.querySelectorAll("[data-lang]").forEach(button => {
-        button.addEventListener("click", () => {
-            setLanguage(button.dataset.lang);
-            location.reload();
-        });
-    });
+    bindPageHeader(app);
 
     // Code für Lehrkräfte anzeigen oder wieder verdecken
     const reveal = app.querySelector("[data-reveal]");

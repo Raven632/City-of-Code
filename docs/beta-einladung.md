@@ -3,7 +3,7 @@
 Ausführlichere Fassung des Textes, den `demo.py` ausgibt (zusätzlich mit Rundgang und Hinweisen zu den
 Daten). Es wird nur einer der beiden Texte gesendet. Vor dem Senden ‹Code für Lehrkräfte› und ‹Passwort›
 ersetzen: Beides steht in der Ausgabe von `demo.py` (siehe docs/deploy.ru.md, Abschnitt „Бета: что
-отправить учителю“, Schritt 2). Das Video `City-of-Code-Rundgang.mp4` anhängen.
+отправить учителю“, Schritt 2). Das Video steht auf der Website, ein Anhang ist nicht nötig.
 `demo.py --reset` löscht auch Klassen, die jemand im gemeinsamen Konto `lehrkraft.demo` angelegt hat
 (ihre echten Schülerkonten bleiben, nur ohne Klasse); darauf weist der Text unten hin.
 
@@ -36,7 +36,7 @@ Lehrer- und Schülerkonto lassen sich gleichzeitig nutzen, zum Beispiel in einem
 - Als `schueler.demo`: Mission 1 selbst spielen. Der Startcode enthält absichtlich einen Tippfehler, damit Sie die Fehlermeldung sehen. Die Glühbirne gibt bis zu drei Hinweise. Nach der Lösung setzen Sie das Gebäude auf die Karte.
 - Danach als Lehrkraft „Aktualisieren“: `schueler.demo` steht jetzt bei Mission 2.
 
-Ein kurzes Video mit diesem Rundgang ist angehängt.
+Einen Rundgang als Video (4 Minuten) finden Sie hier: https://cityofcode.de/#/video
 
 **Rückmeldung**
 

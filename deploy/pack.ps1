@@ -53,8 +53,9 @@ $exclude = @(
     # Git-Verlauf und lokale Einstellungen braucht der Server nicht
     "--exclude=.git", "--exclude=.claude", "--exclude=.server"
 )
+# mit -Prebuilt steckt das Video schon in frontend/dist, nicht doppelt mitschicken (13 MB);
 # ohne -Prebuilt kein dist mitschicken (der Server baut selbst)
-if (-not $Prebuilt) { $exclude += "--exclude=dist" }
+if ($Prebuilt) { $exclude += "--exclude=frontend/public/assets/video" } else { $exclude += "--exclude=dist" }
 
 Push-Location $root
 try {

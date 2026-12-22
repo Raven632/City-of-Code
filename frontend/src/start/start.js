@@ -15,6 +15,8 @@ import "../styles/start.css";
 const PROJECT_URL = "https://city-of-code-codequest.leonbach1.chatgpt.site/";
 const projectLink = cls =>
     `<a class="${cls}" href="${PROJECT_URL}" target="_blank" rel="noopener">${t("ui_lp_about")}${ICONS.external}</a>`;
+// Rundgang als Video auf einer eigenen Seite (video/video.js)
+const videoLink = (cls, textKey = "ui_lp_video") => `<a class="${cls}" href="#/video">${t(textKey)}</a>`;
 
 // Aufnahmen in public/assets/screens mit ihrer Größe in Pixeln (Breite, Höhe). Jede liegt auf Deutsch
 // (name.webp) und Englisch (name.en.webp), dazu als Handy-Aufnahme (name-mobil.webp, name-mobil.en.webp)
@@ -36,6 +38,8 @@ function screenshot(name, alt, language) {
 export function showStart(app) {
     const loggedIn = homePage() !== "start";
     const language = getLanguage();
+    // leer, solange Impressum und Datenschutz ausgeblendet sind
+    const legalLinks = legalLinksHTML("lp-footer-link");
 
     // Kopfzeile: Anmelden als Ghost, Registrieren sekundär; der einzige Primärknopf steht im Einstieg
     const navActions = loggedIn
@@ -57,7 +61,8 @@ export function showStart(app) {
                 <div class="lp-wrap lp-nav-inner">
                     ${brandHTML("button")}
                     <div class="lp-nav-right">
-                        ${projectLink("lp-nav-link")}
+                        ${videoLink("lp-nav-link")}
+                        ${projectLink("lp-nav-link lp-nav-project")}
                         <div class="lang-switch" role="group" aria-label="${t("ui_language")}">
                             <button type="button" data-lang="de" aria-pressed="${language === "de"}">DE</button>
                             <button type="button" data-lang="en" aria-pressed="${language === "en"}">EN</button>
@@ -101,6 +106,7 @@ export function showStart(app) {
                         <figure class="lp-shot lp-reveal">
                             ${screenshot("spiel", t("ui_lp_game_alt"), language)}
                         </figure>
+                        <p class="lp-caption">${videoLink("lp-video-link", "ui_lp_video_link")}</p>
                     </div>
                 </section>
 
@@ -159,7 +165,7 @@ export function showStart(app) {
             <footer class="lp-footer">
                 <div class="lp-wrap lp-footer-inner">
                     <span>${t("ui_start_footer")}</span>
-                    <nav class="lp-footer-links" aria-label="${t("ui_lp_footer_links")}">${projectLink("lp-footer-link")}<span class="lp-legal">${legalLinksHTML("lp-footer-link")}</span></nav>
+                    <nav class="lp-footer-links" aria-label="${t("ui_lp_footer_links")}">${videoLink("lp-footer-link")}${projectLink("lp-footer-link")}${legalLinks && `<span class="lp-legal">${legalLinks}</span>`}</nav>
                 </div>
             </footer>
         </div>

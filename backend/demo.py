@@ -444,7 +444,8 @@ sie in Ihrer Übersicht erscheinen, geben sie den Klassencode Ihrer
 Klasse bei der Registrierung ein oder später im Spiel über das Menü
 oben rechts.
 
-Ein kurzes Video mit einem Rundgang ist angehängt.
+Einen Rundgang als Video (4 Minuten) finden Sie hier:
+{SITE}/#/video
 
 Über eine Rückmeldung freuen wir uns, eine Antwort auf diese
 Nachricht genügt.

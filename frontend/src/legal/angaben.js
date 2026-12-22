@@ -1,8 +1,12 @@
 // Angaben für Impressum und Datenschutzerklärung (#/impressum, #/datenschutz) und für die Kontaktzeilen
 // auf der Anmeldeseite ("Passwort vergessen?", "Wo bekomme ich den Code?").
 //
-// VOR DEM VERÖFFENTLICHEN AUSFÜLLEN: Jeder Wert in der Form "‹bitte ausfüllen: …›" ist ein Platzhalter.
-// Die Seiten zeigen ihn sichtbar markiert an, und deploy/deploy.ps1 warnt, solange einer übrig ist.
+// ZURZEIT AUSGEBLENDET (Entscheidung des Teams vom 22.12.2026, solange City of Code nur ein Prototyp zum
+// Ausprobieren ist): Jeder Wert in der Form "‹bitte ausfüllen: …›" ist ein Platzhalter. Solange einer übrig
+// ist, gibt es weder die beiden Seiten noch Links darauf (LEGAL_READY unten), und deploy/deploy.ps1 erinnert
+// daran. Sind alle ausgefüllt, erscheinen Seiten und Links beim nächsten Bauen von selbst.
+// Bevor echte Klassen damit arbeiten, müssen beide Seiten ausgefüllt sein: Der Server ist öffentlich und
+// speichert Konten von Schülerinnen und Schülern.
 // Jeden Wert in einer Zeile lassen: deploy.ps1 prüft Zeile für Zeile.
 // Im Impressum steht eine erwachsene Person (Lehrkraft oder Schulleitung), nie eine Schülerin oder ein Schüler.
 // Die Texte bitte von der Schule (Schulleitung, Datenschutzbeauftragte Person) prüfen lassen.
@@ -45,5 +49,8 @@ export const ANGABEN = {
 // true, solange der Wert noch ein Platzhalter ist
 export const isPlaceholder = value => typeof value === "string" && value.startsWith(PLACEHOLDER);
 
-// Kontakt-Adresse, wenn sie ausgefüllt ist, sonst null (die Anmeldeseite verweist dann auf das Impressum)
+// true, sobald alle Angaben ausgefüllt sind: erst dann gibt es Impressum und Datenschutz auf der Seite
+export const LEGAL_READY = !Object.values(ANGABEN).some(isPlaceholder);
+
+// Kontakt-Adresse, wenn sie ausgefüllt ist, sonst null (die Anmeldeseite nennt dann nur das Team)
 export const contactEmail = () => (isPlaceholder(ANGABEN.email) ? null : ANGABEN.email);

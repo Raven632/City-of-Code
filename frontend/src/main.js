@@ -10,15 +10,18 @@ import { homePage, getToken, dropLegacyLogin } from "./core/api.js";
 import { showRegistration } from "./registration/registration.js";
 import { showStart } from "./start/start.js";
 import { showTeacher } from "./teacher/teacher.js";
+import { showVideo } from "./video/video.js";
 import { showImpressum, showDatenschutz } from "./legal/legal.js";
+import { LEGAL_READY } from "./legal/angaben.js";
 
 
 const routes = {
     start: showStart,
     registration: showRegistration,
-    // Impressum und Datenschutz: ohne Anmeldung erreichbar
-    impressum: showImpressum,
-    datenschutz: showDatenschutz,
+    // Rundgang als Video: ohne Anmeldung erreichbar
+    video: showVideo,
+    // Impressum und Datenschutz: ohne Anmeldung erreichbar, aber erst, wenn alle Angaben ausgefüllt sind
+    ...(LEGAL_READY ? { impressum: showImpressum, datenschutz: showDatenschutz } : {}),
     // Spielansicht mit Phaser und Python erst bei Bedarf laden (Startseite bleibt schnell)
     student: app => import("./student/student.js").then(m => (router.current === "student" ? m.showStudent(app) : undefined)),
     teacher: showTeacher,
